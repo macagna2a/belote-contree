@@ -288,11 +288,37 @@ body.th-pirate .siege:not(.actif) .nom,body.th-bistrot .siege:not(.actif) .nom,b
   #main-sud{flex-wrap:nowrap;min-width:0}                                       /* la main reste sur une seule rangée, même sur un écran étroit */
 }
 @media(max-width:380px){.acc-duo{grid-template-columns:1fr}}
+@media (orientation:landscape) and (max-height:500px){#btn-ligne,#btn-annonces,#btn-regles,#btn-menu{display:none}}
 @media (orientation:landscape) and (max-height:500px){
   #accueil{padding-top:8px;padding-bottom:8px}.acc-boite{max-width:760px;gap:6px}.acc-titre{font-size:24px;margin:0}.acc-sous{display:none}
   .acc-carte{padding:7px 11px}.acc-txt i{display:none}.acc-ico{flex-basis:28px;height:28px;font-size:14px}.acc-groupe{margin-top:2px}
   .acc-boite{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}.acc-titre,.acc-groupe,.acc-pied{grid-column:1 / -1}.acc-duo{grid-column:1 / -1;grid-template-columns:1fr 1fr}
 }
+/* ===== confort des cartes ===== */
+body.c4 .carte.s-T{color:#1e7d3c}body.c4 .carte.s-K{color:#1f5fb8}
+body.c4.face-neon .carte.s-T,body.c4.face-halloween .carte.s-T{color:#5fe38a}body.c4.face-neon .carte.s-K,body.c4.face-halloween .carte.s-K{color:#7db8ff}
+/* ===== enchères en deux temps (téléphone) ===== */
+.ench-coul{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.ench-val{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
+.ench-b{height:48px;border-radius:12px;border:1px solid rgba(198,161,91,.45);background:rgba(0,0,0,.35);color:var(--creme);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.ench-coul .ench-b{height:54px;font-size:28px}.ench-coul .ench-b.rouge{color:#e76a5b}.ench-coul .ench-b.noir{color:#efe6d2}
+.ench-b:active{background:var(--laiton);color:#1d1408}
+.ench-b.retour{grid-column:span 2;font-size:13px;font-weight:600;color:var(--creme-off)}
+.ench-titre{width:100%;text-align:center;font-size:13.5px;color:var(--creme-off)}
+@media(max-width:600px) and (orientation:portrait){
+  .enchere-bar .act{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+  .enchere-bar .act .btn{height:46px;font-size:15px;padding:0 8px}
+  body.gc #main-sud .carte{width:64px;height:92px;margin-left:-32px}body.gc #main-sud .carte:first-child{margin-left:0}
+  body.gc #main-sud .carte .coin{font-size:15px}body.gc #main-sud .carte .pip{font-size:28px}
+}
+/* ===== première visite, donne du jour, progression ===== */
+.bv .lbl-inp{display:flex;flex-direction:column;gap:5px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--creme-off)}
+.bv-niv{padding:11px 14px}.bv-niv.sel{border-color:var(--laiton-clair);background:rgba(198,161,91,.2);box-shadow:0 0 0 2px rgba(231,211,160,.25)}
+.bv-texte{background:rgba(20,13,8,.55);border:1px solid rgba(198,161,91,.25);border-radius:14px;padding:6px 16px;color:var(--creme);font-size:14.5px;line-height:1.5}
+.bv-points{display:flex;gap:7px;justify-content:center;margin-top:6px}.bv-points span{width:8px;height:8px;border-radius:50%;background:rgba(236,230,214,.25)}.bv-points span.on{background:var(--laiton-clair)}
+.bv-nav{justify-content:space-between}
+.acc-carte.acc-jour{border-color:rgba(231,211,160,.6)}.acc-carte.acc-jour .acc-ico{color:#f2d27a}.acc-carte.acc-jour.fait{opacity:.85}
+.acc-prog{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:12.5px;color:var(--creme-off);margin-top:8px}.acc-prog b{color:var(--laiton-clair)}
 #maj-banniere .maj-fermer{background:transparent;color:var(--creme-off);padding:5px 6px;margin-left:4px}
 #maj-banniere button{margin-left:8px;background:var(--laiton);border:none;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;color:#1d1408}
 @media(max-width:560px){.stats-2col{grid-template-columns:1fr}}
@@ -441,7 +467,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   #table::after{font-size:34px;letter-spacing:8px}
   .siege{gap:2px}
   .nord{margin-top:0}
-  .dos-zone{display:none}
+  .dos-zone{display:flex}.dos-zone .carte.dos{display:none}.dos-zone .carte.dos:first-child{display:block;width:15px;height:21px;margin:0;border-radius:3px}
   .nom{font-size:9.5px;padding:2px 8px;letter-spacing:.3px}
   .jeton{width:16px;height:16px;font-size:9px}
   .bulle{font-size:11px;padding:3px 8px}
@@ -509,7 +535,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v76"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v76</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v77"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v77</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -552,6 +578,12 @@ const RANK_NAME={A:'As',R:'Roi',D:'Dame',V:'Valet','10':'10','9':'9','8':'8','7'
 const TRUMP_ORDER={V:8,'9':7,A:6,'10':5,R:4,D:3,'8':2,'7':1},PLAIN_ORDER={A:8,'10':7,R:6,D:5,V:4,'9':3,'8':2,'7':1};
 const TRUMP_VALUE={V:20,'9':14,A:11,'10':10,R:4,D:3,'8':0,'7':0},PLAIN_VALUE={A:11,'10':10,R:4,D:3,V:2,'9':0,'8':0,'7':0};
 const estRouge=s=>s==='C'||s==='K';
+/* Donne du jour : la date sert de graine, tout le monde reçoit donc les mêmes mains ce jour-là. */
+let jourEnAttente=null;
+function dateJour(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function graineJour(j){let h=2166136261;const s='belote-jour-'+j;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function melangeGraine(deck,graine){let a=graine>>>0;const alea=function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+  const d=deck.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(alea()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
 function newDeck(){const d=[];for(const s of SUITS)for(const r of RANKS)d.push({s,r});return d;}
 function shuffle(deck){const d=deck.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
 function cardValue(c,a){return c.s===a?TRUMP_VALUE[c.r]:PLAIN_VALUE[c.r];}
@@ -1767,6 +1799,9 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   const sc2=document.getElementById('sel-chute');if(sc2&&['160','160+contrat'].includes(sc2.value))regles.chute=sc2.value;
   const sp=document.getElementById('sel-prof');if(sp)MCX.profond5=(sp.value==='5');
   const ss=document.getElementById('sel-son');if(ss)sonOn=(ss.value==='on');
+  const s4=document.getElementById('sel-c4');if(s4)quatreCouleurs=(s4.value==='on');
+  const sg2=document.getElementById('sel-gc');if(sg2)grandesCartes=(sg2.value==='on');
+  appliquerConfort();
   const st2=document.getElementById('sel-theme');if(st2&&autorise('tapis',st2.value))themeTapis=st2.value;
   const sd2=document.getElementById('sel-dos');if(sd2&&autorise('dos',sd2.value))themeDos=sd2.value;
   const sf2=document.getElementById('sel-face');if(sf2&&autorise('face',sf2.value))themeFace=sf2.value;
@@ -1789,10 +1824,11 @@ function bidLabel(v,s){return(v==='CAPOT'?'Capot':v)+' '+SYM[s];}
 function log(m){state.journal.push(m);const j=document.getElementById('journal');if(j){const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);while(j.children.length>40)j.removeChild(j.firstChild);j.scrollTop=j.scrollHeight;}}
 function bulle(p,txt,cls){const el=document.querySelector('#s'+p+' .bulle');if(!el)return;el.textContent=txt;el.className='bulle show '+(cls||'');clearTimeout(bulleTimers[p]);bulleTimers[p]=setTimeout(()=>{el.className='bulle';},2600);}
 function clearBulles(){for(let p=0;p<4;p++){const el=document.querySelector('#s'+p+' .bulle');if(el)el.className='bulle';}}
-function nouvellePartie(target){state={scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||'maison'):'maison',sysEux:state?(state.sysEux||'maison'):'maison',histoDonnes:[]};document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
+function nouvellePartie(target){state={scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||'maison'):'maison',sysEux:state?(state.sysEux||'maison'):'maison',histoDonnes:[]};if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
 function donne(){
   epoch++;busy=false;
-  const deck=shuffle(newDeck());state.hands=[[],[],[],[]];
+  // donne du jour : mêmes mains pour tous ; si tout le monde passe, la redonne suivante est elle aussi la même pour tous
+  const deck=state.jour?melangeGraine(newDeck(),graineJour(state.jour)+(state.jourTirage=(state.jourTirage||0)+1)-1):shuffle(newDeck());state.hands=[[],[],[],[]];
   const order=[];for(let k=0;k<4;k++)order.push((state.dealer+1+k)%4);
   let i=0;for(const pat of [3,3,2])for(const p of order){for(let x=0;x<pat;x++)state.hands[p].push(deck[i++]);}
   sortHand(state.hands[0],null);
@@ -1803,7 +1839,7 @@ function donne(){
   log(`— Donne ${state.donneNo} — ${NOM[state.dealer]} distribue.`);
   renderAll();tourEnchere();
 }
-function donneSuivante(){state.dealer=(state.dealer+1)%4;donne();sauverPartie();}
+function donneSuivante(){if(state.jour){finJour();return;}state.dealer=(state.dealer+1)%4;donne();sauverPartie();}
 function armerDemo(fn){
   demoAttente=fn;
   if(demoAuto){const ep=epoch,f=fn;setTimeout(()=>{if(ep===epoch&&modeDemo&&demoAttente===f){demoAttente=null;f();}},AI_DELAY);}
@@ -1922,7 +1958,8 @@ function finDonne(){
   }
   enregistrerStats();sauverPartie();sauverPrefs();
   log(`${res.reussi?'Contrat réussi':'Chute (dedans)'} — Nous +${res.NOUS}, Eux +${res.EUX}.`);
-  if(state.scoreNous>=state.target||state.scoreEux>=state.target)state.phase='fin';
+  if(state.scoreNous>=state.target||state.scoreEux>=state.target){state.phase='fin';enregistrerPartieFinie();}
+  if(state.jour)enregistrerJour(res);
   if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;log('\u2014 Fin de la donne comment\u00e9e. \u00c0 vous de jouer !');}
   enregistrerMarque();
   renderAll();
@@ -1931,7 +1968,7 @@ function finDonne(){
 /* ===== RENDU ===== */
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
 function btn(txt,onclick,cls){const b=el('button','btn '+(cls||''),txt);b.onclick=onclick;return b;}
-function elCarte(card){const d=el('div','carte '+(estRouge(card.s)?'rouge':'noir'));const r=card.r;d.innerHTML=`<span class="coin haut">${r}<i>${SYM[card.s]}</i></span><span class="pip">${SYM[card.s]}</span><span class="coin bas">${r}<i>${SYM[card.s]}</i></span>`;return d;}
+function elCarte(card){const d=el('div','carte s-'+card.s+' '+(estRouge(card.s)?'rouge':'noir'));const r=card.r;d.innerHTML=`<span class="coin haut">${r}<i>${SYM[card.s]}</i></span><span class="pip">${SYM[card.s]}</span><span class="coin bas">${r}<i>${SYM[card.s]}</i></span>`;return d;}
 function renderAll(){renderSieges();renderTapis();renderPlaque();renderArdoise();renderBarre();renderMainSud();netDiffuser();}
 function renderSieges(){for(let p=0;p<4;p++){const s=document.getElementById('s'+p);s.querySelector('.nom').textContent=nomSiege(p);s.classList.toggle('actif',(state.phase==='encheres'||state.phase==='jeu')&&state.turn===p);s.classList.toggle('preneur',state.taker===p&&state.phase!=='encheres');s.classList.toggle('donneur',state.dealer===p);if(p!==0){const dz=s.querySelector('.dos-zone');const n=state.hands[p].length;if(dz.children.length!==n){dz.innerHTML='';for(let k=0;k<n;k++)dz.appendChild(el('div','carte dos'));}}}}
 function renderTapis(){document.querySelectorAll('.pli-slot').forEach(s=>s.innerHTML='');for(const pl of state.trick){const slot=document.querySelector('.slot-'+SLOT[pl.p]);const c=elCarte(pl.card);c.classList.add('posee');slot.appendChild(c);}}
@@ -2030,7 +2067,23 @@ function barreEncheres(){
   if(state.coach)w.appendChild(el('div','coach-hint',coachEnchereTexte()));
   const curRank=cur?bidRank(cur.value):0;
   const peutAnnoncer=state.coef===1,peutContrer=cur&&state.coef===1&&cur.team!=='NOUS',peutSurcontrer=state.coef===2&&cur&&cur.team==='NOUS'&&!state.surcontre;
-  if(peutAnnoncer){
+  if(peutAnnoncer&&ecranTelephone()){
+    // téléphone : la couleur d'abord, puis la valeur — deux gestes, de gros boutons
+    if(state.ui.selS==null){
+      const g=el('div','ench-coul');
+      SUITS.forEach(s=>{const b=el('button','ench-b '+(estRouge(s)?'rouge':'noir'),SYM[s]);b.title=SUIT_NAME[s];b.onclick=()=>{state.ui.selS=s;state.ui.selV=null;renderBarre();};g.appendChild(b);});
+      w.appendChild(g);
+    }else{
+      const s=state.ui.selS;
+      const t=el('div','ench-titre',`Annonce \u00e0 <b class="${estRouge(s)?'rouge-t':'noir-t'}">${SYM[s]} ${SUIT_NAME[s]}</b> \u2014 quelle valeur ?`);w.appendChild(t);
+      const g=el('div','ench-val');
+      const choisir=v=>{state.ui.selV=v;humainAnnonce();};
+      VALEURS.forEach(v=>{if(bidRank(v)<=curRank)return;const b=el('button','ench-b',String(v));b.onclick=()=>choisir(v);g.appendChild(b);});
+      const bc=el('button','ench-b','Capot');bc.onclick=()=>choisir('CAPOT');g.appendChild(bc);
+      const br=el('button','ench-b retour','\u2190 Couleur');br.onclick=()=>{state.ui.selS=null;state.ui.selV=null;renderBarre();};g.appendChild(br);
+      w.appendChild(g);
+    }
+  }else if(peutAnnoncer){
     const lv=el('div','ligne');lv.appendChild(el('span','lbl','Valeur'));const cv=el('div','choix');
     VALEURS.forEach(v=>{if(bidRank(v)<=curRank)return;const b=el('button','mini'+(state.ui.selV===v?' sel':''),String(v));b.onclick=()=>{state.ui.selV=v;renderBarre();};cv.appendChild(b);});
     const bc=el('button','mini'+(state.ui.selV==='CAPOT'?' sel':''),'Capot');bc.onclick=()=>{state.ui.selV='CAPOT';renderBarre();};cv.appendChild(bc);
@@ -2040,12 +2093,13 @@ function barreEncheres(){
     lc.appendChild(cc);w.appendChild(lc);
   }
   const act=el('div','act');
-  if(peutAnnoncer){const canGo=state.ui.selV!=null&&state.ui.selS!=null&&bidRank(state.ui.selV)>curRank;const a=btn('Annoncer',()=>humainAnnonce(),'primaire'+(canGo?'':' off'));if(!canGo)a.disabled=true;act.appendChild(a);}
+  if(peutAnnoncer&&!ecranTelephone()){const canGo=state.ui.selV!=null&&state.ui.selS!=null&&bidRank(state.ui.selV)>curRank;const a=btn('Annoncer',()=>humainAnnonce(),'primaire'+(canGo?'':' off'));if(!canGo)a.disabled=true;act.appendChild(a);}
   if(peutContrer)act.appendChild(btn('Contrer',()=>humainEnchere({type:'contre'}),'contre'));
   if(peutSurcontrer)act.appendChild(btn('Surcontrer',()=>humainEnchere({type:'surcontre'}),'contre'));
   act.appendChild(btn('Passer',()=>humainEnchere({type:'pass'}),'ghost'));
   w.appendChild(act);return w;
 }
+function ecranTelephone(){try{return typeof matchMedia==='function'&&matchMedia('(max-width:600px) and (orientation:portrait)').matches;}catch(e){return false;}}
 function coachEnchereTexte(){
   const hand=state.hands[0],cur=state.bid,curRank=cur?bidRank(cur.value):0;
   if(state.coef>=2)return 'Coach : contré — passez, ou surcontrez si vous êtes très fort.';
@@ -2419,14 +2473,14 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v76';
+const VER='v77';
 let regles={defMarque:false,chute:'160',reussi:'contrat'};
 const aStockage=(typeof localStorage!=='undefined');
 function sauverPrefs(){
   if(!aStockage)return;
   try{localStorage.setItem('bc.prefs',JSON.stringify({noms:NOM.slice(),sysNous:state&&state.sysNous,sysEux:state&&state.sysEux,
     modeAppelNous,modeAppelEux,styleGrDg,iaNiveaux,target:state&&state.target,codePerso:net.codePerso||'',dernierCode:net.dernierCode||'',dernierNom:net.dernierNom||'',
-    coach:state&&state.coach,appr:state&&state.appr,montrerInterp,regles,sonOn,profond5:MCX.profond5,themeTapis,themeDos,themeFace,tapisVoile,tapisMode,tapisZoom,tapisX,tapisY,tapisSat}));}catch(e){}
+    coach:state&&state.coach,appr:state&&state.appr,montrerInterp,regles,sonOn,profond5:MCX.profond5,quatreCouleurs,grandesCartes,themeTapis,themeDos,themeFace,tapisVoile,tapisMode,tapisZoom,tapisX,tapisY,tapisSat}));}catch(e){}
 }
 function chargerPrefs(){
   if(!aStockage)return null;
@@ -2441,6 +2495,7 @@ function chargerPrefs(){
     if(typeof p.montrerInterp==='boolean')montrerInterp=p.montrerInterp;
     if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
     if(typeof p.sonOn==='boolean')sonOn=p.sonOn;
+    quatreCouleurs=(p.quatreCouleurs===true);grandesCartes=(p.grandesCartes===true);appliquerConfort();
     if(typeof p.profond5==='boolean')MCX.profond5=p.profond5;
     if(typeof p.tapisVoile==='number')tapisVoile=p.tapisVoile;
     if(['remplir','entier','largeur','hauteur'].includes(p.tapisMode))tapisMode=p.tapisMode;
@@ -2472,6 +2527,12 @@ function enregistrerStats(){
     s.systemes=s.systemes||{};s.systemes[sy]=s.systemes[sy]||{t:0,ok:0};s.systemes[sy].t++;if(ok)s.systemes[sy].ok++;
     if(state.coef>1)s.contres=(s.contres||0)+1;
     if(state.plisNous===8||state.plisEux===8)s.capots=(s.capots||0)+1;
+    localStorage.setItem('bc.stats',JSON.stringify(s));}catch(e){}
+}
+function enregistrerPartieFinie(){
+  if(!aStockage||state.jour)return;
+  try{const s=JSON.parse(localStorage.getItem('bc.stats')||'{}');
+    s.parties=(s.parties||0)+1;if(state.scoreNous>state.scoreEux)s.gagnees=(s.gagnees||0)+1;
     localStorage.setItem('bc.stats',JSON.stringify(s));}catch(e){}
 }
 function enregistrerMarque(){
@@ -2666,6 +2727,8 @@ function netPerdu(){
   try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;
   majChat();renderBarre();majLobby();
 }
+let quatreCouleurs=false,grandesCartes=false;
+function appliquerConfort(){try{document.body.classList.toggle('c4',!!quatreCouleurs);document.body.classList.toggle('gc',!!grandesCartes);}catch(e){}}
 let sonOn=true,themeDos='classique',themeFace='ivoire',themeTapis='vert',ctxAudio=null,tapisImg=null,tapisVoile=0.45,tapisMode='remplir',tapisZoom=100,tapisX=50,tapisY=50,tapisSat=100;
 function son(type){
   if(!sonOn)return;
@@ -2852,14 +2915,16 @@ function rejoindreTable(code,nom,ouverte){
     });
   });
 }
-function listerTablesOuvertes(){
-  if(net.sonde||net.mode)return;
+function listerTablesOuvertes(cb){
+  if(net.sonde){if(cb)net.cbSonde=cb;return;}
+  if(net.mode)return;
+  net.cbSonde=cb||null;
   net.sonde=true;majLobby();
   chargerPeer(ok=>{
-    if(!ok){net.sonde=false;net.tablesOuvertes=null;net.statut='Impossible de charger PeerJS — vérifiez le réseau puis réessayez.';majLobby();return;}
+    if(!ok){net.sonde=false;net.cbSonde=null;net.tablesOuvertes=null;net.statut='Impossible de charger PeerJS — vérifiez le réseau puis réessayez.';majLobby();return;}
     const trouvees=[];let reponses=0,fini=false,p=null;
     const terminer=()=>{if(fini)return;fini=true;try{if(p)p.destroy();}catch(e){}
-      net.tablesOuvertes=trouvees.filter(t=>t.libres>0).sort((a,b)=>(a.phase==='attente'?0:1)-(b.phase==='attente'?0:1)||a.n-b.n);net.sonde=false;majLobby();};
+      net.tablesOuvertes=trouvees.filter(t=>t.libres>0).sort((a,b)=>(a.phase==='attente'?0:1)-(b.phase==='attente'?0:1)||a.n-b.n);net.sonde=false;majLobby();const f=net.cbSonde;net.cbSonde=null;if(f){try{f(net.tablesOuvertes);}catch(e){}}};
     const compte=()=>{if(++reponses>=NB_EMPLACEMENTS)terminer();};
     try{p=new Peer();}catch(e){terminer();return;}
     setTimeout(terminer,5000);
@@ -2876,6 +2941,40 @@ function listerTablesOuvertes(){
       }
     });
   });
+}
+// Partie rapide : on s'assoit à la première table ouverte qui attend des joueurs ; s'il n'y en a pas, on en ouvre une
+function partieRapide(nom){
+  if(net.mode)return;
+  if(nom&&String(nom).trim()){net.dernierNom=nomPropre(nom,0);if(NOM[0]===DEFAUT_NOMS[0])NOM[0]=net.dernierNom;}
+  net.statut='Recherche d\'une table\u2026';majLobby();
+  listerTablesOuvertes(function(liste){
+    if(net.mode)return;
+    const l=liste||[],t=l.find(function(x){return x.phase==='attente';})||l[0];
+    if(t)rejoindreTable(String(t.n),nomJoueur(),true);else creerTable('',false,true);
+  });
+}
+function lienInvitation(){return adresseJeu()+(net.ouverte?'?ouverte=':'?table=')+encodeURIComponent(net.code);}
+function inviter(){if(net.mode!=='hote')return;partager('Rejoins ma table de belote contr\u00e9e :',lienInvitation(),'Lien copi\u00e9 : collez-le dans un message.');}
+// un lien d'invitation a été ouvert : on va droit à la table
+function lireInvitation(){
+  try{
+    const q=new URLSearchParams(location.search),t=codePropre(q.get('table')),o=parseInt(q.get('ouverte'),10);
+    if(!t&&!(o>=1&&o<=NB_EMPLACEMENTS))return false;
+    try{history.replaceState(null,'',location.pathname);}catch(e){}
+    try{localStorage.setItem('bc.bienvenue','1');}catch(e){}
+    fermeAccueil();
+    if(t)net.dernierCode=t;else net.dernierOuverte=String(o);
+    ouvre('<h2>Jouer en ligne</h2><div id="lobby-zone"></div>');
+    const nom=nomJoueur();
+    if(nom){if(t)rejoindreTable(t,nom);else rejoindreTable(String(o),nom,true);}
+    else{net.invitation=t?{code:t}:{ouverte:String(o)};majLobby();}
+    return true;
+  }catch(e){return false;}
+}
+function rejoindreInvitation(){
+  const i=net.invitation;if(!i)return;const nom=(document.getElementById('inp-nom-invit')||{}).value||'';
+  net.invitation=null;if(String(nom).trim()){NOM[0]=nomPropre(nom,0);sauverPrefs();}
+  if(i.code)rejoindreTable(i.code,nom);else rejoindreTable(i.ouverte,nom,true);
 }
 function quitterTable(){
   lacherEcran();net.perdu=false;
@@ -2896,16 +2995,23 @@ function majLobby(){
       return `<li><b>${posNom[s]}${s===2?' (votre partenaire)':''}</b> — ${occ?('<b>'+NOM[s]+'</b> (connecté)'):'IA'}${dep}</li>`;
     }).join('')+(enSalon?'':`<li class="note">Les sièges se composent dans le salon. <button class="btn mini" onclick="retournerSalon()">Revenir au salon</button> (la partie en cours s'arrête, les scores repartent au lancement).</li>`);
     const mqL=marqueDe(net.code);
-    z.innerHTML=`<p>${net.ouverte?`Table ouverte n° <b class="code-table">${net.code}</b> — visible de tous dans « Parties ouvertes », sans code`:`Table privée — code : <b class="code-table">${net.code}</b>`}${mqL?` · marque : Nous ${mqL.n} – Eux ${mqL.e}`:''}</p><p>Vos amis ouvrent le même fichier, « En ligne » → « Rejoindre » avec ce code. Une fois assis, « Nouvelle partie… » vous laisse régler objectif, noms et systèmes avant de distribuer.</p><ul>${sieges}</ul><div class="menu-actions"><button class="btn primaire" onclick="ferme();ouvreMenu()">Nouvelle partie…</button><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div>${nbSpec?`<p class="note">\ud83d\udc41 ${nbSpec} spectateur${nbSpec>1?'s':''} — au-delà de 3 invités, les arrivants regardent la table (sans voir les mains) et participent au chat.</p>`:''}${net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':''}<p class="note">Les sièges libres sont joués par l'IA. Un invité peut arriver ou partir en cours de partie.</p>`;
+    z.innerHTML=`<p>${net.ouverte?`Table ouverte n° <b class="code-table">${net.code}</b> — visible de tous dans « Parties ouvertes », sans code`:`Table privée — code : <b class="code-table">${net.code}</b>`}${mqL?` · marque : Nous ${mqL.n} – Eux ${mqL.e}`:''}</p><p>Vos amis ouvrent le même fichier, « En ligne » → « Rejoindre » avec ce code. Une fois assis, « Nouvelle partie… » vous laisse régler objectif, noms et systèmes avant de distribuer.</p><ul>${sieges}</ul><div class="menu-opts"><button class="btn primaire" onclick="inviter()">Inviter par un lien</button></div><div id="inv-msg" class="note"></div><div class="menu-actions"><button class="btn ghost" onclick="ferme();ouvreMenu()">Nouvelle partie…</button><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div>${nbSpec?`<p class="note">\ud83d\udc41 ${nbSpec} spectateur${nbSpec>1?'s':''} — au-delà de 3 invités, les arrivants regardent la table (sans voir les mains) et participent au chat.</p>`:''}${net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':''}<p class="note">Les sièges libres sont joués par l'IA. Un invité peut arriver ou partir en cours de partie.</p>`;
   }else if(net.mode==='invite'){
     z.innerHTML=`<p>Connecté à la table ${net.ouverte?'ouverte n° ':''}<b class="code-table">${net.code}</b> — vous êtes assis, la partie est pilotée par l'hôte.</p><button class="btn ghost" onclick="quitterTable()">Quitter la table</button>`;
+  }else if(net.invitation){
+    z.innerHTML=`<p>Vous \u00eates invit\u00e9 \u00e0 la table <b class="code-table">${net.invitation.code||('ouverte n\u00b0 '+net.invitation.ouverte)}</b>.</p>
+    <label class="lbl-inp">Votre pr\u00e9nom<input id="inp-nom-invit" class="inp-nom" maxlength="14" value="${net.dernierNom||''}"></label>
+    <div class="menu-opts"><button class="btn primaire" onclick="rejoindreInvitation()">Rejoindre la table</button><button class="btn ghost" onclick="net.invitation=null;majLobby()">Annuler</button></div>
+    ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}`;
   }else{
     const lo=net.tablesOuvertes;
     const ouvertes=`<h3>Parties ouvertes</h3><p>Des tables sans code, que tout le monde peut rejoindre. Les places vides sont tenues par l'IA.</p>
-    <label class="lbl-inp">Votre nom<input id="inp-nom-ouv" class="inp-nom" maxlength="14" value="${net.dernierNom||''}"></label>
+    <label class="lbl-inp">Votre nom<input id="inp-nom-ouv" class="inp-nom" maxlength="14" value="${net.dernierNom||nomJoueur()}"></label>
+    <div class="menu-opts"><button class="btn primaire" onclick="partieRapide(document.getElementById('inp-nom-ouv').value)">\u26a1 Partie rapide</button></div>
+    <p class="note">Partie rapide : vous \u00eates assis \u00e0 la premi\u00e8re table qui attend des joueurs, ou une table est ouverte pour vous.</p>
     ${net.perdu&&net.dernierOuverte?`<p><button class="btn primaire" onclick="rejoindreTable('${net.dernierOuverte}',document.getElementById('inp-nom-ouv').value,true)">Reprendre ma place à la table n° ${net.dernierOuverte}</button></p>`:''}
     ${net.sonde?'<p class="note">Recherche des tables…</p>':(lo===null?'':(lo.length?`<ul class="ouv-liste">${lo.map(t=>`<li><span><b>Table ${t.n}</b> — ${t.hote} · ${t.libres} place${t.libres>1?'s':''} libre${t.libres>1?'s':''} · ${t.phase==='attente'?'en attente':'partie en cours'} · ${t.target} pts${t.ver&&t.ver!==VER?' · version '+t.ver:''}</span><button class="btn mini" onclick="rejoindreTable('${t.n}',document.getElementById('inp-nom-ouv').value,true)">Rejoindre</button></li>`).join('')}</ul>`:'<p class="note">Aucune table ouverte pour le moment — créez la vôtre.</p>'))}
-    <div class="menu-opts"><button class="btn primaire" onclick="net.dernierNom=document.getElementById('inp-nom-ouv').value;creerTable('',false,true)">Créer une table ouverte</button><button class="btn ghost" onclick="listerTablesOuvertes()">Actualiser la liste</button></div>
+    <div class="menu-opts"><button class="btn ghost" onclick="net.dernierNom=document.getElementById('inp-nom-ouv').value;creerTable('',false,true)">Créer une table ouverte</button><button class="btn ghost" onclick="listerTablesOuvertes()">Actualiser la liste</button></div>
     <h3 class="bq-sep">Entre amis, avec un code</h3>`;
     z.innerHTML=ouvertes+`<div class="lobby-2col"><div><h3>Créer une table</h3><p>Vous serez l'hôte : votre navigateur distribue et arbitre.</p>
     <label class="lbl-inp">Code de table (optionnel)<input id="inp-code-hote" class="inp-nom" maxlength="12" placeholder="aléatoire si vide" value="${net.codePerso||''}"></label>
@@ -2926,33 +3032,133 @@ function rouvrirTable(){
 }
 /* ===== ACCUEIL : l'écran d'entrée, où le joueur choisit ce qu'il veut faire ===== */
 function partieEntamee(){return !!state&&(state.donneNo>1||state.scoreNous>0||state.scoreEux>0||state.phase==='jeu'||state.phase==='resultat');}
+function nomJoueur(){return (NOM[0]&&NOM[0]!==DEFAUT_NOMS[0])?NOM[0]:(net.dernierNom||'');}
+function bienvenueFaite(){try{return localStorage.getItem('bc.bienvenue')==='1'||!!localStorage.getItem('bc.prefs')||!!localStorage.getItem('bc.stats');}catch(e){return true;}}
+let bvEtape=0,bvNiveau='habitue';
+function ouvreBienvenue(etape){
+  const a=document.getElementById('accueil');if(!a)return;
+  if(etape===0){const i=document.getElementById('bv-nom');bvNom=i?i.value:bvNom;}
+  bvEtape=(etape==null?0:etape);
+  const niv=function(cle,titre,texte){return '<button class="acc-carte bv-niv'+(bvNiveau===cle?' sel':'')+'" onclick="bvChoixNiveau(\''+cle+'\')"><span class="acc-txt"><b>'+titre+'</b><i>'+texte+'</i></span></button>';};
+  const points='<div class="bv-points">'+[0,1,2,3].map(function(i){return '<span class="'+(i===bvEtape?'on':'')+'"></span>';}).join('')+'</div>';
+  let h='<div class="acc-boite bv"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div>';
+  if(bvEtape===0){
+    h+='<p class="acc-sous">Bienvenue ! Deux questions pour r\u00e9gler le jeu.</p>'+
+      '<label class="lbl-inp">Votre pr\u00e9nom<input id="bv-nom" class="inp-nom" maxlength="14" placeholder="Affich\u00e9 \u00e0 la table et en ligne" value="'+texteSur(bvNom||'',14)+'"></label>'+
+      '<div class="acc-groupe">Votre niveau</div>'+
+      niv('debutant','Je d\u00e9couvre la contr\u00e9e','Adversaires indulgents, pour apprendre sans pression')+
+      niv('habitue','Je joue de temps en temps','Adversaires de niveau normal')+
+      niv('competiteur','Je joue r\u00e9guli\u00e8rement','Niveau normal, et l\'IA Expert \u00e0 l\'essai pour 2 parties');
+  }else if(bvEtape===1){
+    h+='<p class="acc-sous">1 \u00b7 Annoncer</p><div class="bv-texte"><p>Vous jouez <b>Sud</b>, avec <b>Nord</b> pour partenaire, contre Est et Ouest.</p><p>Chacun son tour annonce un nombre de points et une couleur d\'atout, par exemple <b>80 \u2660</b>, ou passe. La plus forte annonce devient le contrat.</p><p>Sur t\u00e9l\u00e9phone : touchez la couleur, puis la valeur.</p></div>';
+  }else if(bvEtape===2){
+    h+='<p class="acc-sous">2 \u00b7 Jouer</p><div class="bv-texte"><p>Touchez une carte pour la jouer : seules les cartes permises s\'\u00e9clairent.</p><p>Le camp qui a pris doit marquer au moins les points annonc\u00e9s, sinon il <b>chute</b> et l\'adversaire marque tout.</p><p>La partie se gagne au premier camp \u00e0 l\'objectif (1000, 2000 ou 3000 points).</p></div>';
+  }else{
+    h+='<p class="acc-sous">3 \u00b7 Progresser</p><div class="bv-texte"><p><b>Donne du jour</b> : chaque jour, les m\u00eames mains pour tous les joueurs.</p><p><b>En ligne</b> : une partie rapide avec d\'autres joueurs, ou une table entre amis.</p><p><b>Coach \u2726</b> : conseils en direct, quiz et donne comment\u00e9e, avec un essai gratuit.</p></div>';
+  }
+  h+=points+'<div class="menu-opts bv-nav">'+(bvEtape>0?'<button class="btn ghost" onclick="ouvreBienvenue('+(bvEtape-1)+')">Retour</button>':'<button class="btn ghost" onclick="finBienvenue()">Passer</button>')+
+     (bvEtape<3?'<button class="btn primaire" onclick="ouvreBienvenue('+(bvEtape+1)+')">Suivant</button>':'<button class="btn primaire" onclick="finBienvenue()">C\'est parti</button>')+'</div></div>';
+  a.innerHTML=h;a.classList.remove('cache');
+}
+let bvNom='';
+function bvChoixNiveau(cle){const i=document.getElementById('bv-nom');if(i)bvNom=i.value;bvNiveau=cle;ouvreBienvenue(0);}
+function finBienvenue(){
+  const i=document.getElementById('bv-nom');if(i)bvNom=i.value;
+  const n=nomPropre(bvNom,0);
+  if(bvNom&&String(bvNom).trim()){NOM[0]=n;net.dernierNom=n;}
+  const lv=(bvNiveau==='debutant')?'debutant':'normal';
+  for(const q of [1,2,3])iaNiveaux[q]=lv;
+  try{localStorage.setItem('bc.bienvenue','1');}catch(e){}
+  sauverPrefs();try{renderAll();}catch(e){}
+  ouvreAccueil();
+}
 function ouvreAccueil(){
   const a=document.getElementById('accueil');if(!a)return;
   try{ferme();}catch(e){}
-  const enTable=!!net.mode,entamee=partieEntamee();
+  if(!bienvenueFaite()){ouvreBienvenue(0);return;}
+  const enTable=!!net.mode,entamee=partieEntamee()&&!state.jour;
   const carte=function(action,icone,titre,texte,cls){return '<button class="acc-carte '+(cls||'')+'" onclick="'+action+'"><span class="acc-ico">'+icone+'</span><span class="acc-txt"><b>'+titre+'</b><i>'+texte+'</i></span></button>';};
-  let h='<div class="acc-boite"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div><p class="acc-sous">Que voulez-vous faire ?</p>';
+  const prenom=nomJoueur();
+  let h='<div class="acc-boite"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div><p class="acc-sous">'+(prenom?'Bonjour '+texteSur(prenom,14)+', que voulez-vous faire ?':'Que voulez-vous faire ?')+'</p>';
   if(enTable)h+=carte('fermeAccueil()','\u25b6','Retourner \u00e0 la table','Vous \u00eates en ligne'+(net.ouverte?' sur une table ouverte':'')+'.','acc-principal');
+  else if(state&&state.jour&&state.phase!=='resultat')h+=carte('fermeAccueil()','\u25b6','Continuer la donne du jour','Elle est en cours','acc-principal');
   else if(entamee)h+=carte('fermeAccueil()','\u25b6','Reprendre la partie','Nous '+state.scoreNous+' \u2013 Eux '+state.scoreEux+' \u00b7 partie en '+state.target+' points','acc-principal');
-  if(!enTable)h+=carte('fermeAccueil();ouvreMenu()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Objectif, niveau des adversaires, syst\u00e8me d\'annonces, ambiance',entamee?'':'acc-principal');
-  if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Rejoindre une partie ouverte, ou une table entre amis avec un code');
+  if(!enTable)h+=carte('fermeAccueil();ouvreMenu()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Objectif, niveau des adversaires, syst\u00e8me d\'annonces, ambiance',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
+  if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis');
+  if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
+    h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',fait?('Jou\u00e9e : '+texteJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
   h+='<div class="acc-groupe">S\'entra\u00eener'+(proActif()?' <span class="acc-pro">Coach \u2726</span>':' <span class="acc-pro">Coach \u2726 \u2014 essai gratuit</span>')+'</div><div class="acc-duo">'+
      carte('fermeAccueil();ouvreQuiz()','?','Quiz d\'annonces','Des mains \u00e0 annoncer, corrig\u00e9es')+
      carte('fermeAccueil();lanceDemo()','\u2726','Donne comment\u00e9e','Une donne expliqu\u00e9e pas \u00e0 pas')+'</div>';
   h+='<div class="acc-groupe">Et aussi</div><div class="acc-duo">'+
      carte('fermeAccueil();ouvreBoutique()','\u2666','Boutique','Th\u00e8mes, tapis, cartes, abonnement')+
      carte('fermeAccueil();ouvreRegles()','\u2663','R\u00e8gles','Le jeu et le d\u00e9compte')+'</div>';
-  h+='<div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <span>'+VER+'</span></div></div>';
+  let prog='';
+  try{const st=JSON.parse(localStorage.getItem('bc.stats')||'{}');
+    if(st.donnes){prog='<div class="acc-prog">'+(st.parties?('<span><b>'+(st.gagnees||0)+'</b> partie'+((st.gagnees||0)>1?'s':'')+' gagn\u00e9e'+((st.gagnees||0)>1?'s':'')+' sur '+st.parties+'</span>'):'')+'<span><b>'+st.donnes+'</b> donne'+(st.donnes>1?'s':'')+' jou\u00e9e'+(st.donnes>1?'s':'')+'</span>'+(st.capots?'<span><b>'+st.capots+'</b> capot'+(st.capots>1?'s':'')+'</span>':'')+'</div>';}}catch(e){}
+  h+=prog+'<div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
   a.innerHTML=h;a.classList.remove('cache');
 }
 function fermeAccueil(){const a=document.getElementById('accueil');if(a)a.classList.add('cache');}
+function lireJours(){try{const j=JSON.parse(localStorage.getItem('bc.jour')||'{}');return (j&&typeof j==='object')?j:{};}catch(e){return {};}}
+function serieJours(){
+  const j=lireJours();let n=0;const d=new Date();
+  if(!j[dateJour(d)])d.setDate(d.getDate()-1);              // la série tient encore si la donne d'aujourd'hui reste à jouer
+  while(j[dateJour(d)]){n++;d.setDate(d.getDate()-1);}
+  return n;
+}
+function enregistrerJour(res){
+  if(!aStockage||!state.jour)return;
+  try{const j=lireJours();
+    if(!j[state.jour]){                                        // seul le premier essai du jour compte
+      j[state.jour]={n:res.NOUS,e:res.EUX,c:(state.bid.value==='CAPOT'?'Capot':state.bid.value)+' '+SYM[state.atout],p:state.attaque,r:!!res.reussi};
+      const cles=Object.keys(j).sort();while(cles.length>90)delete j[cles.shift()];
+      localStorage.setItem('bc.jour',JSON.stringify(j));
+    }}catch(e){}
+  setTimeout(function(){try{if(state&&state.jour&&state.phase==='resultat')ouvreResultatJour();}catch(e){}},900);
+}
+function texteJour(jour){
+  const r=lireJours()[jour];if(!r)return '';
+  return 'Nous +'+r.n+' \u00b7 Eux +'+r.e+' ('+r.c+' par '+(r.p==='NOUS'?'nous':'eux')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+')';
+}
+function libelleDate(jour){try{const p=jour.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});}catch(e){return jour;}}
+function ouvreResultatJour(){
+  const jour=(state&&state.jour)||dateJour(),r=lireJours()[jour];if(!r)return;
+  const s=serieJours();
+  ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p class="pro-prix"><b>'+texteJour(jour)+'</b></p>'+
+    '<p>Tous les joueurs ont re\u00e7u les m\u00eames mains aujourd\'hui : comparez votre r\u00e9sultat avec vos amis.</p>'+
+    '<p class="note">S\u00e9rie en cours : <b>'+s+' jour'+(s>1?'s':'')+'</b>. Une nouvelle donne arrive chaque jour \u00e0 minuit.</p><div id="pro-msg" class="note"></div>'+
+    '<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();finJour()">Retour \u00e0 l\'accueil</button></div>');
+}
+function partager(texte,url,ok){
+  const dire=function(t){const m=document.getElementById('pro-msg')||document.getElementById('inv-msg');if(m)m.textContent=t;else{net.statut=t;majLobby();}};
+  try{if(navigator.share){navigator.share({title:'Belote Contr\u00e9e',text:texte,url:url}).catch(function(){});return;}}catch(e){}
+  try{navigator.clipboard.writeText(texte+' '+url).then(function(){dire(ok||'Copi\u00e9 : collez-le dans un message.');},function(){dire(texte+' '+url);});}catch(e){dire(texte+' '+url);}
+}
+function adresseJeu(){try{return location.origin+location.pathname;}catch(e){return '';}}
+function partagerJour(jour){partager('Belote Contr\u00e9e \u2014 donne du jour du '+libelleDate(jour)+' : '+texteJour(jour)+'. Et toi ?',adresseJeu());}
+function lanceDonneDuJour(force){
+  if(net.mode){ouvre('<h2>Donne du jour</h2><p>Quittez d\'abord la table en ligne pour jouer la donne du jour.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button></div>');return;}
+  const jour=dateJour();
+  if(lireJours()[jour]&&!force){
+    ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p>D\u00e9j\u00e0 jou\u00e9e aujourd\'hui : <b>'+texteJour(jour)+'</b>.</p><p class="note">Vous pouvez la rejouer pour le plaisir ; seul le premier essai compte.</p><div id="pro-msg" class="note"></div>'+
+      '<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();lanceDonneDuJour(true)">Rejouer</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');
+    return;
+  }
+  if(partieEntamee()&&state.phase!=='fin'&&!state.jour&&force!=='abandon'){demanderAbandon('lanceDonneDuJour(\'abandon\')');return;}
+  try{ferme();}catch(e){}
+  if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;}
+  jourEnAttente=jour;nouvellePartie((state&&state.target)||2000);
+  log('\u2726 Donne du jour du '+libelleDate(jour)+' \u2014 les m\u00eames mains pour tous les joueurs.');renderAll();
+}
+function finJour(){const t=(state&&state.target)||2000;nouvellePartie(t);sauverPartie();ouvreAccueil();}
 function ouvreEnLigne(){ouvre('<h2>Jouer en ligne</h2><div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
 
 /* ===== MODALES ===== */
 function ouvre(html){const m=document.getElementById('modale');m.innerHTML='<button class="close" onclick="ferme()">✕</button>'+html;document.getElementById('voile').classList.remove('cache');}
 function ferme(){document.getElementById('voile').classList.add('cache');}
 document.getElementById('voile').addEventListener('click',e=>{if(e.target.id==='voile')ferme();});
-function carteHTML(card){return `<div class="carte ${estRouge(card.s)?'rouge':'noir'}"><span class="coin haut">${card.r}<i>${SYM[card.s]}</i></span><span class="pip">${SYM[card.s]}</span><span class="coin bas">${card.r}<i>${SYM[card.s]}</i></span></div>`;}
+function carteHTML(card){return `<div class="carte s-${card.s} ${estRouge(card.s)?'rouge':'noir'}"><span class="coin haut">${card.r}<i>${SYM[card.s]}</i></span><span class="pip">${SYM[card.s]}</span><span class="coin bas">${card.r}<i>${SYM[card.s]}</i></span></div>`;}
 function ouvreDernierPli(){
   const dp=state.dernierPli;if(!dp)return;
   const pos={2:'dp-n',1:'dp-o',3:'dp-e',0:'dp-s'};
@@ -2986,6 +3192,8 @@ ${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id=
 <h3>Ambiance</h3>
 <div class="noms-grid">
 <label>Calcul de l'IA<select id="sel-prof" class="inp-nom"><option value="5" ${MCX.profond5?'selected':''}>Approfondi (5 derniers plis)</option><option value="4" ${!MCX.profond5?'selected':''}>Rapide (4 derniers plis)</option></select></label>
+<label>Couleurs des cartes<select id="sel-c4" class="inp-nom"><option value="off" ${!quatreCouleurs?'selected':''}>Classiques (rouge et noir)</option><option value="on" ${quatreCouleurs?'selected':''}>Quatre couleurs (trèfle vert, carreau bleu)</option></select></label>
+<label>Taille de votre main (téléphone)<select id="sel-gc" class="inp-nom"><option value="off" ${!grandesCartes?'selected':''}>Normale</option><option value="on" ${grandesCartes?'selected':''}>Grandes cartes</option></select></label>
 <label>Sons<select id="sel-son" class="inp-nom"><option value="on" ${sonOn?'selected':''}>Activés</option><option value="off" ${!sonOn?'selected':''}>Coupés</option></select></label>
 ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==='tapis'?'theme':ty}" class="inp-nom">${[[GRATUITS[ty],NOM_GRATUIT[ty]]].concat(CATALOGUE.filter(a=>a.type===ty&&possede(a.id)).map(a=>[a.val,a.nom])).map(x=>`<option value="${x[0]}" ${themeEffectif(ty)===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>`).join('')}
 </div>
@@ -3026,7 +3234,14 @@ function lanceDemo(){
 }
 function lancerNouvelle(){
   const sc=document.getElementById('sel-cible');const t=sc&&[1000,2000,3000].includes(+sc.value)?+sc.value:(state?state.target:2000);
-  appliquerNoms();ferme();nouvellePartie(t||2000);
+  appliquerNoms();
+  if(partieEntamee()&&state.phase!=='fin'){demanderAbandon('nouvellePartie('+(t||2000)+')');return;}
+  ferme();nouvellePartie(t||2000);
+}
+// une partie est en cours : on demande avant de la remplacer
+function demanderAbandon(suite){
+  ouvre('<h2>Abandonner la partie en cours ?</h2><p>Nous <b>'+state.scoreNous+'</b> \u2013 Eux <b>'+state.scoreEux+'</b>, partie en '+state.target+' points. Elle sera perdue.</p>'+
+    '<div class="menu-opts"><button class="btn ghost" onclick="ferme()">Continuer la partie</button><button class="btn primaire" id="btn-abandon" onclick="ferme();'+suite+'">Abandonner et lancer</button></div>');
 }
 function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 <h3>Le jeu</h3><p>32 cartes, 4 joueurs, 2 équipes (Nous 0/2, Eux 1/3). 8 plis par donne. On doit fournir la couleur demandée ; à l'atout, monter si possible.</p>
@@ -3556,7 +3771,7 @@ function sauvegardeValide(s){
   return true;
 }
 demarrage();
-try{if(typeof location==='undefined'||location.hash!=='#jeu')ouvreAccueil();}catch(e){}
+try{if(!lireInvitation()&&(typeof location==='undefined'||location.hash!=='#jeu'))ouvreAccueil();}catch(e){}
 try{majBadgePro();}catch(e){}
 try{detecterAppli();}catch(e){}
 try{restaurerAchats();}catch(e){}
