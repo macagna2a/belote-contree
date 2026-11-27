@@ -509,7 +509,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v75"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v75</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v76"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v76</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2419,7 +2419,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v75';
+const VER='v76';
 let regles={defMarque:false,chute:'160',reussi:'contrat'};
 const aStockage=(typeof localStorage!=='undefined');
 function sauverPrefs(){
@@ -3594,6 +3594,9 @@ try{
 function montrerMaj(){
   try{
     if(document.getElementById('maj-banniere'))return;
+    // le joueur est encore sur l'accueil, hors ligne de jeu : on recharge tout de suite la nouvelle version (une seule fois)
+    const acc=document.getElementById('accueil');
+    if(acc&&!acc.classList.contains('cache')&&!net.mode&&sessionStorage.getItem('bc.majAuto')!==VER){sessionStorage.setItem('bc.majAuto',VER);location.reload();return;}
     const b=document.createElement('div');b.id='maj-banniere';
     b.innerHTML='Nouvelle version install\u00e9e \u2014 <button onclick="location.reload()">Recharger</button><button class="maj-fermer" title="Plus tard" onclick="this.parentNode.remove()">\u2715</button>';
     document.body.appendChild(b);
