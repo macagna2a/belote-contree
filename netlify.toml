@@ -12,3 +12,10 @@
   for = "/index.html"
   [headers.values]
     Cache-Control = "no-cache"
+
+# Lien entre le site et l'appli Android (preuve de propriété lue par Android)
+[[headers]]
+  for = "/.well-known/assetlinks.json"
+  [headers.values]
+    Content-Type = "application/json"
+    Cache-Control = "no-cache"

@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.belote_verveine.twa",
+        "sha256_cert_fingerprints": ["38:36:4A:18:77:43:47:EA:FA:69:B5:5C:DD:27:B0:B4:0B:2F:31:25:1E:F0:1F:A8:B8:70:A8:D6:B8:F6:EF:18"]
+      }
+    }]
