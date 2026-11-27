@@ -265,6 +265,34 @@ body.face-halloween .carte{--carte:#1c1426;--carte-bord:#ff8a1f;--rouge:#ff8a1f;
 body.th-pirate .siege:not(.actif) .nom,body.th-bistrot .siege:not(.actif) .nom,body.th-anis .siege:not(.actif) .nom{background:rgba(20,13,8,.72)}
 .ouv-liste{list-style:none;padding:0;margin:6px 0}
 .ouv-liste li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(198,161,91,.14);font-size:13px}
+/* ===== accueil ===== */
+#accueil{position:fixed;inset:0;z-index:60;overflow-y:auto;display:flex;justify-content:center;align-items:flex-start;padding:calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(120% 90% at 50% 0%,#24402f 0%,#16271d 45%,#0d0a06 100%)}
+#accueil.cache{display:none}
+.acc-boite{width:100%;max-width:520px;margin:auto 0;display:flex;flex-direction:column;gap:10px}
+.acc-titre{font-family:'Marcellus',Georgia,serif;font-size:clamp(30px,8vw,44px);color:var(--laiton-clair);text-align:center;letter-spacing:.5px;margin-top:6px}
+.acc-titre em{font-style:normal;color:var(--creme)}.acc-titre .s.r{color:#d0584a}.acc-titre .s.n{color:var(--creme)}
+.acc-sous{text-align:center;color:var(--creme-off);margin:0 0 6px;font-size:14px}
+.acc-carte{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:rgba(20,13,8,.55);border:1px solid rgba(198,161,91,.32);border-radius:14px;padding:13px 15px;color:var(--creme);cursor:pointer;font:inherit;transition:.15s}
+.acc-carte:hover,.acc-carte:active{border-color:var(--laiton);background:rgba(20,13,8,.8)}
+.acc-carte.acc-principal{background:linear-gradient(180deg,var(--laiton-clair),var(--laiton));border-color:var(--laiton-clair);color:#1d1408}
+.acc-ico{flex:0 0 38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;background:rgba(0,0,0,.28);color:var(--laiton-clair)}
+.acc-principal .acc-ico{background:rgba(29,20,8,.16);color:#1d1408}
+.acc-txt{display:flex;flex-direction:column;gap:2px;min-width:0}.acc-txt b{font-size:16px}.acc-txt i{font-style:normal;font-size:12.5px;opacity:.78;line-height:1.3}
+.acc-groupe{margin-top:8px;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--creme-off)}
+.acc-pro{text-transform:none;letter-spacing:0;color:var(--laiton-clair);font-size:11.5px;margin-left:6px}
+.acc-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acc-duo .acc-carte{padding:11px 12px;gap:10px}.acc-duo .acc-ico{flex-basis:32px;height:32px;font-size:16px}.acc-duo .acc-txt b{font-size:14.5px}
+.acc-pied{text-align:center;font-size:12px;color:var(--creme-off);margin-top:8px}.acc-pied a{color:var(--laiton-clair);cursor:pointer;text-decoration:underline}
+@media(max-width:600px){
+  #btn-ligne,#btn-annonces,#btn-regles,#btn-menu{display:none}      /* tout cela se trouve sur l'accueil */
+  #main-sud{flex-wrap:nowrap;min-width:0}                                       /* la main reste sur une seule rangée, même sur un écran étroit */
+}
+@media(max-width:380px){.acc-duo{grid-template-columns:1fr}}
+@media (orientation:landscape) and (max-height:500px){
+  #accueil{padding-top:8px;padding-bottom:8px}.acc-boite{max-width:760px;gap:6px}.acc-titre{font-size:24px;margin:0}.acc-sous{display:none}
+  .acc-carte{padding:7px 11px}.acc-txt i{display:none}.acc-ico{flex-basis:28px;height:28px;font-size:14px}.acc-groupe{margin-top:2px}
+  .acc-boite{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}.acc-titre,.acc-groupe,.acc-pied{grid-column:1 / -1}.acc-duo{grid-column:1 / -1;grid-template-columns:1fr 1fr}
+}
 #maj-banniere .maj-fermer{background:transparent;color:var(--creme-off);padding:5px 6px;margin-left:4px}
 #maj-banniere button{margin-left:8px;background:var(--laiton);border:none;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;color:#1d1408}
 @media(max-width:560px){.stats-2col{grid-template-columns:1fr}}
@@ -481,9 +509,10 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v74"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v74</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v75"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v75</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
+    <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
     <button class="enteteBtn" id="btn-ligne">En ligne</button>
     <button class="enteteBtn" id="btn-appr">Apprentissage : off</button>
     <button class="enteteBtn" id="btn-coach">Coach : off</button>
@@ -492,6 +521,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
     <button class="enteteBtn" id="btn-menu">Nouvelle partie</button>
   </div>
 </header>
+<div id="accueil" class="cache"></div>
 <main id="salle">
   <section id="table">
     <div class="siege nord" id="s2"><div class="tete"><span class="nom"></span><span class="jeton" title="Donneur — la partance est à sa droite (jeu anti-horaire)">D</span><span class="bulle"></span></div><div class="dos-zone"></div></div>
@@ -2389,7 +2419,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v74';
+const VER='v75';
 let regles={defMarque:false,chute:'160',reussi:'contrat'};
 const aStockage=(typeof localStorage!=='undefined');
 function sauverPrefs(){
@@ -2894,6 +2924,28 @@ function rouvrirTable(){
   state=sv.etat;epoch++;busy=false;renderAll();
   creerTable(sv.hote,true);
 }
+/* ===== ACCUEIL : l'écran d'entrée, où le joueur choisit ce qu'il veut faire ===== */
+function partieEntamee(){return !!state&&(state.donneNo>1||state.scoreNous>0||state.scoreEux>0||state.phase==='jeu'||state.phase==='resultat');}
+function ouvreAccueil(){
+  const a=document.getElementById('accueil');if(!a)return;
+  try{ferme();}catch(e){}
+  const enTable=!!net.mode,entamee=partieEntamee();
+  const carte=function(action,icone,titre,texte,cls){return '<button class="acc-carte '+(cls||'')+'" onclick="'+action+'"><span class="acc-ico">'+icone+'</span><span class="acc-txt"><b>'+titre+'</b><i>'+texte+'</i></span></button>';};
+  let h='<div class="acc-boite"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div><p class="acc-sous">Que voulez-vous faire ?</p>';
+  if(enTable)h+=carte('fermeAccueil()','\u25b6','Retourner \u00e0 la table','Vous \u00eates en ligne'+(net.ouverte?' sur une table ouverte':'')+'.','acc-principal');
+  else if(entamee)h+=carte('fermeAccueil()','\u25b6','Reprendre la partie','Nous '+state.scoreNous+' \u2013 Eux '+state.scoreEux+' \u00b7 partie en '+state.target+' points','acc-principal');
+  if(!enTable)h+=carte('fermeAccueil();ouvreMenu()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Objectif, niveau des adversaires, syst\u00e8me d\'annonces, ambiance',entamee?'':'acc-principal');
+  if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Rejoindre une partie ouverte, ou une table entre amis avec un code');
+  h+='<div class="acc-groupe">S\'entra\u00eener'+(proActif()?' <span class="acc-pro">Coach \u2726</span>':' <span class="acc-pro">Coach \u2726 \u2014 essai gratuit</span>')+'</div><div class="acc-duo">'+
+     carte('fermeAccueil();ouvreQuiz()','?','Quiz d\'annonces','Des mains \u00e0 annoncer, corrig\u00e9es')+
+     carte('fermeAccueil();lanceDemo()','\u2726','Donne comment\u00e9e','Une donne expliqu\u00e9e pas \u00e0 pas')+'</div>';
+  h+='<div class="acc-groupe">Et aussi</div><div class="acc-duo">'+
+     carte('fermeAccueil();ouvreBoutique()','\u2666','Boutique','Th\u00e8mes, tapis, cartes, abonnement')+
+     carte('fermeAccueil();ouvreRegles()','\u2663','R\u00e8gles','Le jeu et le d\u00e9compte')+'</div>';
+  h+='<div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <span>'+VER+'</span></div></div>';
+  a.innerHTML=h;a.classList.remove('cache');
+}
+function fermeAccueil(){const a=document.getElementById('accueil');if(a)a.classList.add('cache');}
 function ouvreEnLigne(){ouvre('<h2>Jouer en ligne</h2><div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
 
 /* ===== MODALES ===== */
@@ -3504,6 +3556,7 @@ function sauvegardeValide(s){
   return true;
 }
 demarrage();
+try{if(typeof location==='undefined'||location.hash!=='#jeu')ouvreAccueil();}catch(e){}
 try{majBadgePro();}catch(e){}
 try{detecterAppli();}catch(e){}
 try{restaurerAchats();}catch(e){}
