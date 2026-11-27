@@ -319,6 +319,26 @@ body.c4.face-neon .carte.s-T,body.c4.face-halloween .carte.s-T{color:#5fe38a}bod
 .bv-nav{justify-content:space-between}
 .acc-carte.acc-jour{border-color:rgba(231,211,160,.6)}.acc-carte.acc-jour .acc-ico{color:#f2d27a}.acc-carte.acc-jour.fait{opacity:.85}
 .acc-prog{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:12.5px;color:var(--creme-off);margin-top:8px}.acc-prog b{color:var(--laiton-clair)}
+/* ===== animations ===== */
+.pli-slot .carte.ramasse{transition:transform .24s ease-in,opacity .24s ease-in;opacity:0}
+.pli-slot .carte.vers-s{transform:translateY(70px) scale(.6)}.pli-slot .carte.vers-n{transform:translateY(-70px) scale(.6)}
+.pli-slot .carte.vers-e{transform:translateX(90px) scale(.6)}.pli-slot .carte.vers-o{transform:translateX(-90px) scale(.6)}
+#main-sud.distrib .carte{animation:distrib .34s ease-out both}
+#main-sud.distrib .carte:nth-child(2){animation-delay:.04s}#main-sud.distrib .carte:nth-child(3){animation-delay:.08s}#main-sud.distrib .carte:nth-child(4){animation-delay:.12s}
+#main-sud.distrib .carte:nth-child(5){animation-delay:.16s}#main-sud.distrib .carte:nth-child(6){animation-delay:.2s}#main-sud.distrib .carte:nth-child(7){animation-delay:.24s}#main-sud.distrib .carte:nth-child(8){animation-delay:.28s}
+@keyframes distrib{from{opacity:0;transform:translateY(-46px) rotate(-7deg)}to{opacity:1;transform:none}}
+body.vite .pli-slot .carte.ramasse{transition-duration:.12s}body.vite #main-sud.distrib .carte{animation:none}
+@media (prefers-reduced-motion:reduce){.pli-slot .carte.ramasse{transition:none}#main-sud.distrib .carte{animation:none}}
+/* ===== fin de partie ===== */
+.fin-partie{text-align:center}.fin-partie h2{font-size:34px;margin-bottom:6px}.fin-partie.gagne h2{color:var(--laiton-clair)}.fin-partie.perdu h2{color:var(--creme-off)}
+.fin-score{display:flex;justify-content:center;align-items:baseline;gap:14px;font-size:17px;margin:8px 0}.fin-score b{font-size:34px;color:var(--creme)}.fin-score i{font-style:normal;opacity:.5}
+.fin-liste{list-style:none;padding:0;margin:10px 0;font-size:14px;line-height:1.7}.fin-partie .menu-opts{justify-content:center}
+.btn.mini.excl{border-color:rgba(231,106,91,.6);color:#e9897c}
+/* ===== taille du texte ===== */
+body.tx1 #modale{zoom:1.14;max-height:calc(86vh / 1.14)}body.tx2 #modale{zoom:1.28;max-height:calc(86vh / 1.28)}
+body.tx1 .acc-boite{zoom:1.1}body.tx2 .acc-boite{zoom:1.2}
+body.tx1 .jl,body.tx1 .enchere-info,body.tx1 .enchere-attente,body.tx1 .coach-hint,body.tx1 .res-det,body.tx1 .res-gain,body.tx1 .jeu-contrat,body.tx1 .jeu-tour{font-size:115%}
+body.tx2 .jl,body.tx2 .enchere-info,body.tx2 .enchere-attente,body.tx2 .coach-hint,body.tx2 .res-det,body.tx2 .res-gain,body.tx2 .jeu-contrat,body.tx2 .jeu-tour{font-size:130%}
 #maj-banniere .maj-fermer{background:transparent;color:var(--creme-off);padding:5px 6px;margin-left:4px}
 #maj-banniere button{margin-left:8px;background:var(--laiton);border:none;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;color:#1d1408}
 @media(max-width:560px){.stats-2col{grid-template-columns:1fr}}
@@ -535,7 +555,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v77"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v77</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v78"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v78</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -1801,6 +1821,9 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   const ss=document.getElementById('sel-son');if(ss)sonOn=(ss.value==='on');
   const s4=document.getElementById('sel-c4');if(s4)quatreCouleurs=(s4.value==='on');
   const sg2=document.getElementById('sel-gc');if(sg2)grandesCartes=(sg2.value==='on');
+  const sv=document.getElementById('sel-vit');if(sv&&['lente','normale','rapide'].includes(sv.value))vitesseJeu=sv.value;
+  const st=document.getElementById('sel-txt');if(st&&['normale','grande','tresgrande'].includes(st.value))tailleTexte=st.value;
+  appliquerVitesse();appliquerTexte();
   appliquerConfort();
   const st2=document.getElementById('sel-theme');if(st2&&autorise('tapis',st2.value))themeTapis=st2.value;
   const sd2=document.getElementById('sel-dos');if(sd2&&autorise('dos',sd2.value))themeDos=sd2.value;
@@ -1809,7 +1832,11 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   sauverPrefs();
   renderAll();}
 const SLOT={0:'s',1:'e',2:'n',3:'o'},RANK_DISP=['A','10','R','D','V','9','8','7'];
-const AI_DELAY=720,PLI_HOLD=1000;
+let AI_DELAY=720,PLI_HOLD=1000;
+let vitesseJeu='normale',tailleTexte='normale';
+function appliquerVitesse(){const k=vitesseJeu==='lente'?1.6:(vitesseJeu==='rapide'?0.45:1);AI_DELAY=Math.round(720*k);PLI_HOLD=Math.round(1000*k);
+  try{document.body.classList.toggle('vite',vitesseJeu==='rapide');}catch(e){}}
+function appliquerTexte(){try{document.body.classList.toggle('tx1',tailleTexte==='grande');document.body.classList.toggle('tx2',tailleTexte==='tresgrande');}catch(e){}}
 let state=null,busy=false,bulleTimers={},epoch=0,montrerInterp=true,modeAppelNous='indirect',modeAppelEux='indirect',styleGrDg='groupees',iaNiveaux={1:'normal',2:'normal',3:'normal'},modeDemo=false,demoAttente=null,demoAuto=false;
 function ordreCouleurs(hand){
   const base=['P','C','T','K'];
@@ -1832,6 +1859,7 @@ function donne(){
   const order=[];for(let k=0;k<4;k++)order.push((state.dealer+1+k)%4);
   let i=0;for(const pat of [3,3,2])for(const p of order){for(let x=0;x<pat;x++)state.hands[p].push(deck[i++]);}
   sortHand(state.hands[0],null);
+  try{const ms=document.getElementById('main-sud');if(ms&&ms.classList){ms.classList.remove('distrib');void ms.offsetWidth;ms.classList.add('distrib');setTimeout(function(){try{ms.classList.remove('distrib');}catch(e){}},900);}}catch(e){}
   state.mainsInitiales=state.hands.map(h=>h.slice());
   state.essaiCompte=false;state.expertVu=(net.mode!=='invite')&&expertEnJeu();
   Object.assign(state,{phase:'encheres',bid:null,coef:1,contre:null,surcontre:false,contreur:null,auction:[],histo:[],passes:0,turn:(state.dealer+1)%4,atout:null,taker:null,attaque:null,trick:[],leader:null,trickCount:0,dernierPli:null,snapCour:null,snapPrec:null,mcConseil:null,analyse:[],joues:[[],[],[],[]],ptsNous:0,ptsEux:0,plisNous:0,plisEux:0,derTeam:null,belote:null,belotePlayer:null,beloteCount:0,lastResult:null,seen:[],voids:[{},{},{},{}],defausses:[[],[],[],[]]});
@@ -1926,7 +1954,10 @@ function jouerCarte(p,card){
   state.trick.push({p,card});state.seen.push(card);
   (state.joues=state.joues||[[],[],[],[]])[p].push(card);
   if(state.atout&&card.s===state.atout&&(card.r==='R'||card.r==='D')&&p===state.belotePlayer){state.beloteCount++;const mot=state.beloteCount===1?'Belote':'Rebelote';bulle(p,mot+' !','fort');log(`${NOM[p]} : ${mot} !`);}
-  if(state.trick.length===4){busy=true;renderTapis();renderSieges();renderMainSud();const ep=epoch;setTimeout(()=>{if(ep!==epoch)return;resoudrePli();},PLI_HOLD);}
+  if(state.trick.length===4){busy=true;renderTapis();renderSieges();renderMainSud();const ep=epoch;
+    // le pli glisse vers celui qui le gagne, juste avant d'être ramassé
+    try{const gg=SLOT[trickWinner(state.trick,state.atout).p];setTimeout(()=>{if(ep!==epoch)return;try{document.querySelectorAll('.pli-slot .carte').forEach(c=>c.classList.add('ramasse','vers-'+gg));}catch(e){}},Math.max(0,PLI_HOLD-260));}catch(e){}
+    setTimeout(()=>{if(ep!==epoch)return;resoudrePli();},PLI_HOLD);}
   else{state.turn=(state.turn+1)%4;renderTapis();renderSieges();tourJeu();}
 }
 function resoudrePli(){
@@ -1958,7 +1989,7 @@ function finDonne(){
   }
   enregistrerStats();sauverPartie();sauverPrefs();
   log(`${res.reussi?'Contrat réussi':'Chute (dedans)'} — Nous +${res.NOUS}, Eux +${res.EUX}.`);
-  if(state.scoreNous>=state.target||state.scoreEux>=state.target){state.phase='fin';enregistrerPartieFinie();}
+  if(state.scoreNous>=state.target||state.scoreEux>=state.target){state.phase='fin';enregistrerPartieFinie();const epf=epoch;setTimeout(function(){if(epf===epoch&&state&&state.phase==='fin')ouvreFinPartie();},1400);}
   if(state.jour)enregistrerJour(res);
   if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;log('\u2014 Fin de la donne comment\u00e9e. \u00c0 vous de jouer !');}
   enregistrerMarque();
@@ -2038,9 +2069,9 @@ function barreAttente(){
 }
 function barrePerdu(){
   const w=el('div','enchere-bar');
-  w.appendChild(el('div','enchere-attente','Connexion à la table perdue.'));
+  w.appendChild(el('div','enchere-attente',net.reco>0?('Connexion perdue \u2014 reconnexion automatique\u2026 (essai '+net.reco+' sur 3)'):'Connexion à la table perdue.'));
   w.appendChild(btn('Rejoindre',()=>ouvreEnLigne(),'primaire'));
-  w.appendChild(btn('Continuer en solo',()=>{net.perdu=false;nouvellePartie(state?state.target:2000);},'ghost'));
+  w.appendChild(btn('Continuer en solo',()=>{net.perdu=false;net.reco=0;net.exclu=true;setTimeout(()=>{net.exclu=false;},15000);nouvellePartie(state?state.target:2000);},'ghost'));
   return w;
 }
 function barreSpec(){
@@ -2473,14 +2504,14 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v77';
+const VER='v78';
 let regles={defMarque:false,chute:'160',reussi:'contrat'};
 const aStockage=(typeof localStorage!=='undefined');
 function sauverPrefs(){
   if(!aStockage)return;
   try{localStorage.setItem('bc.prefs',JSON.stringify({noms:NOM.slice(),sysNous:state&&state.sysNous,sysEux:state&&state.sysEux,
     modeAppelNous,modeAppelEux,styleGrDg,iaNiveaux,target:state&&state.target,codePerso:net.codePerso||'',dernierCode:net.dernierCode||'',dernierNom:net.dernierNom||'',
-    coach:state&&state.coach,appr:state&&state.appr,montrerInterp,regles,sonOn,profond5:MCX.profond5,quatreCouleurs,grandesCartes,themeTapis,themeDos,themeFace,tapisVoile,tapisMode,tapisZoom,tapisX,tapisY,tapisSat}));}catch(e){}
+    coach:state&&state.coach,appr:state&&state.appr,montrerInterp,regles,sonOn,profond5:MCX.profond5,quatreCouleurs,grandesCartes,vitesseJeu,tailleTexte,themeTapis,themeDos,themeFace,tapisVoile,tapisMode,tapisZoom,tapisX,tapisY,tapisSat}));}catch(e){}
 }
 function chargerPrefs(){
   if(!aStockage)return null;
@@ -2496,6 +2527,7 @@ function chargerPrefs(){
     if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
     if(typeof p.sonOn==='boolean')sonOn=p.sonOn;
     quatreCouleurs=(p.quatreCouleurs===true);grandesCartes=(p.grandesCartes===true);appliquerConfort();
+    if(['lente','normale','rapide'].includes(p.vitesseJeu))vitesseJeu=p.vitesseJeu;if(['normale','grande','tresgrande'].includes(p.tailleTexte))tailleTexte=p.tailleTexte;appliquerVitesse();appliquerTexte();
     if(typeof p.profond5==='boolean')MCX.profond5=p.profond5;
     if(typeof p.tapisVoile==='number')tapisVoile=p.tapisVoile;
     if(['remplir','entier','largeur','hauteur'].includes(p.tapisMode))tapisMode=p.tapisMode;
@@ -2640,11 +2672,13 @@ function vueValide(v){
 function appliquerVue(v){
   if(!vueValide(v))return;
   net.lastEtat=Date.now();net.perdu=false;
+  const etaitFin=!!state&&state.phase==='fin';
   net.monSiege=v.siege;
   for(let i=0;i<4;i++)NOM[i]=nomPropre(v.noms[i],i);
   v.histo=v.histo.map(h=>({p:h.p,label:texteSur(h.label,24),cls:texteSur(h.cls,12),meaning:h.meaning?texteSur(h.meaning,200):undefined}));
   v.journal=v.journal.map(l=>String(l).slice(0,400));
   state=construireEtatInvite(v);
+  if(state.phase==='fin'&&!etaitFin&&!state.spectateur)setTimeout(function(){try{if(state&&state.phase==='fin'&&net.mode==='invite')ouvreFinPartie();}catch(e){}},1400);
   const j=document.getElementById('journal');if(j){j.innerHTML='';v.journal.forEach(m=>{const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);});j.scrollTop=j.scrollHeight;}
   renderAll();
 }
@@ -2653,6 +2687,18 @@ function netDiffuser(){
   for(const s in net.conns){const c=net.conns[s];try{c.send(vuePour(+s));}catch(e){}}
   if(net.specs.length){const v=vuePourSpec();for(const c of net.specs){try{c.send(v);}catch(e){}}}
 }
+// L'hôte renvoie un joueur de sa table : il est prévenu, déconnecté, et ne peut pas revenir pendant cette session de table
+function exclureJoueur(s){
+  if(net.mode!=='hote')return;const c=net.conns[s];if(!c)return;
+  net.exclus=net.exclus||{ids:[],noms:[]};
+  if(c.peer)net.exclus.ids.push(c.peer);if(NOM[s]&&NOM[s]!==DEFAUT_NOMS[s])net.exclus.noms.push(String(NOM[s]).toLowerCase());
+  const nom=NOM[s];
+  try{c.send({t:'erreur',exclu:true,msg:'L\u2019h\u00f4te vous a retir\u00e9 de la table.'});}catch(e){}
+  setTimeout(function(){try{c.close();}catch(e){}},300);
+  delete net.conns[s];NOM[s]=DEFAUT_NOMS[s];
+  log(nom+' a \u00e9t\u00e9 retir\u00e9 de la table \u2014 l\'IA reprend le si\u00e8ge.');renderAll();majLobby();
+}
+function estExclu(conn,nom){const x=net.exclus;if(!x)return false;return (conn&&conn.peer&&x.ids.indexOf(conn.peer)>=0)||(nom&&x.noms.indexOf(String(nom).toLowerCase())>=0);}
 function deplacerJoueur(de,vers){
   if(net.mode!=='hote')return;
   if(!state||state.phase!=='attente'){net.statut='Les sièges se déplacent dans le salon — utilisez « Revenir au salon ».';majLobby();return;}
@@ -2688,7 +2734,8 @@ function hostRecoit(siege,msg){
   if(net.mode!=='hote'||!msg||typeof msg!=='object')return;
   if(msg.t==='ping'){const c=net.conns[siege];if(c){try{c.send({t:'pong'});c.send(vuePour(siege));}catch(e){}}return;}
   if(msg.t==='chat'){const txt=String(msg.txt||'').slice(0,200).trim();if(!txt||!messageAdmis(txt))return;chatLocal(siege,txt);netDiffuserChat(siege,txt);return;}
-  if(msg.t==='salut'){if(msg.nom)NOM[siege]=nomPropre(msg.nom,siege);
+  if(msg.t==='salut'){if(msg.nom&&estExclu(null,nomPropre(msg.nom,siege))){const cx=net.conns[siege];if(cx){try{cx.send({t:'erreur',exclu:true,msg:'L\u2019h\u00f4te vous a retir\u00e9 de la table.'});}catch(e){}setTimeout(()=>{try{cx.close();}catch(e){}},300);delete net.conns[siege];NOM[siege]=DEFAUT_NOMS[siege];renderAll();majLobby();}return;}
+    if(msg.nom)NOM[siege]=nomPropre(msg.nom,siege);
     log(`${NOM[siege]} a rejoint la table (${['Sud','Est','Nord','Ouest'][siege]}).`);
     if(msg.ver!==VER)log(`\u26a0 ${NOM[siege]} utilise ${msg.ver||'une ancienne version'} (vous : ${VER}) \u2014 ouvrez tous le m\u00eame lien \u00e0 jour, sinon salon et chat peuvent ne pas fonctionner.`);
     renderAll();return;}
@@ -2721,11 +2768,23 @@ function hostRecoit(siege,msg){
   if(msg.t==='suivant'){if(state.phase==='resultat')donneSuivante();return;}
 }
 function netPerdu(){
-  if(net.perdu)return;
+  if(net.perdu||net.exclu)return;
   net.mode=null;net.connHote=null;net.perdu=true;net.ouverte=false;
   net.statut='Connexion à la table perdue — rejoignez pour reprendre votre siège.';
   try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;
   majChat();renderBarre();majLobby();
+  net.reco=0;setTimeout(function(){tenterReconnexion();},1500);
+}
+// Trois tentatives automatiques pour reprendre son siège avant de rendre la main au joueur
+function tenterReconnexion(){
+  if(net.mode||!net.perdu||net.exclu)return;
+  const ouverte=!!net.dernierOuverte,code=ouverte?net.dernierOuverte:net.dernierCode;
+  if(!code||net.reco>=3){net.reco=0;renderBarre();return;}
+  net.reco++;const essai=net.reco;
+  try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;
+  rejoindreTable(code,net.dernierNom||nomJoueur(),ouverte);
+  net.perdu=true;renderBarre();                       // tant que le siège n'est pas repris, la barre reste sur « reconnexion »
+  setTimeout(function(){if(net.mode==='invite'||net.reco!==essai||net.exclu)return;try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;net.perdu=true;tenterReconnexion();},[0,7000,9000,12000][essai]);
 }
 let quatreCouleurs=false,grandesCartes=false;
 function appliquerConfort(){try{document.body.classList.toggle('c4',!!quatreCouleurs);document.body.classList.toggle('gc',!!grandesCartes);}catch(e){}}
@@ -2873,6 +2932,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
           if(net.ouverte){try{conn.send({t:'info',ouverte:true,hote:NOM[0],libres:SIEGES_LIBRES.filter(s=>!net.conns[s]).length,phase:state?state.phase:'attente',target:state?state.target:2000,ver:VER});}catch(e){}}
           setTimeout(()=>{try{conn.close();}catch(e){}},1500);return;
         }
+        if(estExclu(conn)){try{conn.send({t:'erreur',exclu:true,msg:'L\u2019h\u00f4te vous a retir\u00e9 de la table.'});}catch(e){}setTimeout(()=>{try{conn.close();}catch(e){}},300);return;}
         const libre=SIEGES_LIBRES.find(s=>!net.conns[s]);
         if(libre==null){
           conn._siege='spec';net.specs.push(conn);
@@ -2891,6 +2951,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
   });
 }
 function rejoindreTable(code,nom,ouverte){
+  net.exclu=false;
   if(ouverte){code=String(parseInt(code,10)||0);if(!(+code>=1&&+code<=NB_EMPLACEMENTS))return;net.dernierOuverte=code;}
   else{net.dernierCode=codePropre(code);net.dernierOuverte=null;}
   net.dernierNom=nom||'';net.perdu=false;
@@ -2902,14 +2963,14 @@ function rejoindreTable(code,nom,ouverte){
     net.peer.on('error',e=>{net.statut='Erreur : '+(e&&e.type||e);majLobby();});
     net.peer.on('open',()=>{
       const conn=net.peer.connect(idTable(ouverte?code:codePropre(code),ouverte),{reliable:true});
-      conn.on('open',()=>{clearTimeout(garde);net.mode='invite';net.connHote=conn;net.code=ouverte?code:codePropre(code);net.ouverte=!!ouverte;epoch++;busy=false;net.statut='';net.lastEtat=Date.now();net.perdu=false;garderEcran();
+      conn.on('open',()=>{clearTimeout(garde);net.reco=0;net.mode='invite';net.connHote=conn;net.code=ouverte?code:codePropre(code);net.ouverte=!!ouverte;epoch++;busy=false;net.statut='';net.lastEtat=Date.now();net.perdu=false;garderEcran();
         netEnvoyerHote({t:'salut',nom:nom||'',ver:VER});majChat();majLobby();});
       conn.on('data',m=>{
         if(m&&m.t==='etat'){net.spectateur=!!m.spect;appliquerVue(m);}
         else if(m&&m.t==='pong'){net.lastEtat=Date.now();}
         else if(m&&m.t==='chat'){if(m.siege>=0&&net.monSiege>=0&&messageAdmis(String(m.txt||'')))bulle(((m.siege-net.monSiege)%4+4)%4,String(m.txt||'').slice(0,60),'chatb');}
         else if(m&&m.t==='bienvenue'){net.monSiege=m.siege;net.spectateur=!!m.spec;if(m.ver!==VER){net.statut=`Attention : l'h\u00f4te utilise ${m.ver||'une ancienne version'} et vous ${VER} \u2014 salon et chat peuvent ne pas fonctionner. Ouvrez tous le m\u00eame lien \u00e0 jour.`;majLobby();}}
-        else if(m&&m.t==='erreur'){net.statut=m.msg;net.mode=null;majLobby();}
+        else if(m&&m.t==='erreur'){net.exclu=true;net.reco=0;net.statut=texteSur(m.msg,120);net.mode=null;net.connHote=null;net.ouverte=false;try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;nouvellePartie(state?state.target:2000);majChat();ouvreEnLigne();}
       });
       conn.on('close',()=>{netPerdu();});
     });
@@ -2980,7 +3041,7 @@ function quitterTable(){
   lacherEcran();net.perdu=false;
   try{if(net.peer)net.peer.destroy();}catch(e){}
   const etaitInvite=net.mode==='invite',etaitHoteAttente=(net.mode==='hote'&&state&&state.phase==='attente');
-  net.mode=null;net.peer=null;net.conns={};net.connHote=null;net.code=null;net.statut='';net.ouverte=false;
+  net.mode=null;net.peer=null;net.conns={};net.connHote=null;net.code=null;net.statut='';net.ouverte=false;net.exclus=null;net.reco=0;
   if(etaitInvite||etaitHoteAttente){nouvellePartie(state?state.target:2000);}
   majChat();majLobby();renderAll();
 }
@@ -2992,10 +3053,10 @@ function majLobby(){
     const sieges=SIEGES_LIBRES.map(s=>{
       const occ=net.conns[s];
       const dep=(occ&&enSalon)?(' '+SIEGES_LIBRES.filter(x=>x!==s).map(x=>`<button class="btn mini" onclick="deplacerJoueur(${s},${x})">→ ${posNom[x]}</button>`).join(' ')):'';
-      return `<li><b>${posNom[s]}${s===2?' (votre partenaire)':''}</b> — ${occ?('<b>'+NOM[s]+'</b> (connecté)'):'IA'}${dep}</li>`;
+      return `<li><b>${posNom[s]}${s===2?' (votre partenaire)':''}</b> — ${occ?('<b>'+NOM[s]+'</b> (connecté)'):'IA'}${dep}${occ?` <button class="btn mini excl" onclick="exclureJoueur(${s})">Exclure</button>`:''}</li>`;
     }).join('')+(enSalon?'':`<li class="note">Les sièges se composent dans le salon. <button class="btn mini" onclick="retournerSalon()">Revenir au salon</button> (la partie en cours s'arrête, les scores repartent au lancement).</li>`);
     const mqL=marqueDe(net.code);
-    z.innerHTML=`<p>${net.ouverte?`Table ouverte n° <b class="code-table">${net.code}</b> — visible de tous dans « Parties ouvertes », sans code`:`Table privée — code : <b class="code-table">${net.code}</b>`}${mqL?` · marque : Nous ${mqL.n} – Eux ${mqL.e}`:''}</p><p>Vos amis ouvrent le même fichier, « En ligne » → « Rejoindre » avec ce code. Une fois assis, « Nouvelle partie… » vous laisse régler objectif, noms et systèmes avant de distribuer.</p><ul>${sieges}</ul><div class="menu-opts"><button class="btn primaire" onclick="inviter()">Inviter par un lien</button></div><div id="inv-msg" class="note"></div><div class="menu-actions"><button class="btn ghost" onclick="ferme();ouvreMenu()">Nouvelle partie…</button><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div>${nbSpec?`<p class="note">\ud83d\udc41 ${nbSpec} spectateur${nbSpec>1?'s':''} — au-delà de 3 invités, les arrivants regardent la table (sans voir les mains) et participent au chat.</p>`:''}${net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':''}<p class="note">Les sièges libres sont joués par l'IA. Un invité peut arriver ou partir en cours de partie.</p>`;
+    z.innerHTML=`<p>${net.ouverte?`Table ouverte n° <b class="code-table">${net.code}</b> — visible de tous dans « Parties ouvertes », sans code`:`Table privée — code : <b class="code-table">${net.code}</b>`}${mqL?` · marque : Nous ${mqL.n} – Eux ${mqL.e}`:''}</p><p>Envoyez le lien d'invitation à vos amis, ou donnez-leur ce code : ils ouvrent le jeu, « Jouer en ligne », puis « Rejoindre ». Une fois assis, « Nouvelle partie… » vous laisse régler objectif, noms et systèmes avant de distribuer.</p><ul>${sieges}</ul><div class="menu-opts"><button class="btn primaire" onclick="inviter()">Inviter par un lien</button></div><div id="inv-msg" class="note"></div><div class="menu-actions"><button class="btn ghost" onclick="ferme();ouvreMenu()">Nouvelle partie…</button><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div>${nbSpec?`<p class="note">\ud83d\udc41 ${nbSpec} spectateur${nbSpec>1?'s':''} — au-delà de 3 invités, les arrivants regardent la table (sans voir les mains) et participent au chat.</p>`:''}${net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':''}<p class="note">Les sièges libres sont joués par l'IA. Un invité peut arriver ou partir en cours de partie.</p>`;
   }else if(net.mode==='invite'){
     z.innerHTML=`<p>Connecté à la table ${net.ouverte?'ouverte n° ':''}<b class="code-table">${net.code}</b> — vous êtes assis, la partie est pilotée par l'hôte.</p><button class="btn ghost" onclick="quitterTable()">Quitter la table</button>`;
   }else if(net.invitation){
@@ -3080,7 +3141,8 @@ function ouvreAccueil(){
   const carte=function(action,icone,titre,texte,cls){return '<button class="acc-carte '+(cls||'')+'" onclick="'+action+'"><span class="acc-ico">'+icone+'</span><span class="acc-txt"><b>'+titre+'</b><i>'+texte+'</i></span></button>';};
   const prenom=nomJoueur();
   let h='<div class="acc-boite"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div><p class="acc-sous">'+(prenom?'Bonjour '+texteSur(prenom,14)+', que voulez-vous faire ?':'Que voulez-vous faire ?')+'</p>';
-  if(enTable)h+=carte('fermeAccueil()','\u25b6','Retourner \u00e0 la table','Vous \u00eates en ligne'+(net.ouverte?' sur une table ouverte':'')+'.','acc-principal');
+  if(enTable)h+=carte('fermeAccueil()','\u25b6','Retourner \u00e0 la table','Vous \u00eates en ligne'+(net.ouverte?' sur une table ouverte':'')+'.','acc-principal')+
+    carte('fermeAccueil();ouvreEnLigne()','\u2665',net.mode==='hote'?'G\u00e9rer ma table':'Ma table',net.mode==='hote'?'Inviter, placer ou exclure un joueur, fermer la table':'Voir la table ou la quitter');
   else if(state&&state.jour&&state.phase!=='resultat')h+=carte('fermeAccueil()','\u25b6','Continuer la donne du jour','Elle est en cours','acc-principal');
   else if(entamee)h+=carte('fermeAccueil()','\u25b6','Reprendre la partie','Nous '+state.scoreNous+' \u2013 Eux '+state.scoreEux+' \u00b7 partie en '+state.target+' points','acc-principal');
   if(!enTable)h+=carte('fermeAccueil();ouvreMenu()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Objectif, niveau des adversaires, syst\u00e8me d\'annonces, ambiance',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
@@ -3096,10 +3158,34 @@ function ouvreAccueil(){
   let prog='';
   try{const st=JSON.parse(localStorage.getItem('bc.stats')||'{}');
     if(st.donnes){prog='<div class="acc-prog">'+(st.parties?('<span><b>'+(st.gagnees||0)+'</b> partie'+((st.gagnees||0)>1?'s':'')+' gagn\u00e9e'+((st.gagnees||0)>1?'s':'')+' sur '+st.parties+'</span>'):'')+'<span><b>'+st.donnes+'</b> donne'+(st.donnes>1?'s':'')+' jou\u00e9e'+(st.donnes>1?'s':'')+'</span>'+(st.capots?'<span><b>'+st.capots+'</b> capot'+(st.capots>1?'s':'')+'</span>':'')+'</div>';}}catch(e){}
-  h+=prog+'<div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
+  h+=prog+'<div class="acc-pied"><a id="acc-avis" onclick="donnerAvis()">Donner mon avis</a> \u00b7 <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a></div><div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
   a.innerHTML=h;a.classList.remove('cache');
 }
+function donnerAvis(){
+  let ecran='';try{ecran=screen.width+'x'+screen.height;}catch(e){}
+  const corps='Mon avis sur Belote Contr\u00e9e :\n\n\n\n---\nVersion '+VER+' \u00b7 \u00e9cran '+ecran+'\n'+(typeof navigator!=='undefined'?navigator.userAgent:'');
+  try{location.href='mailto:ARbelote@gmail.com?subject='+encodeURIComponent('Belote Contr\u00e9e '+VER+' \u2014 mon avis')+'&body='+encodeURIComponent(corps);}catch(e){}
+}
 function fermeAccueil(){const a=document.getElementById('accueil');if(a)a.classList.add('cache');}
+function ouvreFinPartie(){
+  if(!state||state.phase!=='fin'||state.jour)return;
+  const n=state.scoreNous,e=state.scoreEux,gagne=n>e,nul=n===e;
+  const hd=state.histoDonnes||[];
+  const nous=hd.filter(function(d){return d.taker===0||d.taker===2;}),ok=nous.filter(function(d){return d.reussi;});
+  const rang=function(v){return v==='CAPOT'?999:+v;};
+  const best=ok.slice().sort(function(a,b){return rang(b.val)-rang(a.val);})[0];
+  let det='';
+  if(hd.length){det='<ul class="fin-liste"><li><b>'+hd.length+'</b> donne'+(hd.length>1?'s':'')+' jou\u00e9e'+(hd.length>1?'s':'')+'</li>'+
+    (nous.length?'<li><b>'+ok.length+'</b> contrat'+(ok.length>1?'s':'')+' r\u00e9ussi'+(ok.length>1?'s':'')+' sur '+nous.length+' pris par votre camp</li>':'')+
+    (best?'<li>Meilleur contrat : <b>'+(best.val==='CAPOT'?'Capot':best.val)+' '+SYM[best.suit]+'</b>'+(best.coef>1?' contr\u00e9':'')+'</li>':'')+'</ul>';}
+  const invite=net.mode==='invite';
+  ouvre('<div class="fin-partie '+(nul?'':(gagne?'gagne':'perdu'))+'"><h2>'+(nul?'Partie nulle':(gagne?'Victoire !':'D\u00e9faite'))+'</h2>'+
+    '<p class="fin-score"><span>Nous <b>'+n+'</b></span><i>\u2013</i><span>Eux <b>'+e+'</b></span></p><p class="note">Partie en '+state.target+' points.</p>'+det+'<div id="pro-msg" class="note"></div>'+
+    '<div class="menu-opts">'+(invite?'':'<button class="btn primaire" onclick="ferme();nouvellePartie('+state.target+')">Rejouer</button>')+
+    '<button class="btn ghost" onclick="partagerFin()">Partager</button><button class="btn ghost" onclick="ferme();ouvreAccueil()">Accueil</button></div></div>');
+  son('fin');
+}
+function partagerFin(){const n=state.scoreNous,e=state.scoreEux;partager('Belote Contr\u00e9e \u2014 '+(n>e?'victoire':(n<e?'d\u00e9faite':'partie nulle'))+' '+n+' \u00e0 '+e+' en '+state.target+' points.',adresseJeu());}
 function lireJours(){try{const j=JSON.parse(localStorage.getItem('bc.jour')||'{}');return (j&&typeof j==='object')?j:{};}catch(e){return {};}}
 function serieJours(){
   const j=lireJours();let n=0;const d=new Date();
@@ -3194,6 +3280,8 @@ ${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id=
 <label>Calcul de l'IA<select id="sel-prof" class="inp-nom"><option value="5" ${MCX.profond5?'selected':''}>Approfondi (5 derniers plis)</option><option value="4" ${!MCX.profond5?'selected':''}>Rapide (4 derniers plis)</option></select></label>
 <label>Couleurs des cartes<select id="sel-c4" class="inp-nom"><option value="off" ${!quatreCouleurs?'selected':''}>Classiques (rouge et noir)</option><option value="on" ${quatreCouleurs?'selected':''}>Quatre couleurs (trèfle vert, carreau bleu)</option></select></label>
 <label>Taille de votre main (téléphone)<select id="sel-gc" class="inp-nom"><option value="off" ${!grandesCartes?'selected':''}>Normale</option><option value="on" ${grandesCartes?'selected':''}>Grandes cartes</option></select></label>
+<label>Vitesse du jeu<select id="sel-vit" class="inp-nom">${[['lente','Lente'],['normale','Normale'],['rapide','Rapide']].map(x=>`<option value="${x[0]}" ${vitesseJeu===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
+<label>Taille du texte<select id="sel-txt" class="inp-nom">${[['normale','Normale'],['grande','Grande'],['tresgrande','Très grande']].map(x=>`<option value="${x[0]}" ${tailleTexte===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
 <label>Sons<select id="sel-son" class="inp-nom"><option value="on" ${sonOn?'selected':''}>Activés</option><option value="off" ${!sonOn?'selected':''}>Coupés</option></select></label>
 ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==='tapis'?'theme':ty}" class="inp-nom">${[[GRATUITS[ty],NOM_GRATUIT[ty]]].concat(CATALOGUE.filter(a=>a.type===ty&&possede(a.id)).map(a=>[a.val,a.nom])).map(x=>`<option value="${x[0]}" ${themeEffectif(ty)===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>`).join('')}
 </div>
