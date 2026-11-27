@@ -1,0 +1,55 @@
+﻿Identifiant;Type;Nom;Prix
+coach;Abonnement (forfait 3 mois, renouvellement automatique);Coach + IA Expert;4,99 €
+tapis_bordeaux;Produit intégré;tapis_bordeaux;1,99 €
+tapis_nuit;Produit intégré;tapis_nuit;1,99 €
+tapis_ardoise;Produit intégré;tapis_ardoise;1,99 €
+tapis_anis;Produit intégré;tapis_anis;1,99 €
+tapis_pastis;Produit intégré;tapis_pastis;1,99 €
+tapis_indigo;Produit intégré;tapis_indigo;1,99 €
+tapis_photo;Produit intégré;tapis_photo;1,99 €
+dos_bordeaux;Produit intégré;dos_bordeaux;1,99 €
+dos_nuit;Produit intégré;dos_nuit;1,99 €
+dos_noir;Produit intégré;dos_noir;1,99 €
+dos_azur;Produit intégré;dos_azur;1,99 €
+face_blanc;Produit intégré;face_blanc;1,99 €
+face_parchemin;Produit intégré;face_parchemin;1,99 €
+pack_grimoire;Produit intégré;Pack Grimoire;4,99 €
+tapis_grimoire;Produit intégré;Tapis Grimoire;1,99 €
+dos_grimoire;Produit intégré;Dos Grimoire;1,99 €
+face_grimoire;Produit intégré;Faces Grimoire;1,99 €
+pack_neon;Produit intégré;Pack Néon;4,99 €
+tapis_neon;Produit intégré;Tapis Néon;1,99 €
+dos_neon;Produit intégré;Dos Néon;1,99 €
+face_neon;Produit intégré;Faces Néon;1,99 €
+pack_casino;Produit intégré;Pack Casino;4,99 €
+tapis_casino;Produit intégré;Tapis Casino;1,99 €
+dos_casino;Produit intégré;Dos Casino;1,99 €
+face_casino;Produit intégré;Faces Casino;1,99 €
+pack_japon;Produit intégré;Pack Japon;4,99 €
+tapis_japon;Produit intégré;Tapis Japon;1,99 €
+dos_japon;Produit intégré;Dos Japon;1,99 €
+face_japon;Produit intégré;Faces Japon;1,99 €
+pack_pirate;Produit intégré;Pack Pirate;4,99 €
+tapis_pirate;Produit intégré;Tapis Pirate;1,99 €
+dos_pirate;Produit intégré;Dos Pirate;1,99 €
+face_pirate;Produit intégré;Faces Pirate;1,99 €
+pack_medieval;Produit intégré;Pack Médiéval;4,99 €
+tapis_medieval;Produit intégré;Tapis Médiéval;1,99 €
+dos_medieval;Produit intégré;Dos Médiéval;1,99 €
+face_medieval;Produit intégré;Faces Médiéval;1,99 €
+pack_maquis;Produit intégré;Pack Maquis;4,99 €
+tapis_maquis;Produit intégré;Tapis Maquis;1,99 €
+dos_maquis;Produit intégré;Dos Maquis;1,99 €
+face_maquis;Produit intégré;Faces Maquis;1,99 €
+pack_bistrot;Produit intégré;Pack Bistrot;4,99 €
+tapis_bistrot;Produit intégré;Tapis Bistrot;1,99 €
+dos_bistrot;Produit intégré;Dos Bistrot;1,99 €
+face_bistrot;Produit intégré;Faces Bistrot;1,99 €
+pack_noel;Produit intégré;Pack Noël;4,99 €
+tapis_noel;Produit intégré;Tapis Noël;1,99 €
+dos_noel;Produit intégré;Dos Noël;1,99 €
+face_noel;Produit intégré;Faces Noël;1,99 €
+pack_halloween;Produit intégré;Pack Halloween;4,99 €
+tapis_halloween;Produit intégré;Tapis Halloween;1,99 €
+dos_halloween;Produit intégré;Dos Halloween;1,99 €
+face_halloween;Produit intégré;Faces Halloween;1,99 €
