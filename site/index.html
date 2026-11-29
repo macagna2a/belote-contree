@@ -342,7 +342,7 @@ body.tx1 .jl,body.tx1 .enchere-info,body.tx1 .enchere-attente,body.tx1 .coach-hi
 body.tx2 .jl,body.tx2 .enchere-info,body.tx2 .enchere-attente,body.tx2 .coach-hint,body.tx2 .res-det,body.tx2 .res-gain,body.tx2 .jeu-contrat,body.tx2 .jeu-tour{font-size:130%}
 .acc-compte{text-align:center;font-size:13px;margin:-2px 0 4px}.acc-compte a{color:var(--laiton-clair);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .compte-bas{text-align:center;font-size:12.5px;margin-top:14px}.compte-bas a,#pro-msg a{color:var(--creme-off);cursor:pointer;text-decoration:underline}.note-l{font-size:12.5px;color:var(--creme-off)}
-.jour-pts{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 2px}.jour-pts b{font-size:54px;color:var(--laiton-clair);line-height:1}.jour-pts span{font-size:16px;color:var(--creme)}
+.jour-pts{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 2px}.jour-pts b{font-size:54px;color:var(--laiton-clair);line-height:1}.jour-pts span{font-size:16px;color:var(--creme)}.jour-pts i{font-style:normal;font-size:17px;color:var(--creme);margin-right:6px}
 #maj-banniere .maj-fermer{background:transparent;color:var(--creme-off);padding:5px 6px;margin-left:4px}
 #maj-banniere button{margin-left:8px;background:var(--laiton);border:none;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;color:#1d1408}
 @media(max-width:560px){.stats-2col{grid-template-columns:1fr}}
@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v82"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v82</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v84"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v84</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -1820,6 +1820,7 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   if(expertRefuse)setTimeout(function(){ouvreDeblocage('IA de niveau Expert');},0);
   const sr=document.getElementById('sel-reussi');if(sr&&['contrat','total'].includes(sr.value))regles.reussi=sr.value;
   const sd=document.getElementById('sel-defm');if(sd)regles.defMarque=(sd.value==='oui');
+  const scb2=document.getElementById('sel-ctrbloq');if(scb2)regles.contreBloque=(scb2.value!=='non');
   const sc2=document.getElementById('sel-chute');if(sc2&&['160','160+contrat'].includes(sc2.value))regles.chute=sc2.value;
   const sp=document.getElementById('sel-prof');if(sp)MCX.profond5=(sp.value==='5');
   const ss=document.getElementById('sel-son');if(ss)sonOn=(ss.value==='on');
@@ -1885,7 +1886,7 @@ function tourEnchere(){if(state.phase!=='encheres')return;renderAll();
 function appliquerEnchere(p,dec){
   if(!dec||!['pass','bid','contre','surcontre'].includes(dec.type))return;
   if(dec.type==='bid'&&!((dec.value==='CAPOT'||VALEURS.includes(dec.value))&&SUITS.includes(dec.suit)))return;
-  if(dec.type==='bid'&&state.coef>=2)dec={type:'pass'}; // le contre gèle les enchères : surcontre ou passe uniquement
+  if(dec.type==='bid'&&state.coef>=2&&(contreGele()||!(bidRank(dec.value)>bidRank(state.bid.value))))dec={type:'pass'}; // contre bloquant : surcontre ou passe uniquement ; sinon une annonce plus haute efface le contre
   if(dec.type==='pass'){bulle(p,'Passe');log(`${NOM[p]} passe.`);state.passes++;state.histo.push({p,label:'Passe',cls:'passe'});}
   else if(dec.type==='contre'){son('fort');vibre([30,40,30]);state.coef=2;state.contre=teamOf(p);state.contreur=p;state.passes=0;bulle(p,'Contre !','fort');log(`${NOM[p]} contre !${dec.pc!=null?` (chute estim\u00e9e \u2248 ${Math.round(dec.pc*100)} %)`:(dec.lev!=null?` (\u2248 ${dec.lev} lev\u00e9es de d\u00e9fense)`:'')}`);state.histo.push({p,label:'Contre !',cls:'fort'});}
   else if(dec.type==='surcontre'){state.coef=4;state.surcontre=true;state.passes=0;bulle(p,'Surcontre !','fort');log(`${NOM[p]} surcontre !${dec.pc!=null?` (chute estim\u00e9e \u2248 ${Math.round(dec.pc*100)} %)`:''}`);state.histo.push({p,label:'Surcontre !',cls:'fort'});}
@@ -2101,7 +2102,7 @@ function barreEncheres(){
   if(state.turn!==0){w.appendChild(el('div','enchere-attente',`En attente de ${NOM[state.turn]}…`));return w;}
   if(state.coach)w.appendChild(el('div','coach-hint',coachEnchereTexte()));
   const curRank=cur?bidRank(cur.value):0;
-  const peutAnnoncer=state.coef===1,peutContrer=cur&&state.coef===1&&cur.team!=='NOUS',peutSurcontrer=state.coef===2&&cur&&cur.team==='NOUS'&&!state.surcontre;
+  const peutAnnoncer=state.coef===1||!contreGele(),peutContrer=cur&&state.coef===1&&cur.team!=='NOUS',peutSurcontrer=state.coef===2&&cur&&cur.team==='NOUS'&&!state.surcontre;
   if(peutAnnoncer&&ecranTelephone()){
     // téléphone : la couleur d'abord, puis la valeur — deux gestes, de gros boutons
     if(state.ui.selS==null){
@@ -2137,7 +2138,7 @@ function barreEncheres(){
 function ecranTelephone(){try{return typeof matchMedia==='function'&&matchMedia('(max-width:600px) and (orientation:portrait)').matches;}catch(e){return false;}}
 function coachEnchereTexte(){
   const hand=state.hands[0],cur=state.bid,curRank=cur?bidRank(cur.value):0;
-  if(state.coef>=2)return 'Coach : contré — passez, ou surcontrez si vous êtes très fort.';
+  if(state.coef>=2)return contreGele()?'Coach : contré — passez, ou surcontrez si vous êtes très fort.':'Coach : contré — passez, surcontrez si vous êtes très fort, ou annoncez plus haut pour sortir du contre.';
   const partnerOpen=state.auction.find(b=>b.player===2&&b.isOpening),jaiParle=state.auction.some(b=>b.player===0);
   const syN=SYSTEMES[state.sysNous||'maison'];
   if(partnerOpen&&!jaiParle){const r=partnerOpen.kind==='libre80'?reponseLibre(hand,partnerOpen):syN.response(hand,partnerOpen,0);if(r&&bidRank(r.value)>curRank)return `Coach : ${r.detail} → répondez <b>${bidLabel(r.value,r.suit)}</b>.`;return 'Coach : rien à montrer sur l\'ouverture du partenaire — passez.';}
@@ -2508,8 +2509,10 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v82';
-let regles={defMarque:false,chute:'160',reussi:'contrat'};
+const VER='v84';
+let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
+// le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
+function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
 const aStockage=(typeof localStorage!=='undefined');
 function sauverPrefs(){
   if(!aStockage)return;
@@ -2528,7 +2531,7 @@ function chargerPrefs(){
     if(p.iaNiveaux)for(const q of [1,2,3])if(['debutant','normal','expert'].includes(p.iaNiveaux[q]))iaNiveaux[q]=p.iaNiveaux[q];
     net.codePerso=codePropre(p.codePerso);net.dernierCode=codePropre(p.dernierCode);net.dernierNom=String(p.dernierNom||'').slice(0,14);
     if(typeof p.montrerInterp==='boolean')montrerInterp=p.montrerInterp;
-    if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
+    if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(typeof p.regles.contreBloque==='boolean')regles.contreBloque=p.regles.contreBloque;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
     if(typeof p.sonOn==='boolean')sonOn=p.sonOn;
     quatreCouleurs=(p.quatreCouleurs===true);grandesCartes=(p.grandesCartes===true);appliquerConfort();
     if(['lente','normale','rapide'].includes(p.vitesseJeu))vitesseJeu=p.vitesseJeu;if(['normale','grande','tresgrande'].includes(p.tailleTexte))tailleTexte=p.tailleTexte;appliquerVitesse();appliquerTexte();
@@ -2634,7 +2637,7 @@ function vuePour(g){
   return{t:'etat',siege:g,
     noms:[0,1,2,3].map(i=>NOM[(g+i)%4]),
     phase:state.phase,turn:rotSiege(state.turn,g),dealer:rotSiege(state.dealer,g),taker:rotSiege(state.taker,g),
-    atout:state.atout,coef:state.coef,surcontre:state.surcontre,donneNo:state.donneNo,target:state.target,
+    atout:state.atout,coef:state.coef,surcontre:state.surcontre,cb:contreGele(),donneNo:state.donneNo,target:state.target,
     bid:state.bid?{value:state.bid.value,suit:state.bid.suit,player:rotSiege(state.bid.player,g),team:T(state.bid.team)}:null,
     attaque:T(state.attaque),derTeam:T(state.derTeam),belote:T(state.belote),
     mains:[0,1,2,3].map(i=>{const q=(g+i)%4;return i===0?state.hands[q].map(c=>({s:c.s,r:c.r})):state.hands[q].length;}),
@@ -2650,7 +2653,7 @@ function vuePour(g){
       plays:state.dernierPli.plays.map(pl=>({p:rotSiege(pl.p,g),card:pl.card}))}:null};
 }
 function construireEtatInvite(v){
-  const st={phase:v.phase,turn:v.turn,dealer:v.dealer,taker:v.taker,atout:v.atout,coef:v.coef,surcontre:v.surcontre,
+  const st={phase:v.phase,turn:v.turn,dealer:v.dealer,taker:v.taker,atout:v.atout,coef:v.coef,surcontre:v.surcontre,cb:v.cb!==false,
     donneNo:v.donneNo,target:v.target,bid:v.bid,attaque:v.attaque,derTeam:v.derTeam,belote:v.belote,
     hands:v.mains.map(m=>Array.isArray(m)?m:new Array(m).fill(0).map(()=>({s:'P',r:'7'}))),
     trick:v.trick,trickCount:v.trickCount,histo:v.histo,auction:[],passes:0,
@@ -2753,7 +2756,7 @@ function hostRecoit(siege,msg){
     }
     if(d.type==='bid'){
       const v=d.value,s2=d.suit;
-      if(state.coef>=2)return;
+      if(state.coef>=2&&contreGele())return;
       if(!(v==='CAPOT'||VALEURS.includes(v))||!SUITS.includes(s2))return;
       if(bidRank(v)<=(state.bid?bidRank(state.bid.value):0))return;
       const info=interpreteAnnonceDe(siege,v,s2);
@@ -3202,7 +3205,7 @@ function enregistrerJour(res){
   if(!aStockage||!state.jour)return;
   try{const j=lireJours();
     if(!j[state.jour]){                                        // seul le premier essai du jour compte
-      j[state.jour]={n:res.NOUS,e:res.EUX,c:(state.bid.value==='CAPOT'?'Capot':state.bid.value)+' '+SYM[state.atout],p:state.attaque,r:!!res.reussi};
+      j[state.jour]={n:res.NOUS,e:res.EUX,c:(state.bid.value==='CAPOT'?'Capot':state.bid.value)+' '+SYM[state.atout],p:state.attaque,r:!!res.reussi,pn:state.ptsNous,pe:state.ptsEux};
       const cles=Object.keys(j).sort();while(cles.length>90)delete j[cles.shift()];
       localStorage.setItem('bc.jour',JSON.stringify(j));
     }}catch(e){}
@@ -3210,16 +3213,27 @@ function enregistrerJour(res){
 }
 function texteJour(jour){
   const r=lireJours()[jour];if(!r)return '';
-  return pointsJour(jour)+' ('+r.c+' par '+(r.p==='NOUS'?'nous':'eux')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+')';
+  return pointsJour(jour)+(r.pn==null?' ('+r.c+' par '+(r.p==='NOUS'?'nous':'eux')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+')':' ('+(r.r?'contrat r\u00e9ussi':'contrat chut\u00e9')+')');
 }
 // le chiffre que l'on compare d'un joueur à l'autre : les points marqués par son camp sur la donne
-function pointsJour(jour){const r=lireJours()[jour];if(!r)return '';return r.n+' point'+(r.n>1?'s':'')+' marqu\u00e9'+(r.n>1?'s':'');}
-function detailJour(jour){const r=lireJours()[jour];if(!r)return '';return 'Contrat '+r.c+' pris par '+(r.p==='NOUS'?'votre camp':'les adversaires')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+' \u00b7 adversaires : '+r.e+' point'+(r.e>1?'s':'');}
+// ce que l'on compare d'un joueur à l'autre : l'annonce, et les points réellement faits aux cartes (sur 162)
+function pointsFaits(r){return (r&&r.pn!=null)?(r.p==='NOUS'?r.pn:r.pn):null;}
+function pointsJour(jour){
+  const r=lireJours()[jour];if(!r)return '';
+  if(r.pn==null)return r.n+' point'+(r.n>1?'s':'')+' marqu\u00e9'+(r.n>1?'s':'');            // résultats enregistrés avant la v83
+  const m=function(v){return v+' marqu\u00e9'+(v>1?'s':'');};
+  return r.p==='NOUS'?(r.c+' annonc\u00e9, '+m(r.pn)):(m(r.pn)+' contre '+r.c+' annonc\u00e9 par les adversaires');
+}
+function detailJour(jour){
+  const r=lireJours()[jour];if(!r)return '';
+  if(r.pn==null)return 'Contrat '+r.c+' pris par '+(r.p==='NOUS'?'votre camp':'les adversaires')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+' \u00b7 adversaires : '+r.e+' point'+(r.e>1?'s':'');
+  return (r.p==='NOUS'?'Vous annoncez '+r.c+' : contrat '+(r.r?'r\u00e9ussi':'chut\u00e9'):'Les adversaires annoncent '+r.c+' : contrat '+(r.r?'r\u00e9ussi':'chut\u00e9')+' (ils marquent '+r.pe+')')+' \u00b7 points aux cartes sur 162, hors belote';
+}
 function libelleDate(jour){try{const p=jour.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});}catch(e){return jour;}}
 function ouvreResultatJour(){
   const jour=(state&&state.jour)||dateJour(),r=lireJours()[jour];if(!r)return;
   const s=serieJours();
-  ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p class="jour-pts"><b>'+r.n+'</b><span>point'+(r.n>1?'s':'')+' marqu\u00e9'+(r.n>1?'s':'')+'</span></p><p class="note">'+detailJour(jour)+'</p>'+
+  ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p class="jour-pts">'+((r.pn!=null&&r.p==='NOUS')?'<i>'+r.c+' annonc\u00e9</i>':'')+'<b>'+(r.pn!=null?r.pn:r.n)+'</b><span>marqu\u00e9'+((r.pn!=null?r.pn:r.n)>1?'s':'')+'</span></p><p class="note">'+detailJour(jour)+'</p>'+
     '<p>Tous les joueurs ont re\u00e7u les m\u00eames mains aujourd\'hui : comparez vos points avec vos amis.</p>'+
     '<p class="note">S\u00e9rie en cours : <b>'+s+' jour'+(s>1?'s':'')+'</b>. Une nouvelle donne arrive chaque jour \u00e0 minuit.</p><div id="pro-msg" class="note"></div>'+
     '<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();finJour()">Retour \u00e0 l\'accueil</button></div>');
@@ -3312,6 +3326,7 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <div class="noms-grid">
 <label>Contrat réussi<select id="sel-reussi" class="inp-nom"><option value="contrat" ${regles.reussi==='contrat'?'selected':''}>Contrat seul (maison)</option><option value="total" ${regles.reussi==='total'?'selected':''}>Contrat + points de plis</option></select></label>
 <label>Défense sur réussi<select id="sel-defm" class="inp-nom"><option value="non" ${!regles.defMarque?'selected':''}>Ne marque rien (maison)</option><option value="oui" ${regles.defMarque?'selected':''}>Marque ses points</option></select></label>
+<label>Contre<select id="sel-ctrbloq" class="inp-nom"><option value="oui" ${regles.contreBloque!==false?'selected':''}>Bloque les enchères (maison)</option><option value="non" ${regles.contreBloque===false?'selected':''}>Ne bloque pas : on peut surenchérir</option></select></label>
 <label>Chute<select id="sel-chute" class="inp-nom"><option value="160" ${regles.chute==='160'?'selected':''}>Défense 160 (maison)</option><option value="160+contrat" ${regles.chute==='160+contrat'?'selected':''}>Défense 160 + contrat</option></select></label>
 </div>
 <p class="note">Ces options s'appliquent aux donnes non contrées ; contré/surcontré reste au barème ×2/×4. La belote suit toujours la règle « consommée si elle remplit le contrat ». Le Monte-Carlo s'adapte automatiquement au barème choisi.</p>
@@ -3346,7 +3361,7 @@ function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 <h3>Comptage</h3><ul>
 <li><b>Contrat réussi</b> (sans contre) : l'attaque marque <b>la valeur du contrat</b> (ses points de plis ne comptent pas) ; la défense ne marque <b>rien</b>.</li>
 <li><b>Dedans</b> (chute) : la défense marque <b>160</b>.</li>
-<li><b>Contré</b> : le vainqueur marque <b>320</b>. <b>Surcontré</b> : <b>640</b>. Le contre <b>gèle les enchères</b> : plus aucune annonce possible, seulement surcontrer (camp contré) ou passer.</li>
+<li><b>Contré</b> : le vainqueur marque <b>320</b>. <b>Surcontré</b> : <b>640</b>. ${contreGele()?'Le contre <b>gèle les enchères</b> : plus aucune annonce possible, seulement surcontrer (camp contré) ou passer.':'Le contre <b>ne bloque pas les enchères</b> (réglage choisi) : on peut encore annoncer plus haut, ce qui efface le contre.'} <i>Réglable dans le menu.</i></li>
 <li><b>Capot non annoncé</b> (8 plis) : <b>250</b>. <b>Capot annoncé</b> réussi : <b>500</b> (×coef si contré).</li>
 <li>Belote <b>+20</b> en plus, toujours.</li></ul>
 <p class="note">Tout le comptage est isolé dans la fonction <code>scoreDeal</code> : une valeur qui diffère chez vous se change en une ligne.</p>`);}
@@ -3736,7 +3751,7 @@ function appliquerProgression(f){
   try{
     if(f.prenom&&NOM[0]===DEFAUT_NOMS[0]){NOM[0]=nomPropre(f.prenom,0);net.dernierNom=NOM[0];}
     localStorage.setItem('bc.stats',JSON.stringify(f.stats||{}));
-    const j={};Object.keys(f.jours||{}).sort().slice(-90).forEach(function(k){const r=f.jours[k];if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&r&&typeof r==='object')j[k]={n:+r.n||0,e:+r.e||0,c:texteSur(r.c,12),p:r.p==='EUX'?'EUX':'NOUS',r:r.r===true};});
+    const j={};Object.keys(f.jours||{}).sort().slice(-90).forEach(function(k){const r=f.jours[k];if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&r&&typeof r==='object')j[k]={n:+r.n||0,e:+r.e||0,c:texteSur(r.c,12),p:r.p==='EUX'?'EUX':'NOUS',r:r.r===true};if(r.pn!=null&&r.pe!=null){j[k].pn=Math.max(0,Math.min(182,+r.pn||0));j[k].pe=Math.max(0,Math.min(182,+r.pe||0));}});
     localStorage.setItem('bc.jour',JSON.stringify(j));
     PRO.essais=f.essais.coach;PRO.essaisExpert=f.essais.expert;sauverPro();sauverPrefs();majBadgePro();
   }catch(e){}
