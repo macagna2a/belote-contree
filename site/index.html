@@ -342,7 +342,7 @@ body.tx1 .jl,body.tx1 .enchere-info,body.tx1 .enchere-attente,body.tx1 .coach-hi
 body.tx2 .jl,body.tx2 .enchere-info,body.tx2 .enchere-attente,body.tx2 .coach-hint,body.tx2 .res-det,body.tx2 .res-gain,body.tx2 .jeu-contrat,body.tx2 .jeu-tour{font-size:130%}
 .acc-compte{text-align:center;font-size:13px;margin:-2px 0 4px}.acc-compte a{color:var(--laiton-clair);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .compte-bas{text-align:center;font-size:12.5px;margin-top:14px}.compte-bas a,#pro-msg a{color:var(--creme-off);cursor:pointer;text-decoration:underline}.note-l{font-size:12.5px;color:var(--creme-off)}
-.jour-pts{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 2px}.jour-pts b{font-size:54px;color:var(--laiton-clair);line-height:1}.jour-pts span{font-size:16px;color:var(--creme)}.jour-pts i{font-style:normal;font-size:17px;color:var(--creme);margin-right:6px}
+.jour-pts{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:6px 10px;margin:8px 0 2px}.jour-pts span+b{margin-left:14px}.jour-pts b{font-size:48px;color:var(--laiton-clair);line-height:1}.jour-pts span{font-size:16px;color:var(--creme)}.jour-pts i{font-style:normal;font-size:17px;color:var(--creme);margin-right:6px}
 #maj-banniere .maj-fermer{background:transparent;color:var(--creme-off);padding:5px 6px;margin-left:4px}
 #maj-banniere button{margin-left:8px;background:var(--laiton);border:none;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;color:#1d1408}
 @media(max-width:560px){.stats-2col{grid-template-columns:1fr}}
@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v84"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v84</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v85"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v85</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2509,7 +2509,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v84';
+const VER='v85';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3213,27 +3213,24 @@ function enregistrerJour(res){
 }
 function texteJour(jour){
   const r=lireJours()[jour];if(!r)return '';
-  return pointsJour(jour)+(r.pn==null?' ('+r.c+' par '+(r.p==='NOUS'?'nous':'eux')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+')':' ('+(r.r?'contrat r\u00e9ussi':'contrat chut\u00e9')+')');
+  return pointsJour(jour)+' ('+r.c+' par '+(r.p==='NOUS'?'nous':'eux')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+')';
 }
-// le chiffre que l'on compare d'un joueur à l'autre : les points marqués par son camp sur la donne
-// ce que l'on compare d'un joueur à l'autre : l'annonce, et les points réellement faits aux cartes (sur 162)
-function pointsFaits(r){return (r&&r.pn!=null)?(r.p==='NOUS'?r.pn:r.pn):null;}
+// ce que l'on compare d'un joueur à l'autre : les points marqués au score ET les points réellement faits aux cartes
+function pluriel(v,mot){return v+' '+mot+(v>1?'s':'');}
 function pointsJour(jour){
   const r=lireJours()[jour];if(!r)return '';
-  if(r.pn==null)return r.n+' point'+(r.n>1?'s':'')+' marqu\u00e9'+(r.n>1?'s':'');            // résultats enregistrés avant la v83
-  const m=function(v){return v+' marqu\u00e9'+(v>1?'s':'');};
-  return r.p==='NOUS'?(r.c+' annonc\u00e9, '+m(r.pn)):(m(r.pn)+' contre '+r.c+' annonc\u00e9 par les adversaires');
+  const m=r.n+' point'+(r.n>1?'s':'')+' marqu\u00e9'+(r.n>1?'s':'');
+  return r.pn==null?m:(m+', '+pluriel(r.pn,'fait')+' aux cartes');            // sans pn : résultat enregistré avant la v83
 }
 function detailJour(jour){
   const r=lireJours()[jour];if(!r)return '';
-  if(r.pn==null)return 'Contrat '+r.c+' pris par '+(r.p==='NOUS'?'votre camp':'les adversaires')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+' \u00b7 adversaires : '+r.e+' point'+(r.e>1?'s':'');
-  return (r.p==='NOUS'?'Vous annoncez '+r.c+' : contrat '+(r.r?'r\u00e9ussi':'chut\u00e9'):'Les adversaires annoncent '+r.c+' : contrat '+(r.r?'r\u00e9ussi':'chut\u00e9')+' (ils marquent '+r.pe+')')+' \u00b7 points aux cartes sur 162, hors belote';
+  return 'Contrat '+r.c+' annonc\u00e9 par '+(r.p==='NOUS'?'votre camp':'les adversaires')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+' \u00b7 adversaires : '+pluriel(r.e,'point')+' marqu\u00e9'+(r.e>1?'s':'')+(r.pe!=null?', '+pluriel(r.pe,'fait')+' aux cartes':'');
 }
 function libelleDate(jour){try{const p=jour.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});}catch(e){return jour;}}
 function ouvreResultatJour(){
   const jour=(state&&state.jour)||dateJour(),r=lireJours()[jour];if(!r)return;
   const s=serieJours();
-  ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p class="jour-pts">'+((r.pn!=null&&r.p==='NOUS')?'<i>'+r.c+' annonc\u00e9</i>':'')+'<b>'+(r.pn!=null?r.pn:r.n)+'</b><span>marqu\u00e9'+((r.pn!=null?r.pn:r.n)>1?'s':'')+'</span></p><p class="note">'+detailJour(jour)+'</p>'+
+  ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p class="jour-pts"><b>'+r.n+'</b><span>marqu\u00e9'+(r.n>1?'s':'')+'</span>'+(r.pn!=null?'<b>'+r.pn+'</b><span>fait'+(r.pn>1?'s':'')+' aux cartes</span>':'')+'</p><p class="note">'+detailJour(jour)+'</p>'+
     '<p>Tous les joueurs ont re\u00e7u les m\u00eames mains aujourd\'hui : comparez vos points avec vos amis.</p>'+
     '<p class="note">S\u00e9rie en cours : <b>'+s+' jour'+(s>1?'s':'')+'</b>. Une nouvelle donne arrive chaque jour \u00e0 minuit.</p><div id="pro-msg" class="note"></div>'+
     '<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();finJour()">Retour \u00e0 l\'accueil</button></div>');
