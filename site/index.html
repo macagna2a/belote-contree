@@ -152,6 +152,7 @@ button{font-family:inherit}.cache{display:none !important}
 .tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:6px;background:rgba(198,161,91,.18);color:var(--laiton-clair);vertical-align:middle}
 .menu-opts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .menu-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#menu-avance{margin:14px 0 4px;border:1px solid rgba(198,161,91,.3);border-radius:12px;padding:2px 12px}#menu-avance>summary{cursor:pointer;padding:10px 0;color:var(--laiton-clair);font-weight:600;list-style-position:inside}#menu-avance[open]>summary{border-bottom:1px solid rgba(198,161,91,.25);margin-bottom:6px}
 .noms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}
 .noms-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--creme-off)}
 .inp-nom{background:rgba(0,0,0,.28);border:1px solid rgba(198,161,91,.35);border-radius:8px;color:var(--creme);padding:8px 10px;font-size:14px;font-family:inherit;text-transform:none;letter-spacing:0}
@@ -559,7 +560,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v94"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v94</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v95"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v95</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -1718,7 +1719,82 @@ function suiteConvention(hand,S,asDeja){
   }
   return{montant,detail:parts.length?('2\u1d49 tour : '+parts.join(' + ')+' (+'+montant+')'):''};
 }
+/* Enchères plus engagées (v95) — chaque piste mesurée en donnes appariées, un camp modifié contre l'autre resté tel quel.
+   · relanceSim   (Expert) monter le contrat de son camp tant que la simulation le donne sûr.
+                  Seuil 12 % de chute : réussite 88 % -> 73 %, -12 points par donne. Seuil 0 chute sur 32 mondes, une
+                  seule relance par camp : encore -10,0 et -14,9 dans les deux sens. La simulation (défense jouée à
+                  l'heuristique) surestime l'attaque : ABANDONNÉ, reste sous drapeau.
+   · relanceForce (Normal) +10 quand la main seule dépasse le contrat : +0,8 sur un jeu de donnes, -1,9 et +0,2 sur un
+                  autre ; la réussite passe de 87 à 85 %. Aucun gain démontrable : NON RETENU, reste sous drapeau.
+                  Conclusion : la prudence des annonces est justifiée par la force réelle du jeu de la carte.
+   · capotSim     (Expert) annoncer le capot quand la simulation le donne dans 80 % des mondes : 2 réussis sur 5. ABANDONNÉ.
+   · capotCertain (Normal et Expert) capot annoncé sur main imprenable (atouts maîtres en nombre, cartes maîtresses
+                  ailleurs) : 148 réussis sur 150, une main sur 2 900 environ. Les deux échecs : un adversaire coupe une
+                  couleur annexe avant que le preneur ait la main. RETENU.
+   · contreSim    (Expert) contre dès 90, défense >= 1,3 levée, chute estimée >= 62 % (68 % sous 120) : 8 contres gagnés
+                  sur 13 (seuil de rentabilité 58 %), environ deux fois plus de contres. RETENU, gain non démontré.
+                  Version plus large (dès 80, 56/60 %) : 11 gagnés sur 24. ÉCARTÉE. */
+const IAX={relanceSim:false,capotSim:false,capotCertain:true,contreSim:true,relanceForce:false,seuilRelance:0,ecartRelance:0,seuilCapot:1,margeForce:-10,contreV:90,contreLev:1.3,contreHaut:0.62,contreBas:0.68};
+function iax(p){return IAX;}
+// le contrat en cours, rejoué dans K mondes possibles : points de l'attaque (belote comprise) et nombre de plis
+function simulerContrat(p,cur,K){
+  const ctx=mondesPossibles(p),R={n:0,pts:[],plis:[]};
+  for(let s=0;s<K;s++){
+    const mains=echantillon(p,ctx);if(!mains)continue;
+    const st=clonerMonde(p,mains);st.atout=cur.suit;st.attaque=cur.team;st.taker=cur.player;st.turn=(state.dealer+1)%4;st.leader=st.turn;
+    const bel=beloteHolderTeam(st.hands,cur.suit)===cur.team?20:0;
+    const saved=state;state=st;
+    try{while(st.trickCount<8){const d=iaDecideJeu(st.turn);jouerPlayout(st,st.turn,d.card);}}finally{state=saved;}
+    R.n++;R.pts.push((cur.team==='NOUS'?st.ptsNous:st.ptsEux)+bel);R.plis.push(cur.team==='NOUS'?st.plisNous:st.plisEux);
+  }
+  return R;
+}
+// capot certain, quelle que soit l'entame : les plus gros atouts en nombre suffisant pour faire tomber tous ceux qui manquent,
+// et dans chaque autre couleur soit rien (on coupe), soit les cartes maîtresses de tête pour toute la longueur
+function capotCertain(hand,S){
+  const t=trumpsOf(hand,S).sort(function(x,y){return TRUMP_ORDER[y.r]-TRUMP_ORDER[x.r];}),dehors=8-t.length;
+  if(t.length<4||t.length<=dehors)return false;                 // il faut garder un atout après les avoir tous fait tomber
+  const tete=['V','9','A','10','R','D','8','7'];
+  for(let i=0;i<Math.min(dehors,t.length);i++)if(t[i].r!==tete[i])return false;
+  const haut=['A','10','R','D','V','9','8','7'];
+  for(const s of SUITS){if(s===S)continue;const cs=hand.filter(function(c){return c.s===s;}).sort(function(x,y){return PLAIN_ORDER[y.r]-PLAIN_ORDER[x.r];});
+    for(let i=0;i<cs.length;i++)if(cs[i].r!==haut[i])return false;}
+  return true;
+}
+function annonceCapot(p){
+  const cur=state.bid;if(state.coef!==1||(cur&&cur.value==='CAPOT')||!iax(p).capotCertain||niveauEffectif(p)==='debutant')return null;
+  for(const S of SUITS)if(capotCertain(state.hands[p],S))return{type:'bid',value:'CAPOT',suit:S,kind:'capot',isOpening:!state.auction.some(function(b){return teamOf(b.player)===teamOf(p)&&b.isOpening;}),meaning:'capot annonc\u00e9 \u2014 main imprenable : les atouts ma\u00eetres et des cartes ma\u00eetresses partout ailleurs'};
+  return null;
+}
+// appelée quand l'IA s'apprêtait à passer alors que son camp tient l'enchère
+function relanceEnchere(p){
+  const cur=state.bid;if(!cur||state.coef!==1||cur.value==='CAPOT'||teamOf(p)!==cur.team)return null;
+  const X=iax(p),niv=niveauEffectif(p);
+  if(MC.on&&niv==='expert'){
+    if(!X.relanceSim&&!X.capotSim)return null;
+    const S=simulerContrat(p,cur,32);if(S.n<16)return null;
+    const part=function(f){return S.pts.filter(f).length/S.n;};
+    if(X.capotSim){const pc=S.plis.filter(function(x){return x===8;}).length/S.n;
+      if(pc>=X.seuilCapot)return{type:'bid',value:'CAPOT',suit:cur.suit,kind:'relance',meaning:'capot annonc\u00e9 \u2014 tous les plis dans '+Math.round(pc*100)+' % des donnes simul\u00e9es'};}
+    // une seule relance par camp et par donne : deux estimations optimistes qui s'empilent font chuter le contrat
+    if(X.relanceSim&&cur.value<160&&!state.auction.some(function(b){return b.kind==='relance'&&teamOf(b.player)===teamOf(p);})){const c0=part(function(x){return x<cur.value;});let best=null;
+      for(let v=cur.value+10;v<=160;v+=10){const c=part(function(x){return x<v;});if(c<=X.seuilRelance&&c-c0<=X.ecartRelance)best={v:v,c:c};else break;}
+      if(best)return{type:'bid',value:best.v,suit:cur.suit,kind:'relance',meaning:'relance \u2014 contrat jug\u00e9 s\u00fbr (chute estim\u00e9e \u2248 '+Math.round(best.c*100)+' %)'};}
+    return null;
+  }
+  if(niv==='normal'&&X.relanceForce&&cur.value<160&&!state.auction.some(function(b){return b.player===p&&b.kind==='relance';})){
+    const lv=leveesEstimees(state.hands[p],cur.suit);
+    if(20*lv+25>=cur.value+X.margeForce)return{type:'bid',value:cur.value+10,suit:cur.suit,kind:'relance',meaning:'relance \u2014 main plus forte que le contrat en cours (\u2248 '+(Math.round(lv*10)/10)+' lev\u00e9es)'};
+  }
+  return null;
+}
 function iaDecideEnchere(p){
+  const k=annonceCapot(p);if(k)return k;
+  const d=iaDecideEnchere0(p);
+  if(d&&d.type==='pass'){const r=relanceEnchere(p);if(r)return r;}
+  return d;
+}
+function iaDecideEnchere0(p){
   const dec=iaDecideEnchereBrut(p);
   // PISTE 2 : valider l'annonce par la simulation. Le système code un contrat d'après
   // des règles ; la simulation, elle, joue la donne. Si le contrat proposé chute dans
@@ -1778,13 +1854,13 @@ function iaDecideEnchereBrut(p){
   }
   if(cur&&myTeam!==cur.team&&state.coef===1){
     const lev=iaLeveesDef(hand,cur.suit),v=bidRank(cur.value);
-    if(MC.on&&niveauEffectif(p)==='expert'&&v>=100&&lev>=1.6){
+    if(MC.on&&niveauEffectif(p)==='expert'&&v>=(iax(p).contreSim?iax(p).contreV:100)&&lev>=(iax(p).contreSim?iax(p).contreLev:1.6)){
       // un contre raté offre le contrat doublé : on n'y va qu'en quasi-certitude,
       // et d'autant plus prudemment que le contrat est bas (100 = le plus marginal).
       // Espérance : contre réussi = 160 pour la défense ; contre raté = 320 pour le preneur
       // au lieu de son contrat. Point d'équilibre \u2248 58 % de chute — plus une marge pour
       // le bruit d'estimation, et davantage sur les petits contrats (les plus faciles à remplir).
-      const exige=v>=120?0.66:0.72;
+      const exige=iax(p).contreSim?(v>=120?iax(p).contreHaut:iax(p).contreBas):(v>=120?0.66:0.72);
       const pc=probaChute(p,cur);
       if(pc>=exige)return{type:'contre',pc};
     }
@@ -2513,7 +2589,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v94';
+const VER='v95';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3298,6 +3374,9 @@ function ouvreDernierPli(){
   const cells=dp.plays.map((pl,i)=>`<div class="dp-slot ${pos[pl.p]}${pl.p===dp.gagnant?' dp-win':''}">${carteHTML(pl.card)}<span class="dp-nom">${i+1} \u00b7 ${NOM[pl.p]}</span></div>`).join('');
   ouvre(`<h2>Dernier pli</h2><div class="dp-grid">${cells}</div><p style="text-align:center">Remport\u00e9 par <b>${NOM[dp.gagnant]}</b> \u2014 ${dp.pts} pts.</p>`);
 }
+// les réglages de joueur averti sont repliés par défaut ; on retient si le joueur les a ouverts
+function avanceOuvert(){try{return localStorage.getItem('bc.avance')==='1';}catch(e){return false;}}
+function noterAvance(o){try{localStorage.setItem('bc.avance',o?'1':'0');}catch(e){}}
 function ouvreMenu(){
   if(net.mode==='invite'){ouvre(`<h2>Partie</h2><p>Vous êtes assis à une table en ligne : l'objectif, les noms et les systèmes sont réglés par l'hôte, et c'est lui qui lance les parties.</p>`);return;}
   ouvre(`<h2>Partie</h2>
@@ -3310,21 +3389,13 @@ function ouvreMenu(){
 <label>Nord (partenaire)<input id="nomj2" class="inp-nom" maxlength="14" value="${NOM[2]}"></label>
 <label>Ouest<input id="nomj3" class="inp-nom" maxlength="14" value="${NOM[3]}"></label>
 </div>
-<h3>Annonces</h3>
-<div class="noms-grid">
-<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
-<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
-<label>Appels — nous<select id="sel-appel" class="inp-nom"><option value="indirect" ${modeAppelNous==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelNous==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
-<label>Appels — adversaires<select id="sel-appel-eux" class="inp-nom"><option value="indirect" ${modeAppelEux==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelEux==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
-<label>Groupées/Dégroupées — réponses<select id="sel-grdg" class="inp-nom"><option value="groupees" ${styleGrDg==='groupees'?'selected':''}>Groupées (force)</option><option value="degroupees" ${styleGrDg==='degroupees'?'selected':''}>Dégroupées (longueur)</option></select></label>
-</div>
 <h3>Niveau des IA</h3>
 <div class="noms-grid">
 ${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id="sel-ia${q}" class="inp-nom">${['debutant','normal','expert'].map(n=>`<option value="${n}" ${niveauEffectif(q)===n?'selected':''}>${n==='debutant'?'Débutant':(n==='normal'?'Normal':libelleExpert())}</option>`).join('')}</select></label>`).join('')}
 </div>
+<p class="note">✦ Le niveau Expert (simulation et calcul exact des fins de donne) fait partie du module Coach${proActif()?'.':(PRO.essaisExpert>0?` — à l'essai pour ${PRO.essaisExpert} partie${PRO.essaisExpert>1?'s':''} complète${PRO.essaisExpert>1?'s':''}.`:' — sans abonnement, ces sièges jouent au niveau Normal.')}</p>
 <h3>Ambiance</h3>
 <div class="noms-grid">
-<label>Calcul de l'IA<select id="sel-prof" class="inp-nom"><option value="5" ${MCX.profond5?'selected':''}>Approfondi (5 derniers plis)</option><option value="4" ${!MCX.profond5?'selected':''}>Rapide (4 derniers plis)</option></select></label>
 <label>Couleurs des cartes<select id="sel-c4" class="inp-nom"><option value="off" ${!quatreCouleurs?'selected':''}>Classiques (rouge et noir)</option><option value="on" ${quatreCouleurs?'selected':''}>Quatre couleurs (trèfle vert, carreau bleu)</option></select></label>
 <label>Taille de votre main (téléphone)<select id="sel-gc" class="inp-nom"><option value="off" ${!grandesCartes?'selected':''}>Normale</option><option value="on" ${grandesCartes?'selected':''}>Grandes cartes</option></select></label>
 <label>Vitesse du jeu<select id="sel-vit" class="inp-nom">${[['lente','Lente'],['normale','Normale'],['rapide','Rapide']].map(x=>`<option value="${x[0]}" ${vitesseJeu===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
@@ -3346,7 +3417,19 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
   <div class="menu-opts"><button class="btn mini" onclick="retirerImageTapis()">Retirer l'image</button></div>
   <div id="tapis-msg" class="note">${tapisImg?'Une image est enregistrée sur cet appareil.':'Choisissez une image : elle reste stockée localement, rien n\'est envoyé.'}</div>
 </div>
-<p class="note">✦ Le niveau Expert (simulation et calcul exact des fins de donne) fait partie du module Coach${proActif()?'.':(PRO.essaisExpert>0?` — à l'essai pour ${PRO.essaisExpert} partie${PRO.essaisExpert>1?'s':''} complète${PRO.essaisExpert>1?'s':''}.`:' — sans abonnement, ces sièges jouent au niveau Normal.')}</p>
+<details id="menu-avance" ${avanceOuvert()?'open':''} ontoggle="noterAvance(this.open)"><summary>Réglages avancés — annonces, appels, comptage</summary>
+<h3>Annonces</h3>
+<div class="noms-grid">
+<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
+<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
+<label>Appels — nous<select id="sel-appel" class="inp-nom"><option value="indirect" ${modeAppelNous==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelNous==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
+<label>Appels — adversaires<select id="sel-appel-eux" class="inp-nom"><option value="indirect" ${modeAppelEux==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelEux==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
+<label>Groupées/Dégroupées — réponses<select id="sel-grdg" class="inp-nom"><option value="groupees" ${styleGrDg==='groupees'?'selected':''}>Groupées (force)</option><option value="degroupees" ${styleGrDg==='degroupees'?'selected':''}>Dégroupées (longueur)</option></select></label>
+</div>
+<h3>Calcul</h3>
+<div class="noms-grid">
+<label>Calcul de l'IA<select id="sel-prof" class="inp-nom"><option value="5" ${MCX.profond5?'selected':''}>Approfondi (5 derniers plis)</option><option value="4" ${!MCX.profond5?'selected':''}>Rapide (4 derniers plis)</option></select></label>
+</div>
 <h3>Comptage (hors contre)</h3>
 <div class="noms-grid">
 <label>Contrat réussi<select id="sel-reussi" class="inp-nom"><option value="contrat" ${regles.reussi==='contrat'?'selected':''}>Contrat seul (maison)</option><option value="total" ${regles.reussi==='total'?'selected':''}>Contrat + points de plis</option></select></label>
@@ -3355,6 +3438,7 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <label>Chute<select id="sel-chute" class="inp-nom"><option value="160" ${regles.chute==='160'?'selected':''}>Défense 160 (maison)</option><option value="160+contrat" ${regles.chute==='160+contrat'?'selected':''}>Défense 160 + contrat</option></select></label>
 </div>
 <p class="note">Ces options s'appliquent aux donnes non contrées ; contré/surcontré reste au barème ×2/×4. La belote suit toujours la règle « consommée si elle remplit le contrat ». L'ordinateur tient compte du barème choisi.</p>
+</details>
 <div class="menu-actions">
 <button class="btn ghost" onclick="appliquerNoms();ferme()">Enregistrer</button>
 <button class="btn primaire" onclick="lancerNouvelle()">Nouvelle partie</button>
