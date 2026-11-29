@@ -32,6 +32,11 @@ exports.handler = async (event) => {
   try { corps = JSON.parse(event.body || '{}'); } catch (e) { return G.rep(400, { ok: false, message: 'Demande illisible.' }); }
   if (!corps || typeof corps !== 'object') return G.rep(400, { ok: false, message: 'Demande illisible.' });
   if (!G.firebaseConfigure()) return G.rep(503, { ok: false, message: 'Les comptes ne sont pas encore activés sur le serveur.' });
+  // contrôle de bon fonctionnement : la clé du serveur ouvre-t-elle bien la base ? (ne révèle aucune donnée)
+  if (corps.action === 'etat') {
+    try { const a = await G.jetonFirebase(); await G.lireDoc(a, 'compteurs', 'codes'); return G.rep(200, { ok: true }); }
+    catch (e) { return G.rep(200, { ok: false, etape: String(e && e.message || 'inconnue') }); }
+  }
   try {
     const joueur = await G.verifierJoueur(corps.idToken);
     if (!joueur) return G.rep(401, { ok: false, message: 'Connexion expirée : reconnectez-vous.' });
