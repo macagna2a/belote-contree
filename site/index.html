@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v91"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v91</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v92"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v92</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2512,7 +2512,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v91';
+const VER='v92';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -2737,8 +2737,8 @@ function signalerJoueur(s){
   if(s<1||s>3)return;const n=NOM[s];net.muets=net.muets||{};net.muets[n]=true;
   const dits=(state&&state.journal||[]).filter(function(m){return typeof m==='string'&&m.indexOf('\ud83d\udcac '+n+' : ')===0;}).slice(-8);
   const corps='Joueur signal\u00e9 : '+n+'\nTable : '+(net.ouverte?'ouverte n\u00b0 ':'priv\u00e9e ')+(net.code||net.dernierCode||net.dernierOuverte||'?')+'\nDate : '+new Date().toLocaleString('fr-FR')+'\nSignal\u00e9 par : '+nomJoueur()+'\n\nSes derniers messages :\n'+(dits.length?dits.join('\n'):'(aucun message \u00e9crit)')+'\n\nCe qui s\'est pass\u00e9 :\n';
-  const lien='mailto:ARbelote@gmail.com?subject='+encodeURIComponent('Signalement \u2014 Belote Contr\u00e9e')+'&body='+encodeURIComponent(corps);
-  ouvre('<h2>Signaler '+texteSur(n,14).replace(/[<>&]/g,'')+'</h2><p>Ses messages sont maintenant <b>masqu\u00e9s</b> pour vous.</p><p>Pour le signaler \u00e0 l\'\u00e9diteur, envoyez le message pr\u00e9par\u00e9 : il contient son pr\u00e9nom, la table et ses derniers messages. Nous l\'examinons sous 48 heures.</p><div class="menu-opts"><a class="btn primaire" id="btn-signal" href="'+lien+'">Envoyer le signalement</a><button class="btn ghost" onclick="ouvreJoueursTable()">Retour</button></div><p class="note">Ou \u00e9crivez \u00e0 ARbelote@gmail.com.</p>');
+  const lien='mailto:arverveine@gmail.com?subject='+encodeURIComponent('Signalement \u2014 Belote Contr\u00e9e')+'&body='+encodeURIComponent(corps);
+  ouvre('<h2>Signaler '+texteSur(n,14).replace(/[<>&]/g,'')+'</h2><p>Ses messages sont maintenant <b>masqu\u00e9s</b> pour vous.</p><p>Pour le signaler \u00e0 l\'\u00e9diteur, envoyez le message pr\u00e9par\u00e9 : il contient son pr\u00e9nom, la table et ses derniers messages. Nous l\'examinons sous 48 heures.</p><div class="menu-opts"><a class="btn primaire" id="btn-signal" href="'+lien+'">Envoyer le signalement</a><button class="btn ghost" onclick="ouvreJoueursTable()">Retour</button></div><p class="note">Ou \u00e9crivez \u00e0 arverveine@gmail.com.</p>');
 }
 function ouvreJoueursTable(){
   if(!net.mode)return;const pos=['','Est','Nord','Ouest'];let l='';
@@ -3199,7 +3199,7 @@ function ouvreAccueil(){
 function donnerAvis(){
   let ecran='';try{ecran=screen.width+'x'+screen.height;}catch(e){}
   const corps='Mon avis sur Belote Contr\u00e9e :\n\n\n\n---\nVersion '+VER+' \u00b7 \u00e9cran '+ecran+'\n'+(typeof navigator!=='undefined'?navigator.userAgent:'');
-  try{location.href='mailto:ARbelote@gmail.com?subject='+encodeURIComponent('Belote Contr\u00e9e '+VER+' \u2014 mon avis')+'&body='+encodeURIComponent(corps);}catch(e){}
+  try{location.href='mailto:arverveine@gmail.com?subject='+encodeURIComponent('Belote Contr\u00e9e '+VER+' \u2014 mon avis')+'&body='+encodeURIComponent(corps);}catch(e){}
 }
 function fermeAccueil(){const a=document.getElementById('accueil');if(a)a.classList.add('cache');}
 function ouvreFinPartie(){
