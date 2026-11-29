@@ -25,12 +25,18 @@ const ARTICLES = COULEURS.concat(...THEMES.map((t) => ['pack_' + t, 'tapis_' + t
 const jetonGoogle = () => G.jetonService(process.env.GOOGLE_SA_EMAIL, process.env.GOOGLE_SA_KEY, 'https://www.googleapis.com/auth/androidpublisher');
 
 // l'achat vient d'être confirmé par Google : on l'inscrit sur le compte du joueur (jamais bloquant pour l'achat lui-même)
-async function inscrire(compte, sku, expire) {
+async function inscrire(compte, sku, expire, jeton) {
   try {
     if (!compte || !G.firebaseConfigure()) return;
     const joueur = await G.verifierJoueur(compte);
     if (!joueur) return;
     const acces = await G.jetonFirebase();
+    // un achat appartient au premier compte auquel il a été rattaché : se connecter tour à tour
+    // sur le même téléphone ne le distribue pas à plusieurs comptes
+    const cle = require('crypto').createHash('sha256').update(String(jeton)).digest('hex');
+    const lien = await G.lireDoc(acces, 'achats', cle);
+    if (lien && lien.uid && lien.uid !== joueur.uid) return;
+    if (!lien) await G.ecrireDoc(acces, 'achats', cle, { uid: joueur.uid, sku: sku, le: Date.now() });
     const d = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
     if (sku === SKU_ABONNEMENT) d.coachExpire = Math.max(d.coachExpire, expire || 0);
     else if (d.articles.indexOf(sku) < 0) d.articles.push(sku);
@@ -88,7 +94,7 @@ exports.handler = async (event) => {
     const entetes = { Authorization: 'Bearer ' + await jetonGoogle() };
     const racine = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + encodeURIComponent(paquet);
     const r = await (sku === SKU_ABONNEMENT ? abonnement : article)(racine, sku, jeton, entetes);
-    if (r.statusCode === 200) { const c = JSON.parse(r.body); if (c.ok) await inscrire(compte, sku, c.expire); }
+    if (r.statusCode === 200) { const c = JSON.parse(r.body); if (c.ok) await inscrire(compte, sku, c.expire, jeton); }
     return r;
   } catch (e) {
     return rep(502, { ok: false });
