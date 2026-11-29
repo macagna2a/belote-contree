@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v88"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v88</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v89"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v89</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2512,7 +2512,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v88';
+const VER='v89';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3707,6 +3707,7 @@ function backendCompte(){
       envoyerLien:function(email,url){auth.languageCode='fr';return U.sendSignInLinkToEmail(auth,email,{url:url,handleCodeInApp:true});},
       estLien:function(href){try{return U.isSignInWithEmailLink(auth,href);}catch(e){return false;}},
       finirLien:function(email,href){return U.signInWithEmailLink(auth,email,href).then(function(r){return fiche(r.user);});},
+      connecterMdp:function(email,mdp){return U.signInWithEmailAndPassword(auth,email,mdp).then(function(r){return fiche(r.user);});},
       deconnecter:function(){return U.signOut(auth);},
       jeton:function(){return auth.currentUser?auth.currentUser.getIdToken():Promise.resolve(null);},
       lire:function(col,uid){return F.getDoc(F.doc(db,col,uid)).then(function(s){return s.exists()?s.data():null;});},
@@ -3722,8 +3723,27 @@ function ouvreLienEmail(){
   let connu='';try{connu=localStorage.getItem('bc.emailLien')||'';}catch(e){}
   ouvre('<h2>Connexion par e-mail</h2><p>Indiquez votre adresse : vous recevrez un lien. En le touchant, vous \u00eates connect\u00e9, sans mot de passe.</p>'+
     '<label class="lbl-inp">Adresse e-mail<input id="inp-email" class="inp-nom" type="email" inputmode="email" autocomplete="email" maxlength="200" value="'+texteSur(connu,200).replace(/"/g,'')+'"></label>'+
+    '<div id="zone-mdp" style="display:none"><label class="lbl-inp">Mot de passe<input id="inp-mdp" class="inp-nom" type="password" autocomplete="current-password" maxlength="100"></label></div>'+
     '<div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-lien" onclick="envoyerLienEmail()">Recevoir le lien</button><button class="btn ghost" onclick="ferme()">Annuler</button></div>'+
+    '<p class="compte-bas"><a id="lien-mdp" onclick="montrerMdp()">J\'ai un mot de passe</a></p>'+
     '<p class="compte-bas"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a></p>');
+}
+// connexion par mot de passe : pour les comptes cr\u00e9\u00e9s par l'\u00e9diteur (compte de d\u00e9monstration) ; on ne cr\u00e9e pas de compte ainsi
+function montrerMdp(){try{document.getElementById('zone-mdp').style.display='';document.getElementById('lien-mdp').style.display='none';const b=document.getElementById('btn-lien');b.textContent='Se connecter';b.onclick=connecterMdp;document.getElementById('inp-mdp').focus();}catch(e){}}
+function connecterMdp(){
+  const email=String((document.getElementById('inp-email')||{}).value||'').trim(),mdp=String((document.getElementById('inp-mdp')||{}).value||'');
+  if(!emailValide(email)||!mdp){majCompteMsg('Adresse e-mail et mot de passe n\u00e9cessaires.');return Promise.resolve(false);}
+  if(COMPTE.occupe)return Promise.resolve(false);
+  COMPTE.occupe=true;majCompteMsg('Connexion\u2026');
+  return backendCompte().then(function(b){return b.connecterMdp(email,mdp);}).then(function(u){
+    if(!u||!u.uid)throw new Error('annule');
+    return apresConnexion(u);
+  }).then(function(){COMPTE.occupe=false;
+    if(net.suiteLigne){suiteLigne();return true;}
+    try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}ouvreCompte();return true;
+  }).catch(function(e){COMPTE.occupe=false;const c=(e&&e.code||'')+(e&&e.message||'');
+    majCompteMsg(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?'Adresse ou mot de passe incorrect.':(/too-many/.test(c)?'Trop d\'essais : r\u00e9essayez dans quelques minutes.':'Connexion impossible : v\u00e9rifiez le r\u00e9seau.'));
+    return false;});
 }
 function envoyerLienEmail(){
   const email=String((document.getElementById('inp-email')||{}).value||'').trim();
