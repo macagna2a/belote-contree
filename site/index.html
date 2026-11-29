@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v87"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v87</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v88"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v88</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2512,7 +2512,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v87';
+const VER='v88';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -2963,7 +2963,9 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
   });
 }
 function rejoindreTable(code,nom,ouverte){
+  net.cibleLien={code:String(code),ouverte:!!ouverte};
   if(!net.perdu&&refusLigne(function(){rejoindreTable(code,nom,ouverte);}))return;
+  net.cibleLien=null;
   net.exclu=false;
   if(ouverte){code=String(parseInt(code,10)||0);if(!(+code>=1&&+code<=NB_EMPLACEMENTS))return;net.dernierOuverte=code;}
   else{net.dernierCode=codePropre(code);net.dernierOuverte=null;}
@@ -3701,6 +3703,10 @@ function backendCompte(){
     backendC={
       attendre:function(){return auth.authStateReady().then(function(){return fiche(auth.currentUser);});},
       connecter:function(){const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return U.signInWithPopup(auth,p).then(function(r){return fiche(r.user);});},
+      // connexion sans mot de passe : un lien envoyé par e-mail, pour ceux qui n'ont pas de compte Google
+      envoyerLien:function(email,url){auth.languageCode='fr';return U.sendSignInLinkToEmail(auth,email,{url:url,handleCodeInApp:true});},
+      estLien:function(href){try{return U.isSignInWithEmailLink(auth,href);}catch(e){return false;}},
+      finirLien:function(email,href){return U.signInWithEmailLink(auth,email,href).then(function(r){return fiche(r.user);});},
       deconnecter:function(){return U.signOut(auth);},
       jeton:function(){return auth.currentUser?auth.currentUser.getIdToken():Promise.resolve(null);},
       lire:function(col,uid){return F.getDoc(F.doc(db,col,uid)).then(function(s){return s.exists()?s.data():null;});},
@@ -3708,6 +3714,56 @@ function backendCompte(){
     };
     return backendC;
   });
+}
+// l'adresse d'arrivée, gardée telle quelle : c'est elle qui porte le lien de connexion reçu par e-mail
+const HREF_DEPART=(function(){try{return location.href;}catch(e){return '';}})();
+function emailValide(e){return /^[^\s@<>"']{1,64}@[^\s@<>"']{1,180}\.[a-z]{2,24}$/i.test(e)&&e.length<=200;}
+function ouvreLienEmail(){
+  let connu='';try{connu=localStorage.getItem('bc.emailLien')||'';}catch(e){}
+  ouvre('<h2>Connexion par e-mail</h2><p>Indiquez votre adresse : vous recevrez un lien. En le touchant, vous \u00eates connect\u00e9, sans mot de passe.</p>'+
+    '<label class="lbl-inp">Adresse e-mail<input id="inp-email" class="inp-nom" type="email" inputmode="email" autocomplete="email" maxlength="200" value="'+texteSur(connu,200).replace(/"/g,'')+'"></label>'+
+    '<div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-lien" onclick="envoyerLienEmail()">Recevoir le lien</button><button class="btn ghost" onclick="ferme()">Annuler</button></div>'+
+    '<p class="compte-bas"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a></p>');
+}
+function envoyerLienEmail(){
+  const email=String((document.getElementById('inp-email')||{}).value||'').trim();
+  if(!emailValide(email)){majCompteMsg('Adresse e-mail incompl\u00e8te.');return Promise.resolve(false);}
+  if(COMPTE.occupe)return Promise.resolve(false);
+  COMPTE.occupe=true;majCompteMsg('Envoi\u2026');
+  // si le joueur allait rejoindre une table, le lien l'y ram\u00e8ne
+  const c=net.cibleLien,url=adresseJeu()+(c?(c.ouverte?'?ouverte='+encodeURIComponent(c.code):'?table='+encodeURIComponent(c.code)):'');
+  return backendCompte().then(function(b){return b.envoyerLien(email,url);}).then(function(){
+    COMPTE.occupe=false;try{localStorage.setItem('bc.emailLien',email);}catch(e){}
+    ouvre('<h2>V\u00e9rifiez vos e-mails</h2><p>Un lien de connexion vient d\'\u00eatre envoy\u00e9 \u00e0 <b>'+texteSur(email,200).replace(/[<>&]/g,'')+'</b>.</p><p>Ouvrez-le <b>sur cet appareil</b> : vous reviendrez dans le jeu, connect\u00e9.</p><p class="note">Rien re\u00e7u apr\u00e8s quelques minutes ? Regardez dans les courriers ind\u00e9sirables, ou recommencez.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button><button class="btn ghost" onclick="ouvreLienEmail()">Recommencer</button></div>');
+    return true;
+  }).catch(function(e){COMPTE.occupe=false;const c=(e&&e.code||'')+(e&&e.message||'');
+    majCompteMsg(/operation-not-allowed/.test(c)?'La connexion par e-mail n\'est pas encore activ\u00e9e. Utilisez Google pour le moment.':(/invalid-email/.test(c)?'Adresse e-mail refus\u00e9e.':(/too-many|quota/.test(c)?'Trop de demandes : r\u00e9essayez dans quelques minutes.':'Envoi impossible : v\u00e9rifiez le r\u00e9seau et r\u00e9essayez.')));
+    return false;});
+}
+// au lancement : si l'on arrive par un lien de connexion, on termine la connexion
+function terminerLienEmail(emailSaisi){
+  if(!/[?&]oobCode=/.test(HREF_DEPART)||!/[?&]mode=signIn/.test(HREF_DEPART))return Promise.resolve(false);
+  let email=emailSaisi||'';if(!email){try{email=localStorage.getItem('bc.emailLien')||'';}catch(e){}}
+  return backendCompte().then(function(b){
+    if(!b.estLien(HREF_DEPART))return false;
+    if(!emailValide(email)){   // lien ouvert sur un autre appareil que celui de la demande : on redemande l'adresse
+      ouvre('<h2>Connexion par e-mail</h2><p>Pour terminer, confirmez l\'adresse \u00e0 laquelle vous avez re\u00e7u ce lien.</p><label class="lbl-inp">Adresse e-mail<input id="inp-email" class="inp-nom" type="email" inputmode="email" autocomplete="email" maxlength="200"></label><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" onclick="terminerLienEmail(String(document.getElementById(\'inp-email\').value||\'\').trim())">Me connecter</button><button class="btn ghost" onclick="ferme()">Annuler</button></div>');
+      if(emailSaisi)majCompteMsg('Adresse e-mail incompl\u00e8te.');
+      return false;
+    }
+    majCompteMsg('Connexion\u2026');
+    return b.finirLien(email,HREF_DEPART).then(function(u){
+      if(!u||!u.uid)throw new Error('annule');
+      try{if(/[?&]oobCode=/.test(location.search))history.replaceState(null,'',location.pathname);}catch(e){}
+      return apresConnexion(u).then(function(){
+        if(net.suiteLigne){suiteLigne();return true;}
+        const m=document.getElementById('lobby-zone');     // arriv\u00e9e sur une invitation : on la laisse \u00e0 l'\u00e9cran
+        if(!m){try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}ouvreCompte();}
+        return true;});
+    }).catch(function(e){const c=(e&&e.code||'')+(e&&e.message||'');
+      ouvre('<h2>Connexion par e-mail</h2><p>'+(/invalid-email/.test(c)?'Cette adresse ne correspond pas au lien re\u00e7u.':'Ce lien n\'est plus valable : il a d\u00e9j\u00e0 servi ou il a expir\u00e9.')+'</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreLienEmail()">Recevoir un nouveau lien</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');
+      return false;});
+  }).catch(function(){return false;});
 }
 function jetonCompte(){if(!compteConnecte())return Promise.resolve(null);return backendCompte().then(function(b){return b.jeton();}).catch(function(){return null;});}
 function droitsPropres(d){
@@ -3848,9 +3904,9 @@ function ouvreCompte(){
       '<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button><button class="btn ghost" id="btn-deco" onclick="deconnecterCompte()">Se déconnecter</button></div>'+
       '<p class="compte-bas"><a onclick="supprimerCompte()">Supprimer mon compte</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>');
   }else{
-    ouvre('<h2>Compte joueur</h2><p>Le compte est <b>facultatif</b> : on joue très bien sans.</p><ul><li>Retrouvez votre progression sur tous vos appareils</li><li>Retrouvez vos achats et vos codes sur le site comme dans l\'application</li></ul>'+
-      '<p class="note">La connexion passe par votre compte Google. Le jeu n\'en reçoit que votre nom et votre adresse e-mail.</p><div id="pro-msg" class="note"></div>'+
-      '<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Se connecter avec Google</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>'+
+    ouvre('<h2>Compte joueur</h2><p>Le compte est <b>facultatif</b> contre l\'ordinateur ; il est demandé pour jouer en ligne.</p><ul><li>Retrouvez votre progression sur tous vos appareils</li><li>Retrouvez vos achats et vos codes sur le site comme dans l\'application</li></ul>'+
+      '<p class="note">La connexion se fait avec votre compte Google, ou par un lien reçu par e-mail. Le jeu n\'en reçoit que votre nom et votre adresse e-mail.</p><div id="pro-msg" class="note"></div>'+
+      '<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Se connecter avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Recevoir un lien par e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>'+
       '<p class="compte-bas"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>');
   }
 }
@@ -3938,7 +3994,7 @@ function majApercu(){
 function ouvreCode(){
   if(appliAndroid)return;      // dans l'appli Android, tout passe par Google Play (codes promotionnels compris)
   if(CODES_COMPTE_OBLIGATOIRE&&!compteConnecte()){
-    ouvre('<h2>Code</h2><p>Un code s\'utilise avec un compte joueur : il est alors valable sur tous vos appareils, sur le site comme dans l\'application.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte().then(function(ok){if(ok)ouvreCode();})">Se connecter avec Google</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');
+    ouvre('<h2>Code</h2><p>Un code s\'utilise avec un compte joueur : il est alors valable sur tous vos appareils, sur le site comme dans l\'application.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte().then(function(ok){if(ok)ouvreCode();})">Se connecter avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Recevoir un lien par e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');
     return;
   }
   ouvre(`<h2>Code de d\u00e9blocage</h2>
@@ -4039,7 +4095,7 @@ function refusLigne(suite){
   if(proActif())return false;
   // l'essai en ligne est tenu par compte : effacer les données du navigateur ne le remet pas à zéro
   if(!compteConnecte()){
-    try{ouvre('<h2>Jouer en ligne</h2><p>Le jeu en ligne se joue avec un compte joueur : vos <b>'+PARTIES_LIGNE_OFFERTES+' parties d\'essai</b>, puis votre abonnement, vous suivent sur tous vos appareils.</p><p class="note">Contre l\'ordinateur, aucun compte n\'est n\u00e9cessaire.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte().then(function(ok){if(ok)suiteLigne();})">Se connecter avec Google</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');}catch(e){}
+    try{ouvre('<h2>Jouer en ligne</h2><p>Le jeu en ligne se joue avec un compte joueur : vos <b>'+PARTIES_LIGNE_OFFERTES+' parties d\'essai</b>, puis votre abonnement, vous suivent sur tous vos appareils.</p><p class="note">Contre l\'ordinateur, aucun compte n\'est n\u00e9cessaire.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte().then(function(ok){if(ok)suiteLigne();})">Se connecter avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Recevoir un lien par e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');}catch(e){}
     net.suiteLigne=suite||null;      // ce que le joueur voulait faire : on le reprend une fois connecté
     return true;
   }
@@ -4124,6 +4180,7 @@ demarrage();
 try{if(!lireInvitation()&&(typeof location==='undefined'||location.hash!=='#jeu'))ouvreAccueil();}catch(e){}
 try{majBadgePro();}catch(e){}
 try{demarrerCompte();}catch(e){}
+try{terminerLienEmail();}catch(e){}
 try{detecterAppli();}catch(e){}
 try{restaurerAchats();}catch(e){}
 try{appliquerTheme();}catch(e){}
