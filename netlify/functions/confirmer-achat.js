@@ -3,6 +3,8 @@
    Sans cette confirmation sous 3 jours, Google rembourse l'acheteur.
      · « coach » est l'ABONNEMENT (Coach + IA Expert) : on renvoie aussi sa date d'échéance ;
      · les autres identifiants sont les articles de la boutique, achetés une fois pour toutes.
+   Si le joueur est connecté à son compte (champ « compte » : son jeton de connexion), l'achat confirmé est aussi
+   inscrit dans ses droits, pour qu'il le retrouve sur ses autres appareils.
    Réponses : { ok:true, expire } · { ok:false, definitif:true } (à ne pas retenter) · 502 (à retenter).
 
    Variables d'environnement à définir dans Netlify (Site configuration → Environment variables) :
@@ -11,7 +13,8 @@
      GOOGLE_SA_KEY     clé privée du compte de service (bloc -----BEGIN PRIVATE KEY-----)
    Le compte de service doit être invité dans la Play Console avec le droit
    « Gérer les commandes et les abonnements ». */
-const crypto = require('crypto');
+const G = require('../commun/google.js');
+const rep = G.rep;
 
 const SKU_ABONNEMENT = 'coach';
 const COULEURS = ['tapis_bordeaux', 'tapis_nuit', 'tapis_ardoise', 'tapis_anis', 'tapis_pastis', 'tapis_indigo', 'tapis_photo',
@@ -19,25 +22,20 @@ const COULEURS = ['tapis_bordeaux', 'tapis_nuit', 'tapis_ardoise', 'tapis_anis',
 const THEMES = ['grimoire', 'neon', 'casino', 'japon', 'pirate', 'medieval', 'maquis', 'bistrot', 'noel', 'halloween'];
 // même liste que CATALOGUE dans le jeu : couleurs unies + pour chaque thème le pack et ses trois pièces
 const ARTICLES = COULEURS.concat(...THEMES.map((t) => ['pack_' + t, 'tapis_' + t, 'dos_' + t, 'face_' + t]));
-const b64u = (x) => Buffer.from(x).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-const rep = (code, corps) => ({ statusCode: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(corps) });
+const jetonGoogle = () => G.jetonService(process.env.GOOGLE_SA_EMAIL, process.env.GOOGLE_SA_KEY, 'https://www.googleapis.com/auth/androidpublisher');
 
-async function jetonGoogle() {
-  const email = process.env.GOOGLE_SA_EMAIL;
-  const cle = (process.env.GOOGLE_SA_KEY || '').replace(/\\n/g, '\n');
-  if (!email || !cle) throw new Error('configuration');
-  const t = Math.floor(Date.now() / 1000);
-  const entete = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const charge = b64u(JSON.stringify({ iss: email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 600 }));
-  const signature = crypto.createSign('RSA-SHA256').update(entete + '.' + charge).sign(cle);
-  const r = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + entete + '.' + charge + '.' + b64u(signature),
-  });
-  const j = await r.json();
-  if (!r.ok || !j.access_token) throw new Error('authentification');
-  return j.access_token;
+// l'achat vient d'être confirmé par Google : on l'inscrit sur le compte du joueur (jamais bloquant pour l'achat lui-même)
+async function inscrire(compte, sku, expire) {
+  try {
+    if (!compte || !G.firebaseConfigure()) return;
+    const joueur = await G.verifierJoueur(compte);
+    if (!joueur) return;
+    const acces = await G.jetonFirebase();
+    const d = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
+    if (sku === SKU_ABONNEMENT) d.coachExpire = Math.max(d.coachExpire, expire || 0);
+    else if (d.articles.indexOf(sku) < 0) d.articles.push(sku);
+    await G.ecrireDoc(acces, 'droits', joueur.uid, d);
+  } catch (e) { /* le compte sera mis à jour au prochain lancement */ }
 }
 
 const INCONNU = (s) => s === 400 || s === 404 || s === 410;   // jeton que Google ne connaît pas (ou plus)
@@ -79,8 +77,8 @@ async function article(racine, sku, jeton, entetes) {
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return rep(405, { ok: false });
-  let sku, jeton;
-  try { ({ sku, jeton } = JSON.parse(event.body || '{}')); } catch (e) { return rep(400, { ok: false, definitif: true }); }
+  let sku, jeton, compte;
+  try { ({ sku, jeton, compte } = JSON.parse(event.body || '{}')); } catch (e) { return rep(400, { ok: false, definitif: true }); }
   if ((sku !== SKU_ABONNEMENT && !ARTICLES.includes(sku)) || typeof jeton !== 'string' || jeton.length < 20 || jeton.length > 2000 || /[^A-Za-z0-9._\-]/.test(jeton)) {
     return rep(400, { ok: false, definitif: true });
   }
@@ -89,7 +87,9 @@ exports.handler = async (event) => {
   try {
     const entetes = { Authorization: 'Bearer ' + await jetonGoogle() };
     const racine = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + encodeURIComponent(paquet);
-    return await (sku === SKU_ABONNEMENT ? abonnement : article)(racine, sku, jeton, entetes);
+    const r = await (sku === SKU_ABONNEMENT ? abonnement : article)(racine, sku, jeton, entetes);
+    if (r.statusCode === 200) { const c = JSON.parse(r.body); if (c.ok) await inscrire(compte, sku, c.expire); }
+    return r;
   } catch (e) {
     return rep(502, { ok: false });
   }

@@ -1,0 +1,114 @@
+/* Outils communs aux fonctions serveur — sans aucune dépendance.
+   · jeton d'accès d'un compte de service Google (JWT signé RS256) ;
+   · vérification d'un jeton de connexion Firebase (le joueur prouve qui il est) ;
+   · lecture / écriture / suppression d'un document Firestore par l'API REST. */
+const crypto = require('crypto');
+
+const PROJET = process.env.FIREBASE_PROJECT || 'belote-contree-96a5a';
+const b64u = (x) => Buffer.from(x).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const deb64u = (s) => Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+const rep = (code, corps) => ({ statusCode: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(corps) });
+
+async function jetonService(email, cleBrute, portee) {
+  const cle = (cleBrute || '').replace(/\\n/g, '\n');
+  if (!email || !cle) throw new Error('configuration');
+  const t = Math.floor(Date.now() / 1000);
+  const entete = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const charge = b64u(JSON.stringify({ iss: email, scope: portee, aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 600 }));
+  const signature = crypto.createSign('RSA-SHA256').update(entete + '.' + charge).sign(cle);
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + entete + '.' + charge + '.' + b64u(signature),
+  });
+  const j = await r.json();
+  if (!r.ok || !j.access_token) throw new Error('authentification');
+  return j.access_token;
+}
+const firebaseConfigure = () => !!(process.env.FIREBASE_SA_EMAIL && process.env.FIREBASE_SA_KEY);
+const jetonFirebase = () => jetonService(process.env.FIREBASE_SA_EMAIL, process.env.FIREBASE_SA_KEY, 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit');
+
+/* ---- jeton de connexion Firebase : signature, émetteur, destinataire, dates ---- */
+let certificats = null, certificatsFin = 0;
+async function clesFirebase() {
+  if (certificats && Date.now() < certificatsFin) return certificats;
+  const r = await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+  if (!r.ok) throw new Error('certificats');
+  certificats = await r.json();
+  const m = /max-age=(\d+)/.exec((r.headers && r.headers.get && r.headers.get('cache-control')) || '');
+  certificatsFin = Date.now() + Math.min(m ? +m[1] : 3600, 21600) * 1000;
+  return certificats;
+}
+// renvoie { uid, email, nom } ou null si le jeton n'est pas valable
+async function verifierJoueur(idToken) {
+  if (typeof idToken !== 'string' || idToken.length < 100 || idToken.length > 4096) return null;
+  const p = idToken.split('.');
+  if (p.length !== 3) return null;
+  let entete, charge;
+  try { entete = JSON.parse(deb64u(p[0]).toString()); charge = JSON.parse(deb64u(p[1]).toString()); } catch (e) { return null; }
+  if (entete.alg !== 'RS256' || !entete.kid) return null;
+  const cert = (await clesFirebase())[entete.kid];
+  if (!cert) return null;
+  let valable = false;
+  try { valable = crypto.createVerify('RSA-SHA256').update(p[0] + '.' + p[1]).verify(cert, deb64u(p[2])); } catch (e) { valable = false; }
+  if (!valable) return null;
+  const t = Math.floor(Date.now() / 1000);
+  if (charge.aud !== PROJET || charge.iss !== 'https://securetoken.google.com/' + PROJET) return null;
+  if (!(charge.exp > t) || !(charge.iat <= t + 300) || !(charge.auth_time <= t + 300)) return null;
+  if (typeof charge.sub !== 'string' || !charge.sub || charge.sub.length > 128 || /[^A-Za-z0-9_-]/.test(charge.sub)) return null;
+  return { uid: charge.sub, email: typeof charge.email === 'string' ? charge.email : '', nom: typeof charge.name === 'string' ? charge.name : '' };
+}
+
+/* ---- Firestore (REST) ---- */
+const enc = (v) => {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === 'string') return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(enc) } };
+  const fields = {}; for (const k of Object.keys(v)) fields[k] = enc(v[k]);
+  return { mapValue: { fields } };
+};
+const dec = (v) => {
+  if (!v || typeof v !== 'object') return null;
+  if ('booleanValue' in v) return !!v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('stringValue' in v) return String(v.stringValue);
+  if ('arrayValue' in v) return ((v.arrayValue && v.arrayValue.values) || []).map(dec);
+  if ('mapValue' in v) { const o = {}; const f = (v.mapValue && v.mapValue.fields) || {}; for (const k of Object.keys(f)) o[k] = dec(f[k]); return o; }
+  return null;
+};
+const cheminDoc = (col, id) => 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/databases/(default)/documents/' + col + '/' + encodeURIComponent(id);
+async function lireDoc(acces, col, id) {
+  const r = await fetch(cheminDoc(col, id), { headers: { Authorization: 'Bearer ' + acces } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('lecture');
+  const j = await r.json();
+  return dec({ mapValue: { fields: j.fields || {} } });
+}
+async function ecrireDoc(acces, col, id, donnees) {
+  const r = await fetch(cheminDoc(col, id), { method: 'PATCH', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: enc(donnees).mapValue.fields }) });
+  if (!r.ok) throw new Error('ecriture');
+}
+async function supprimerDoc(acces, col, id) {
+  const r = await fetch(cheminDoc(col, id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + acces } });
+  if (!r.ok && r.status !== 404) throw new Error('suppression');
+}
+async function supprimerUtilisateur(acces, uid) {
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:delete', { method: 'POST', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: uid }) });
+  if (!r.ok) throw new Error('utilisateur');
+}
+// droits d'un joueur, toujours sous la même forme
+const droitsVides = () => ({ famille: false, offertExpire: 0, coachExpire: 0, articles: [], codes: {} });
+function normaliserDroits(d) {
+  const v = droitsVides(); if (!d || typeof d !== 'object') return v;
+  v.famille = d.famille === true;
+  v.offertExpire = Number(d.offertExpire) > 0 ? Number(d.offertExpire) : 0;
+  v.coachExpire = Number(d.coachExpire) > 0 ? Number(d.coachExpire) : 0;
+  v.articles = Array.isArray(d.articles) ? d.articles.filter((x) => typeof x === 'string').slice(0, 200) : [];
+  if (d.codes && typeof d.codes === 'object') for (const k of Object.keys(d.codes)) v.codes[k] = Number(d.codes[k]) || 0;
+  return v;
+}
+
+module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, normaliserDroits, enc, dec };
