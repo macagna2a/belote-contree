@@ -557,7 +557,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v79"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v79</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v80"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v80</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2506,7 +2506,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v79';
+const VER='v80';
 let regles={defMarque:false,chute:'160',reussi:'contrat'};
 const aStockage=(typeof localStorage!=='undefined');
 function sauverPrefs(){
@@ -3661,7 +3661,7 @@ function restaurerAchats(){
 const FIREBASE={apiKey:'AIzaSyB68FOLAyVbU9trMWJGtV5LgsPj6McqGOM',authDomain:'belote-contree-96a5a.firebaseapp.com',projectId:'belote-contree-96a5a',storageBucket:'belote-contree-96a5a.firebasestorage.app',messagingSenderId:'1091658659592',appId:'1:1091658659592:web:d57326c005467cb4ee5ebd'};
 const FIREBASE_VER='12.6.0';
 const URL_COMPTE='/.netlify/functions/compte';
-const CODES_COMPTE_OBLIGATOIRE=false;      // true : un code ne s'utilise plus que connecté (une fois par compte)
+let CODES_COMPTE_OBLIGATOIRE=true;         // un code ne s'utilise que connecté : une fois par compte, compté par le serveur
 const COMPTE={uid:null,nom:'',email:'',occupe:false};
 let backendC=null,pousseTimer=null;
 function compteConnecte(){return !!COMPTE.uid;}
@@ -3910,6 +3910,10 @@ function majApercu(){
 }
 function ouvreCode(){
   if(appliAndroid)return;      // dans l'appli Android, tout passe par Google Play (codes promotionnels compris)
+  if(CODES_COMPTE_OBLIGATOIRE&&!compteConnecte()){
+    ouvre('<h2>Code</h2><p>Un code s\'utilise avec un compte joueur : il est alors valable sur tous vos appareils, sur le site comme dans l\'application.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte().then(function(ok){if(ok)ouvreCode();})">Se connecter avec Google</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');
+    return;
+  }
   ouvre(`<h2>Code de d\u00e9blocage</h2>
   <p class="note">Saisissez le code re\u00e7u :</p>
   <input id="pro-code" class="inp-nom" maxlength="24" style="width:100%">
