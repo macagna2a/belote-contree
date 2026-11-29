@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v92"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v92</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v93"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v93</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2512,7 +2512,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v92';
+const VER='v93';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3933,6 +3933,30 @@ function validerCodeCompte(code){
     }).catch(function(){majCompteMsg('Vérification impossible : vérifiez le réseau.');return false;});
 }
 function majCompteMsg(t){try{const m=document.getElementById('pro-msg');if(m)m.textContent=t;}catch(e){}}
+// outils de l'éditeur (adresse du jeu terminée par #editeur, compte à accès complet) : création des produits dans Google Play
+function ouvreOutilsEditeur(){
+  ouvre('<h2>Outils de l\'éditeur</h2><p>Création des '+CATALOGUE.length+' thèmes dans Google Play (1,99 € la pièce, 4,99 € le pack). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
+}
+function creerProduitsPlay(essai){
+  const j=document.getElementById('ed-journal'),dire=function(t){if(j){j.textContent+=t+'\n';j.scrollTop=j.scrollHeight;}};
+  if(COMPTE.occupe)return Promise.resolve(false);COMPTE.occupe=true;if(j)j.textContent='';
+  const noms={};CATALOGUE.forEach(function(a){noms[a.id]=a.nom;});
+  const appel=function(corps){return jetonCompte().then(function(t){corps.idToken=t;corps.noms=noms;return fetch('/.netlify/functions/creer-produits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corps)});}).then(function(r){return r.json();});};
+  const fin=function(v){COMPTE.occupe=false;return v;};
+  if(essai){dire('Vérification…');return appel({essai:true}).then(function(r){
+    if(r&&r.ok)dire('Tout est prêt.\nAppli : '+r.paquet+'\nProduits à créer : '+r.total+'\nPays couverts : '+r.pays+'\nPrix en France : '+r.france.piece+' la pièce, '+r.france.pack+' le pack\nExemple : '+r.exemple.productId+' — « '+r.exemple.titre+' »');
+    else dire('Pas encore prêt.\nÉtape : '+((r&&r.etape)||'?')+'\nRéponse de Google : '+((r&&r.message)||'?')+((r&&r.statut)?' ('+r.statut+')':''));
+    return fin(!!(r&&r.ok));}).catch(function(){dire('Serveur injoignable.');return fin(false);});}
+  let crees=0,erreurs=0;
+  const lot=function(debut){dire('Produits '+(debut+1)+' à '+Math.min(debut+10,CATALOGUE.length)+'…');
+    return appel({debut:debut,nombre:10}).then(function(r){
+      if(!r||r.crees==null){dire('Arrêt.\nÉtape : '+((r&&r.etape)||'?')+'\nRéponse de Google : '+((r&&r.message)||'?')+((r&&r.statut)?' ('+r.statut+')':''));return false;}
+      crees+=r.crees;(r.erreurs||[]).forEach(function(e){erreurs++;dire('  ✗ '+e.id+' ('+e.etape+') : '+e.message+(e.statut?' ('+e.statut+')':''));});
+      dire('  '+r.crees+' créés, '+r.actifs+' activés');
+      if(r.suite!=null&&r.crees>0)return lot(r.suite);
+      dire(erreurs?('Terminé avec '+erreurs+' erreur(s) : '+crees+' produits créés.'):('Terminé : '+crees+' produits créés et activés.'));return erreurs===0;});};
+  return lot(0).then(fin).catch(function(){dire('Serveur injoignable.');return fin(false);});
+}
 function ouvreCompte(){
   const droits=function(){const c=PRO.compte;if(!c)return 'Aucun droit enregistré sur ce compte pour le moment.';const l=[];
     if(c.famille)l.push('accès complet');if(c.offertExpire>Date.now())l.push('Coach offert jusqu\'au '+new Date(c.offertExpire).toLocaleDateString('fr-FR'));
@@ -3942,7 +3966,7 @@ function ouvreCompte(){
     ouvre('<h2>Mon compte</h2><p>Connecté : <b>'+texteSur(COMPTE.nom||COMPTE.email,40)+'</b><br><span class="note-l">'+texteSur(COMPTE.email,80)+'</span></p><p>'+droits()+'</p>'+
       '<p class="note">Votre progression et vos droits vous suivent sur tous les appareils où vous vous connectez.</p><div id="pro-msg" class="note"></div>'+
       '<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button><button class="btn ghost" id="btn-deco" onclick="deconnecterCompte()">Se déconnecter</button></div>'+
-      '<p class="compte-bas"><a onclick="supprimerCompte()">Supprimer mon compte</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>');
+      '<p class="compte-bas"><a onclick="supprimerCompte()">Supprimer mon compte</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>'+((PRO.compte&&PRO.compte.famille&&/editeur/.test(location.hash||''))?' · <a id="lien-editeur" onclick="ouvreOutilsEditeur()">Outils de l\'éditeur</a>':'')+'</p>');
   }else{
     ouvre('<h2>Compte joueur</h2><p>Le compte est <b>facultatif</b> contre l\'ordinateur ; il est demandé pour jouer en ligne.</p><ul><li>Retrouvez votre progression sur tous vos appareils</li><li>Retrouvez vos achats et vos codes sur le site comme dans l\'application</li></ul>'+
       '<p class="note">La connexion se fait avec votre compte Google, ou par un lien reçu par e-mail. Le jeu n\'en reçoit que votre nom et votre adresse e-mail.</p><div id="pro-msg" class="note"></div>'+

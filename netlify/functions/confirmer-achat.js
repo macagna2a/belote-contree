@@ -22,7 +22,9 @@ const COULEURS = ['tapis_bordeaux', 'tapis_nuit', 'tapis_ardoise', 'tapis_anis',
 const THEMES = ['grimoire', 'neon', 'casino', 'japon', 'pirate', 'medieval', 'maquis', 'bistrot', 'noel', 'halloween'];
 // même liste que CATALOGUE dans le jeu : couleurs unies + pour chaque thème le pack et ses trois pièces
 const ARTICLES = COULEURS.concat(...THEMES.map((t) => ['pack_' + t, 'tapis_' + t, 'dos_' + t, 'face_' + t]));
-const jetonGoogle = () => G.jetonService(process.env.GOOGLE_SA_EMAIL, process.env.GOOGLE_SA_KEY, 'https://www.googleapis.com/auth/androidpublisher');
+// compte de service pour Google Play : celui indiqué par GOOGLE_SA_*, sinon celui de Firebase (le même compte peut servir aux deux)
+const jetonGoogle = () => G.jetonService(process.env.GOOGLE_SA_EMAIL || process.env.FIREBASE_SA_EMAIL, process.env.GOOGLE_SA_KEY || process.env.FIREBASE_SA_KEY, 'https://www.googleapis.com/auth/androidpublisher');
+const paquetAndroid = () => process.env.ANDROID_PACKAGE || 'app.netlify.belote_verveine.twa';
 
 // l'achat vient d'être confirmé par Google : on l'inscrit sur le compte du joueur (jamais bloquant pour l'achat lui-même)
 async function inscrire(compte, sku, expire, jeton) {
@@ -88,8 +90,7 @@ exports.handler = async (event) => {
   if ((sku !== SKU_ABONNEMENT && !ARTICLES.includes(sku)) || typeof jeton !== 'string' || jeton.length < 20 || jeton.length > 2000 || /[^A-Za-z0-9._\-]/.test(jeton)) {
     return rep(400, { ok: false, definitif: true });
   }
-  const paquet = process.env.ANDROID_PACKAGE;
-  if (!paquet) return rep(500, { ok: false });
+  const paquet = paquetAndroid();
   try {
     const entetes = { Authorization: 'Bearer ' + await jetonGoogle() };
     const racine = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + encodeURIComponent(paquet);
@@ -101,3 +102,5 @@ exports.handler = async (event) => {
   }
 };
 exports.ARTICLES = ARTICLES;
+exports.jetonGoogle = jetonGoogle;
+exports.paquetAndroid = paquetAndroid;
