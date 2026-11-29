@@ -3934,7 +3934,7 @@ function validerCode(){
     if(PRO.actif&&PRO.source==='famille'){if(m)m.textContent='Vous avez déjà l\'accès complet.';return;}
     if(proActif()&&PRO.source==='play'){if(m)m.textContent='Vous êtes déjà abonné.';return;}
     if(deja){if(m)m.textContent=(proActif()&&PRO.source==='offert')?'Ce code est déjà actif sur cet appareil.':'Ce code a déjà été utilisé sur cet appareil.';return;}
-    // le dernier code saisi remplace l'offre en cours : PROMO après TEST ramène à 3 mois, TEST après PROMO porte à 6 mois
+    // le dernier code saisi remplace l'offre en cours (l'offre de 3 mois après celle de 6 mois ramène à 3 mois, et inversement)
     PRO.expire=Date.now()+offre.duree;
     PRO.actif=true;PRO.source='offert';try{localStorage.setItem(offre.vu,'1');}catch(x){}
     fini(offre.mois+' mois offerts \u2726','Le Coach et l\'IA Expert sont actifs jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR')+'. Merci pour vos essais !');
