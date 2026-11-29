@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v93"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v93</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v94"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v94</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -1057,7 +1057,7 @@ function choisirDefausse(legal,hand,a,q){
       const j10=hand.some(x=>x.s===c.s&&x.r==='10');
       const asDehors=!hand.some(x=>x.s===c.s&&x.r==='A')&&!state.seen.some(x=>x.s===c.s&&x.r==='A');
       const nb=hand.filter(x=>x.s===c.s).length;
-      if(j10&&asDehors&&nb<=2)s+=15;
+      if(j10&&asDehors&&nb<=2)s+=9;      // garder la garde du 10, mais jamais au point de jeter un 10 ou un As à l'adversaire à sa place (15 le faisait : mesuré +0,1 point par donne à 9)
     }
     return s;
   }
@@ -2090,7 +2090,8 @@ function barreSpec(){
 }
 function barreDemo(){
   const w=el('div','enchere-bar');
-  w.appendChild(el('div','enchere-info',`Donne comment\u00e9e \u00b7 ${state.phase==='encheres'?'ench\u00e8res':'pli '+(state.trickCount+1)} \u00b7 au tour de <b>${NOM[state.turn]}</b> \u2014 lisez le journal, puis avancez.`));
+  w.appendChild(el('div','enchere-info',`Donne comment\u00e9e \u00b7 ${state.phase==='encheres'?'ench\u00e8res':'pli '+(state.trickCount+1)} \u00b7 au tour de <b>${NOM[state.turn]}</b> \u2014 avancez coup par coup.`));
+  try{const j=state.journal||[],der=j.length?String(j[j.length-1]):'';if(der&&der.indexOf('Nouvelle partie')!==0){const c=el('div','coach-hint');c.textContent=der;w.appendChild(c);}}catch(e){}
   const bs=btn('Coup suivant \u2192',()=>demoPas(),'primaire');
   if(!demoAttente)bs.disabled=true;
   w.appendChild(bs);
@@ -2512,7 +2513,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v93';
+const VER='v94';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3305,9 +3306,9 @@ function ouvreMenu(){
 <h3>Joueurs</h3>
 <div class="noms-grid">
 <label>Sud (vous)<input id="nomj0" class="inp-nom" maxlength="14" value="${NOM[0]}"></label>
-<label>Ouest<input id="nomj1" class="inp-nom" maxlength="14" value="${NOM[1]}"></label>
+<label>Est<input id="nomj1" class="inp-nom" maxlength="14" value="${NOM[1]}"></label>
 <label>Nord (partenaire)<input id="nomj2" class="inp-nom" maxlength="14" value="${NOM[2]}"></label>
-<label>Est<input id="nomj3" class="inp-nom" maxlength="14" value="${NOM[3]}"></label>
+<label>Ouest<input id="nomj3" class="inp-nom" maxlength="14" value="${NOM[3]}"></label>
 </div>
 <h3>Annonces</h3>
 <div class="noms-grid">
@@ -3353,7 +3354,7 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <label>Contre<select id="sel-ctrbloq" class="inp-nom"><option value="oui" ${regles.contreBloque!==false?'selected':''}>Bloque les enchères (maison)</option><option value="non" ${regles.contreBloque===false?'selected':''}>Ne bloque pas : on peut surenchérir</option></select></label>
 <label>Chute<select id="sel-chute" class="inp-nom"><option value="160" ${regles.chute==='160'?'selected':''}>Défense 160 (maison)</option><option value="160+contrat" ${regles.chute==='160+contrat'?'selected':''}>Défense 160 + contrat</option></select></label>
 </div>
-<p class="note">Ces options s'appliquent aux donnes non contrées ; contré/surcontré reste au barème ×2/×4. La belote suit toujours la règle « consommée si elle remplit le contrat ». Le Monte-Carlo s'adapte automatiquement au barème choisi.</p>
+<p class="note">Ces options s'appliquent aux donnes non contrées ; contré/surcontré reste au barème ×2/×4. La belote suit toujours la règle « consommée si elle remplit le contrat ». L'ordinateur tient compte du barème choisi.</p>
 <div class="menu-actions">
 <button class="btn ghost" onclick="appliquerNoms();ferme()">Enregistrer</button>
 <button class="btn primaire" onclick="lancerNouvelle()">Nouvelle partie</button>
@@ -3379,7 +3380,7 @@ function demanderAbandon(suite){
     '<div class="menu-opts"><button class="btn ghost" onclick="ferme()">Continuer la partie</button><button class="btn primaire" id="btn-abandon" onclick="ferme();'+suite+'">Abandonner et lancer</button></div>');
 }
 function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
-<h3>Le jeu</h3><p>32 cartes, 4 joueurs, 2 équipes (Nous 0/2, Eux 1/3). 8 plis par donne. On doit fournir la couleur demandée ; à l'atout, monter si possible.</p>
+<h3>Le jeu</h3><p>32 cartes, 4 joueurs, 2 équipes : vous et Nord contre Est et Ouest. 8 plis par donne. On doit fournir la couleur demandée ; à l'atout, monter si possible.</p>
 <p><b>Coupe :</b> sans la couleur demandée : si votre <b>partenaire est maître</b>, vous êtes libre (défausse ou coupe au choix). Si un <b>adversaire est maître</b>, vous devez <b>couper</b> ; et s'il y a déjà un atout adverse, <b>surcouper</b> si possible — sinon vous pouvez <b>pisser</b> (pas de sous-coupe obligatoire).</p>
 <h3>Valeurs des cartes</h3><p>Atout : V 20 · 9 14 · As 11 · 10 10 · R 4 · D 3 · 8/7 0. Hors atout : As 11 · 10 10 · R 4 · D 3 · V 2 · reste 0. Total 152 + 10 de der = 162. Belote-Rebelote (R+D d'atout) : +20, toujours acquise — <b>sauf si elle sert à remplir le contrat</b> (points de plis &lt; contrat ≤ points + 20) : elle est alors consommée et ne s'ajoute pas au score. Annoncée automatiquement quand vous les jouez.</p>
 <h3>Comptage</h3><ul>
@@ -3387,8 +3388,8 @@ function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 <li><b>Dedans</b> (chute) : la défense marque <b>160</b>.</li>
 <li><b>Contré</b> : le vainqueur marque <b>320</b>. <b>Surcontré</b> : <b>640</b>. ${contreGele()?'Le contre <b>gèle les enchères</b> : plus aucune annonce possible, seulement surcontrer (camp contré) ou passer.':'Le contre <b>ne bloque pas les enchères</b> (réglage choisi) : on peut encore annoncer plus haut, ce qui efface le contre.'} <i>Réglable dans le menu.</i></li>
 <li><b>Capot non annoncé</b> (8 plis) : <b>250</b>. <b>Capot annoncé</b> réussi : <b>500</b> (×coef si contré).</li>
-<li>Belote <b>+20</b> en plus, toujours.</li></ul>
-<p class="note">Tout le comptage est isolé dans la fonction <code>scoreDeal</code> : une valeur qui diffère chez vous se change en une ligne.</p>`);}
+<li>Belote <b>+20</b> en plus, sauf quand elle a servi à remplir le contrat (voir plus haut).</li></ul>
+<p class="note">On ne compte pas pareil chez vous ? Le contrat réussi, la chute, la part de la défense et l'effet du contre se règlent dans « Jouer contre l'ordinateur », rubrique Comptage.</p>`);}
 function ouvreAnnonces(){ouvre(`<h2>Annonces <span class="tag">convention partenaire</span></h2>
 <div class="menu-opts"><button class="btn ghost" onclick="ouvreQuiz()">\ud83c\udfaf Quiz d'annonces</button><button class="btn ghost" onclick="ouvreEditeurSys()">\u270e \u00c9diteur de syst\u00e8mes</button></div>
 <p>Systèmes en cours — votre camp : <b>${SYSTEMES[state.sysNous||'maison'].nom}</b> · adversaires : <b>${SYSTEMES[state.sysEux||'maison'].nom}</b> (réglables dans « Partie »).</p>
@@ -4020,7 +4021,7 @@ function ouvreBoutique(){
     :'<p>Coach, IA Expert et jeu en ligne illimit\u00e9 : <b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>. Essai : '+essaisRestants()+' donne(s) de Coach, '+PRO.essaisExpert+' partie(s) contre l\'Expert.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
   ouvre('<div id="boutique"><h2>Boutique</h2><h3>Abonnement</h3>'+coach+
     themes+'<h3 class="bq-sep">Couleurs unies</h3>'+section('tapis','#1f5c3e')+section('dos','#123f2a')+section('face','#f4efe2')+
-    '<p class="note">Tapis, cartes et thèmes s\'achètent une fois pour toutes. Le jeu lui-même reste gratuit et illimité.</p><div id="pro-msg" class="note"></div></div>');
+    '<p class="note">Tapis, cartes et thèmes s\'achètent une fois pour toutes. Le jeu contre l\'ordinateur reste gratuit et illimité.</p><div id="pro-msg" class="note"></div></div>');
 }
 function utiliserArticle(type,val){
   if(type==='pack'){       // un pack : on applique chaque pièce possédée
