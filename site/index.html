@@ -342,6 +342,7 @@ body.tx1 .jl,body.tx1 .enchere-info,body.tx1 .enchere-attente,body.tx1 .coach-hi
 body.tx2 .jl,body.tx2 .enchere-info,body.tx2 .enchere-attente,body.tx2 .coach-hint,body.tx2 .res-det,body.tx2 .res-gain,body.tx2 .jeu-contrat,body.tx2 .jeu-tour{font-size:130%}
 .acc-compte{text-align:center;font-size:13px;margin:-2px 0 4px}.acc-compte a{color:var(--laiton-clair);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .compte-bas{text-align:center;font-size:12.5px;margin-top:14px}.compte-bas a,#pro-msg a{color:var(--creme-off);cursor:pointer;text-decoration:underline}.note-l{font-size:12.5px;color:var(--creme-off)}
+.jour-pts{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 2px}.jour-pts b{font-size:54px;color:var(--laiton-clair);line-height:1}.jour-pts span{font-size:16px;color:var(--creme)}
 #maj-banniere .maj-fermer{background:transparent;color:var(--creme-off);padding:5px 6px;margin-left:4px}
 #maj-banniere button{margin-left:8px;background:var(--laiton);border:none;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;color:#1d1408}
 @media(max-width:560px){.stats-2col{grid-template-columns:1fr}}
@@ -558,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v81"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v81</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v82"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v82</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2507,7 +2508,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v81';
+const VER='v82';
 let regles={defMarque:false,chute:'160',reussi:'contrat'};
 const aStockage=(typeof localStorage!=='undefined');
 function sauverPrefs(){
@@ -3152,7 +3153,7 @@ function ouvreAccueil(){
   if(!enTable)h+=carte('fermeAccueil();ouvreMenu()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Objectif, niveau des adversaires, syst\u00e8me d\'annonces, ambiance',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
   if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis');
   if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
-    h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',fait?('Jou\u00e9e : '+texteJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
+    h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
   h+='<div class="acc-groupe">S\'entra\u00eener'+(proActif()?' <span class="acc-pro">Coach \u2726</span>':' <span class="acc-pro">Coach \u2726 \u2014 essai gratuit</span>')+'</div><div class="acc-duo">'+
      carte('fermeAccueil();ouvreQuiz()','?','Quiz d\'annonces','Des mains \u00e0 annoncer, corrig\u00e9es')+
      carte('fermeAccueil();lanceDemo()','\u2726','Donne comment\u00e9e','Une donne expliqu\u00e9e pas \u00e0 pas')+'</div>';
@@ -3209,14 +3210,17 @@ function enregistrerJour(res){
 }
 function texteJour(jour){
   const r=lireJours()[jour];if(!r)return '';
-  return 'Nous +'+r.n+' \u00b7 Eux +'+r.e+' ('+r.c+' par '+(r.p==='NOUS'?'nous':'eux')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+')';
+  return pointsJour(jour)+' ('+r.c+' par '+(r.p==='NOUS'?'nous':'eux')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+')';
 }
+// le chiffre que l'on compare d'un joueur à l'autre : les points marqués par son camp sur la donne
+function pointsJour(jour){const r=lireJours()[jour];if(!r)return '';return r.n+' point'+(r.n>1?'s':'')+' marqu\u00e9'+(r.n>1?'s':'');}
+function detailJour(jour){const r=lireJours()[jour];if(!r)return '';return 'Contrat '+r.c+' pris par '+(r.p==='NOUS'?'votre camp':'les adversaires')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+' \u00b7 adversaires : '+r.e+' point'+(r.e>1?'s':'');}
 function libelleDate(jour){try{const p=jour.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});}catch(e){return jour;}}
 function ouvreResultatJour(){
   const jour=(state&&state.jour)||dateJour(),r=lireJours()[jour];if(!r)return;
   const s=serieJours();
-  ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p class="pro-prix"><b>'+texteJour(jour)+'</b></p>'+
-    '<p>Tous les joueurs ont re\u00e7u les m\u00eames mains aujourd\'hui : comparez votre r\u00e9sultat avec vos amis.</p>'+
+  ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p class="jour-pts"><b>'+r.n+'</b><span>point'+(r.n>1?'s':'')+' marqu\u00e9'+(r.n>1?'s':'')+'</span></p><p class="note">'+detailJour(jour)+'</p>'+
+    '<p>Tous les joueurs ont re\u00e7u les m\u00eames mains aujourd\'hui : comparez vos points avec vos amis.</p>'+
     '<p class="note">S\u00e9rie en cours : <b>'+s+' jour'+(s>1?'s':'')+'</b>. Une nouvelle donne arrive chaque jour \u00e0 minuit.</p><div id="pro-msg" class="note"></div>'+
     '<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();finJour()">Retour \u00e0 l\'accueil</button></div>');
 }
@@ -3226,12 +3230,12 @@ function partager(texte,url,ok){
   try{navigator.clipboard.writeText(texte+' '+url).then(function(){dire(ok||'Copi\u00e9 : collez-le dans un message.');},function(){dire(texte+' '+url);});}catch(e){dire(texte+' '+url);}
 }
 function adresseJeu(){try{return location.origin+location.pathname;}catch(e){return '';}}
-function partagerJour(jour){partager('Belote Contr\u00e9e \u2014 donne du jour du '+libelleDate(jour)+' : '+texteJour(jour)+'. Et toi ?',adresseJeu());}
+function partagerJour(jour){partager('Belote Contr\u00e9e \u2014 donne du jour du '+libelleDate(jour)+' : '+texteJour(jour)+'. Et toi, combien ?',adresseJeu());}
 function lanceDonneDuJour(force){
   if(net.mode){ouvre('<h2>Donne du jour</h2><p>Quittez d\'abord la table en ligne pour jouer la donne du jour.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button></div>');return;}
   const jour=dateJour();
   if(lireJours()[jour]&&!force){
-    ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p>D\u00e9j\u00e0 jou\u00e9e aujourd\'hui : <b>'+texteJour(jour)+'</b>.</p><p class="note">Vous pouvez la rejouer pour le plaisir ; seul le premier essai compte.</p><div id="pro-msg" class="note"></div>'+
+    ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p>D\u00e9j\u00e0 jou\u00e9e aujourd\'hui : <b>'+pointsJour(jour)+'</b>.</p><p class="note">'+detailJour(jour)+'</p><p class="note">Vous pouvez la rejouer pour le plaisir ; seul le premier essai compte.</p><div id="pro-msg" class="note"></div>'+
       '<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();lanceDonneDuJour(true)">Rejouer</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');
     return;
   }
