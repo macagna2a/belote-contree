@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v86"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v86</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v87"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v87</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2512,7 +2512,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v86';
+const VER='v87';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -2917,7 +2917,7 @@ function chargerPeer(cb){
 function codePropre(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);}
 function codeAleatoire(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
 function creerTable(codeVoulu,reprise,ouverte,emplacement){
-  if(!reprise&&refusLigne())return;
+  if(!reprise&&refusLigne(function(){creerTable(codeVoulu,reprise,ouverte,emplacement);}))return;
   emplacement=emplacement||1;
   const perso=ouverte?'':codePropre(codeVoulu);
   if(!ouverte&&codeVoulu&&String(codeVoulu).trim()&&perso.length<3){net.statut='Code trop court : 3 à 12 lettres ou chiffres.';majLobby();return;}
@@ -2963,7 +2963,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
   });
 }
 function rejoindreTable(code,nom,ouverte){
-  if(!net.perdu&&refusLigne())return;
+  if(!net.perdu&&refusLigne(function(){rejoindreTable(code,nom,ouverte);}))return;
   net.exclu=false;
   if(ouverte){code=String(parseInt(code,10)||0);if(!(+code>=1&&+code<=NB_EMPLACEMENTS))return;net.dernierOuverte=code;}
   else{net.dernierCode=codePropre(code);net.dernierOuverte=null;}
@@ -3018,7 +3018,7 @@ function listerTablesOuvertes(cb){
 }
 // Partie rapide : on s'assoit à la première table ouverte qui attend des joueurs ; s'il n'y en a pas, on en ouvre une
 function partieRapide(nom){
-  if(net.mode)return;if(refusLigne())return;
+  if(net.mode)return;if(refusLigne(function(){partieRapide(nom);}))return;
   if(nom&&String(nom).trim()){net.dernierNom=nomPropre(nom,0);if(NOM[0]===DEFAUT_NOMS[0])NOM[0]=net.dernierNom;}
   net.statut='Recherche d\'une table\u2026';majLobby();
   listerTablesOuvertes(function(liste){
@@ -3263,7 +3263,7 @@ function lanceDonneDuJour(force){
   log('\u2726 Donne du jour du '+libelleDate(jour)+' \u2014 les m\u00eames mains pour tous les joueurs.');renderAll();
 }
 function finJour(){const t=(state&&state.target)||2000;nouvellePartie(t);sauverPartie();ouvreAccueil();}
-function ouvreEnLigne(){if(!net.mode&&refusLigne())return;ouvre('<h2>Jouer en ligne</h2>'+(texteEssaiLigne()?'<p class="note">\u2726 Essai gratuit : '+texteEssaiLigne()+', puis abonnement.</p>':'')+'<div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
+function ouvreEnLigne(){if(!net.mode&&refusLigne())return;if(!net.mode&&!proActif())try{lireDroitsCompte();}catch(e){}ouvre('<h2>Jouer en ligne</h2>'+(texteEssaiLigne()?'<p class="note">\u2726 Essai gratuit : '+texteEssaiLigne()+', puis abonnement.</p>':'')+'<div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
 
 /* ===== MODALES ===== */
 function ouvre(html){const m=document.getElementById('modale');m.innerHTML='<button class="close" onclick="ferme()">✕</button>'+html;document.getElementById('voile').classList.remove('cache');}
@@ -3712,7 +3712,7 @@ function backendCompte(){
 function jetonCompte(){if(!compteConnecte())return Promise.resolve(null);return backendCompte().then(function(b){return b.jeton();}).catch(function(){return null;});}
 function droitsPropres(d){
   if(!d||typeof d!=='object')return null;
-  return {famille:d.famille===true,offertExpire:+d.offertExpire>0?+d.offertExpire:0,coachExpire:+d.coachExpire>0?+d.coachExpire:0,
+  return {famille:d.famille===true,offertExpire:+d.offertExpire>0?+d.offertExpire:0,coachExpire:+d.coachExpire>0?+d.coachExpire:0,ligne:Math.max(0,parseInt(d.ligne,10)||0),
     articles:Array.isArray(d.articles)?d.articles.filter(function(x){return typeof x==='string'&&CATALOGUE.some(function(a){return a.id===x;});}):[]};
 }
 function compteActif(){const c=PRO.compte;if(!c)return false;const t=Date.now();return c.famille===true||c.offertExpire>t||(c.coachExpire>0&&t<c.coachExpire+GRACE_HORS_LIGNE);}
@@ -3730,6 +3730,7 @@ function sauverCompteLocal(){
 }
 function appliquerDroitsCompte(d){
   PRO.compte=droitsPropres(d);sauverCompteLocal();
+  try{if(PRO.compte){const r=Math.max(0,PARTIES_LIGNE_OFFERTES-PRO.compte.ligne);if(r<PRO.essaisLigne){PRO.essaisLigne=r;sauverPro();}}}catch(e){}   // l'essai en ligne suit le compte
   try{majBadgePro();appliquerTheme();if(state){if(!coachAutorise()){state.coach=false;state.appr=false;}renderAll();majBoutonsAide();}}catch(e){}
 }
 function lireDroitsCompte(){
@@ -4034,7 +4035,29 @@ function coachAutorise(){return proActif()||PRO.essais>0;}
 // jeu en ligne : 5 parties offertes, puis l'abonnement (pour créer comme pour rejoindre)
 const PARTIES_LIGNE_OFFERTES=5;
 function ligneDisponible(){return proActif()||PRO.essaisLigne>0;}
-function refusLigne(){if(ligneDisponible())return false;try{ouvreDeblocage('le jeu en ligne \u2014 vos '+PARTIES_LIGNE_OFFERTES+' parties d\'essai sont jou\u00e9es');}catch(e){}return true;}
+function refusLigne(suite){
+  if(proActif())return false;
+  // l'essai en ligne est tenu par compte : effacer les données du navigateur ne le remet pas à zéro
+  if(!compteConnecte()){
+    try{ouvre('<h2>Jouer en ligne</h2><p>Le jeu en ligne se joue avec un compte joueur : vos <b>'+PARTIES_LIGNE_OFFERTES+' parties d\'essai</b>, puis votre abonnement, vous suivent sur tous vos appareils.</p><p class="note">Contre l\'ordinateur, aucun compte n\'est n\u00e9cessaire.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte().then(function(ok){if(ok)suiteLigne();})">Se connecter avec Google</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');}catch(e){}
+    net.suiteLigne=suite||null;      // ce que le joueur voulait faire : on le reprend une fois connecté
+    return true;
+  }
+  if(PRO.essaisLigne>0)return false;
+  try{ouvreDeblocage('le jeu en ligne \u2014 vos '+PARTIES_LIGNE_OFFERTES+' parties d\'essai sont jou\u00e9es');}catch(e){}
+  return true;
+}
+function suiteLigne(){const s=net.suiteLigne;net.suiteLigne=null;try{ferme();}catch(e){}lireDroitsCompte().then(function(){if(typeof s==='function')s();else ouvreEnLigne();});}
+// le serveur tient le décompte du compte ; s'il refuse (essai déjà épuisé ailleurs), on quitte la table
+function signalerLigne(cle){
+  if(!compteConnecte()||typeof fetch!=='function')return;
+  jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ligne',idToken:t,cle:cle})});})
+    .then(function(r){return r.json();}).then(function(j){
+      if(!j||j.illimite||proActif())return;
+      if(typeof j.reste==='number'&&j.reste<PRO.essaisLigne){PRO.essaisLigne=Math.max(0,j.reste);sauverPro();}
+      if(j.ok===false){PRO.essaisLigne=0;sauverPro();if(net.mode){quitterTable();}try{ouvreDeblocage('le jeu en ligne \u2014 vos '+PARTIES_LIGNE_OFFERTES+' parties d\'essai sont jou\u00e9es');}catch(e){}}
+    }).catch(function(){});
+}
 function texteEssaiLigne(){return proActif()?'':(PRO.essaisLigne>0?(PRO.essaisLigne+(PRO.essaisLigne>1?' parties':' partie')+' en ligne d\'essai'):'abonnement n\u00e9cessaire');}
 // une partie en ligne compte une seule fois, à son début, même après une coupure et une reconnexion
 function compterPartieLigne(cle){
@@ -4043,6 +4066,7 @@ function compterPartieLigne(cle){
   if(cle&&vu===cle)return true;
   if(PRO.essaisLigne<=0)return false;
   PRO.essaisLigne--;try{localStorage.setItem('bc.ligneCle',cle||'');}catch(e){}sauverPro();
+  signalerLigne(cle);
   log(PRO.essaisLigne>0?'\u2726 Partie en ligne d\'essai : il vous en restera '+PRO.essaisLigne+'.':'\u2726 Derni\u00e8re partie en ligne d\'essai : elle se joue jusqu\'au bout.');
   try{pousserCompte();}catch(e){}
   return true;

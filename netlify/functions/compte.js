@@ -1,6 +1,7 @@
 /* Compte joueur — fonction Netlify, sans dépendance.
    Le jeu envoie le jeton de connexion du joueur (Firebase) ; on le vérifie, puis :
      · action « code »      : valide un code de gratuité, une seule fois par compte, et inscrit le droit ;
+     · action « ligne »     : décompte les parties en ligne d'essai du compte ;
      · action « supprimer » : efface les données du joueur et son compte.
    Les droits sont écrits dans Firestore par ce serveur uniquement : un joueur ne peut pas se les attribuer.
 
@@ -11,6 +12,7 @@
 const G = require('../commun/google.js');
 
 const JOUR = 86400000;
+const LIGNE_OFFERTES = 5;        // parties en ligne offertes par compte, comme dans le jeu
 // empreintes des codes : identiques à celles du jeu, les codes eux-mêmes ne figurent nulle part
 const CODES = {
   '4u0o8o71i9': { nom: 'ACCES', max: 30 },
@@ -60,6 +62,20 @@ exports.handler = async (event) => {
       compteur[code.nom] = deja + 1;
       await G.ecrireDoc(acces, 'compteurs', 'codes', compteur);
       return G.rep(200, { ok: true, droits, message: code.duree ? Math.round(code.duree / (30 * JOUR)) + ' mois offerts.' : 'Accès complet activé.' });
+    }
+
+    // essai du jeu en ligne : le décompte est tenu ici, par compte, pour qu'effacer les données du navigateur ne le remette pas à zéro
+    if (corps.action === 'ligne') {
+      const droits = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
+      const t = Date.now();
+      if (droits.famille || droits.offertExpire > t || droits.coachExpire > t) return G.rep(200, { ok: true, illimite: true });
+      const cle = String(corps.cle || '').replace(/[^\w|.-]/g, '').slice(0, 48);
+      if (!cle) return G.rep(200, { ok: true, reste: Math.max(0, LIGNE_OFFERTES - droits.ligne) });      // simple consultation
+      if (droits.ligneCle === cle) return G.rep(200, { ok: true, reste: Math.max(0, LIGNE_OFFERTES - droits.ligne) });   // même partie : déjà comptée
+      if (droits.ligne >= LIGNE_OFFERTES) return G.rep(200, { ok: false, reste: 0 });
+      droits.ligne++; droits.ligneCle = cle;
+      await G.ecrireDoc(acces, 'droits', joueur.uid, droits);
+      return G.rep(200, { ok: true, reste: LIGNE_OFFERTES - droits.ligne });
     }
 
     if (corps.action === 'supprimer') {
