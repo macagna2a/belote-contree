@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v85"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v85</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v86"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v86</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -1856,7 +1856,10 @@ function bidLabel(v,s){return(v==='CAPOT'?'Capot':v)+' '+SYM[s];}
 function log(m){state.journal.push(m);const j=document.getElementById('journal');if(j){const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);while(j.children.length>40)j.removeChild(j.firstChild);j.scrollTop=j.scrollHeight;}}
 function bulle(p,txt,cls){const el=document.querySelector('#s'+p+' .bulle');if(!el)return;el.textContent=txt;el.className='bulle show '+(cls||'');clearTimeout(bulleTimers[p]);bulleTimers[p]=setTimeout(()=>{el.className='bulle';},2600);}
 function clearBulles(){for(let p=0;p<4;p++){const el=document.querySelector('#s'+p+' .bulle');if(el)el.className='bulle';}}
-function nouvellePartie(target){state={scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||'maison'):'maison',sysEux:state?(state.sysEux||'maison'):'maison',histoDonnes:[]};if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
+function nouvellePartie(target){
+  const enLigneHote=net.mode==='hote'&&Object.keys(net.conns).some(function(s){return !!net.conns[s];}),pid=Date.now().toString(36);
+  if(enLigneHote&&!compterPartieLigne(net.code+'|'+pid)){refusLigne();return;}
+  state={pid:pid,scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||'maison'):'maison',sysEux:state?(state.sysEux||'maison'):'maison',histoDonnes:[]};if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
 function donne(){
   epoch++;busy=false;
   // donne du jour : mêmes mains pour tous ; si tout le monde passe, la redonne suivante est elle aussi la même pour tous
@@ -2509,7 +2512,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v85';
+const VER='v86';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -2637,7 +2640,7 @@ function vuePour(g){
   return{t:'etat',siege:g,
     noms:[0,1,2,3].map(i=>NOM[(g+i)%4]),
     phase:state.phase,turn:rotSiege(state.turn,g),dealer:rotSiege(state.dealer,g),taker:rotSiege(state.taker,g),
-    atout:state.atout,coef:state.coef,surcontre:state.surcontre,cb:contreGele(),donneNo:state.donneNo,target:state.target,
+    atout:state.atout,coef:state.coef,surcontre:state.surcontre,cb:contreGele(),pid:state.pid,donneNo:state.donneNo,target:state.target,
     bid:state.bid?{value:state.bid.value,suit:state.bid.suit,player:rotSiege(state.bid.player,g),team:T(state.bid.team)}:null,
     attaque:T(state.attaque),derTeam:T(state.derTeam),belote:T(state.belote),
     mains:[0,1,2,3].map(i=>{const q=(g+i)%4;return i===0?state.hands[q].map(c=>({s:c.s,r:c.r})):state.hands[q].length;}),
@@ -2653,7 +2656,7 @@ function vuePour(g){
       plays:state.dernierPli.plays.map(pl=>({p:rotSiege(pl.p,g),card:pl.card}))}:null};
 }
 function construireEtatInvite(v){
-  const st={phase:v.phase,turn:v.turn,dealer:v.dealer,taker:v.taker,atout:v.atout,coef:v.coef,surcontre:v.surcontre,cb:v.cb!==false,
+  const st={phase:v.phase,turn:v.turn,dealer:v.dealer,taker:v.taker,atout:v.atout,coef:v.coef,surcontre:v.surcontre,cb:v.cb!==false,pid:v.pid,
     donneNo:v.donneNo,target:v.target,bid:v.bid,attaque:v.attaque,derTeam:v.derTeam,belote:v.belote,
     hands:v.mains.map(m=>Array.isArray(m)?m:new Array(m).fill(0).map(()=>({s:'P',r:'7'}))),
     trick:v.trick,trickCount:v.trickCount,histo:v.histo,auction:[],passes:0,
@@ -2685,6 +2688,7 @@ function appliquerVue(v){
   v.histo=v.histo.map(h=>({p:h.p,label:texteSur(h.label,24),cls:texteSur(h.cls,12),meaning:h.meaning?texteSur(h.meaning,200):undefined}));
   v.journal=v.journal.map(l=>String(l).slice(0,400));
   state=construireEtatInvite(v);
+  if(!state.spectateur&&state.phase!=='attente'&&!compterPartieLigne((net.code||net.dernierCode||net.dernierOuverte||'')+'|'+texteSur(v.pid,16))){quitterTable();refusLigne();return;}
   if(state.phase==='fin'&&!etaitFin&&!state.spectateur)setTimeout(function(){try{if(state&&state.phase==='fin'&&net.mode==='invite')ouvreFinPartie();}catch(e){}},1400);
   const j=document.getElementById('journal');if(j){j.innerHTML='';v.journal.forEach(m=>{const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);});j.scrollTop=j.scrollHeight;}
   renderAll();
@@ -2913,6 +2917,7 @@ function chargerPeer(cb){
 function codePropre(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);}
 function codeAleatoire(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
 function creerTable(codeVoulu,reprise,ouverte,emplacement){
+  if(!reprise&&refusLigne())return;
   emplacement=emplacement||1;
   const perso=ouverte?'':codePropre(codeVoulu);
   if(!ouverte&&codeVoulu&&String(codeVoulu).trim()&&perso.length<3){net.statut='Code trop court : 3 à 12 lettres ou chiffres.';majLobby();return;}
@@ -2958,6 +2963,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
   });
 }
 function rejoindreTable(code,nom,ouverte){
+  if(!net.perdu&&refusLigne())return;
   net.exclu=false;
   if(ouverte){code=String(parseInt(code,10)||0);if(!(+code>=1&&+code<=NB_EMPLACEMENTS))return;net.dernierOuverte=code;}
   else{net.dernierCode=codePropre(code);net.dernierOuverte=null;}
@@ -3012,7 +3018,7 @@ function listerTablesOuvertes(cb){
 }
 // Partie rapide : on s'assoit à la première table ouverte qui attend des joueurs ; s'il n'y en a pas, on en ouvre une
 function partieRapide(nom){
-  if(net.mode)return;
+  if(net.mode)return;if(refusLigne())return;
   if(nom&&String(nom).trim()){net.dernierNom=nomPropre(nom,0);if(NOM[0]===DEFAUT_NOMS[0])NOM[0]=net.dernierNom;}
   net.statut='Recherche d\'une table\u2026';majLobby();
   listerTablesOuvertes(function(liste){
@@ -3154,7 +3160,7 @@ function ouvreAccueil(){
   else if(state&&state.jour&&state.phase!=='resultat')h+=carte('fermeAccueil()','\u25b6','Continuer la donne du jour','Elle est en cours','acc-principal');
   else if(entamee)h+=carte('fermeAccueil()','\u25b6','Reprendre la partie','Nous '+state.scoreNous+' \u2013 Eux '+state.scoreEux+' \u00b7 partie en '+state.target+' points','acc-principal');
   if(!enTable)h+=carte('fermeAccueil();ouvreMenu()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Objectif, niveau des adversaires, syst\u00e8me d\'annonces, ambiance',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
-  if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis');
+  if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis'+(texteEssaiLigne()?' \u00b7 '+texteEssaiLigne():''));
   if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
     h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
   h+='<div class="acc-groupe">S\'entra\u00eener'+(proActif()?' <span class="acc-pro">Coach \u2726</span>':' <span class="acc-pro">Coach \u2726 \u2014 essai gratuit</span>')+'</div><div class="acc-duo">'+
@@ -3257,7 +3263,7 @@ function lanceDonneDuJour(force){
   log('\u2726 Donne du jour du '+libelleDate(jour)+' \u2014 les m\u00eames mains pour tous les joueurs.');renderAll();
 }
 function finJour(){const t=(state&&state.target)||2000;nouvellePartie(t);sauverPartie();ouvreAccueil();}
-function ouvreEnLigne(){ouvre('<h2>Jouer en ligne</h2><div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
+function ouvreEnLigne(){if(!net.mode&&refusLigne())return;ouvre('<h2>Jouer en ligne</h2>'+(texteEssaiLigne()?'<p class="note">\u2726 Essai gratuit : '+texteEssaiLigne()+', puis abonnement.</p>':'')+'<div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
 
 /* ===== MODALES ===== */
 function ouvre(html){const m=document.getElementById('modale');m.innerHTML='<button class="close" onclick="ferme()">✕</button>'+html;document.getElementById('voile').classList.remove('cache');}
@@ -3392,7 +3398,7 @@ const DUREE_OFFERTE=90*86400000;
 const OFFRES=[{h:CODES.offert,duree:DUREE_OFFERTE,mois:3,vu:'bc.offertVu'},{h:CODES.offert6,duree:2*DUREE_OFFERTE,mois:6,vu:'bc.offertVu6'}];
 function empreinte(str){let h1=0xdeadbeef^0x5bc0,h2=0x41c6ce57^0x5bc0;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);}
-const PRO={compte:null,actif:false,essais:5,essaisExpert:2,source:null,confirme:false,expire:0,achats:[],achatsOk:[]};
+const PRO={compte:null,actif:false,essais:5,essaisExpert:2,essaisLigne:5,source:null,confirme:false,expire:0,achats:[],achatsOk:[]};
 const ESSAIS_OFFERTS=5;          // Coach : donnes d'essai
 const PARTIES_EXPERT_OFFERTES=2; // IA Expert : parties complètes d'essai
 function chargerPro(){
@@ -3410,11 +3416,13 @@ function chargerPro(){
     if(!isNaN(e)&&e>=0&&e<=ESSAIS_OFFERTS)PRO.essais=e;
     const x=parseInt(localStorage.getItem('bc.essaisExp'),10);
     if(!isNaN(x)&&x>=0&&x<=PARTIES_EXPERT_OFFERTES)PRO.essaisExpert=x;
+    const xl=parseInt(localStorage.getItem('bc.essaisLigne'),10);
+    if(!isNaN(xl)&&xl>=0&&xl<=PARTIES_LIGNE_OFFERTES)PRO.essaisLigne=xl;
   }catch(e){}
 }
 function sauverPro(){
   if(!aStockage)return;
-  try{localStorage.setItem('bc.pro',PRO.actif?'1':'0');localStorage.setItem('bc.essais',String(PRO.essais));localStorage.setItem('bc.essaisExp',String(PRO.essaisExpert));
+  try{localStorage.setItem('bc.pro',PRO.actif?'1':'0');localStorage.setItem('bc.essais',String(PRO.essais));localStorage.setItem('bc.essaisExp',String(PRO.essaisExpert));localStorage.setItem('bc.essaisLigne',String(PRO.essaisLigne));
     localStorage.setItem('bc.proSrc',PRO.source||'');localStorage.setItem('bc.proOk',PRO.confirme?'1':'0');
     localStorage.setItem('bc.proExp',String(PRO.expire||0));localStorage.setItem('bc.achats',JSON.stringify(PRO.achats));localStorage.setItem('bc.achatsOk',JSON.stringify(PRO.achatsOk));}catch(e){}
 }
@@ -3454,10 +3462,11 @@ function majBadgePro(){
 function ouvreDeblocage(fonction){
   chargerPrix();
   const quoi=fonction?`<p class="note">Fonction demand\u00e9e : <b>${fonction}</b></p>`:'';
-  ouvre(`<h2>Module Coach</h2>
+  ouvre(`<h2>Abonnement \u2014 Coach et jeu en ligne</h2>
   ${quoi}
-  <p>Le jeu reste <b>entier et illimit\u00e9</b> : parties, niveaux d'IA, mode en ligne, r\u00e8gles, statistiques. Le module Coach ajoute l'entra\u00eenement :</p>
+  <p>Contre l'ordinateur, le jeu reste <b>entier et illimit\u00e9</b> : parties, niveaux d'IA, r\u00e8gles, statistiques, donne du jour. L'abonnement ajoute le jeu en ligne et l'entra\u00eenement :</p>
   <ul class="pro-liste">
+    <li><b>Jeu en ligne illimit\u00e9</b> — partie rapide, parties ouvertes et tables entre amis</li>
     <li><b>IA Expert</b> — des adversaires et un partenaire qui simulent la donne et calculent les fins de coup</li>
     <li><b>Conseils en direct</b> — la carte \u00e0 jouer et pourquoi, pendant la partie</li>
     <li><b>Analyse de la donne</b> — vos coups compar\u00e9s \u00e0 la simulation, avec le co\u00fbt de chaque \u00e9cart</li>
@@ -3466,7 +3475,7 @@ function ouvreDeblocage(fonction){
     <li><b>Donne comment\u00e9e</b> — une donne jou\u00e9e pas \u00e0 pas, mains d\u00e9voil\u00e9es et choix expliqu\u00e9s</li>
   </ul>
   <p class="pro-prix"><b>${prixStore[SKU_COACH]||PRIX_COACH_INDICATIF} tous les 3 mois</b> — abonnement renouvel\u00e9 automatiquement.</p>
-  <p class="note">${appliAndroid?'Un code promotionnel Google Play se saisit sur l\'\u00e9cran de paiement, apr\u00e8s « S\'abonner ». ':''}R\u00e9siliable \u00e0 tout moment dans Google Play, rubrique Abonnements : le Coach reste alors actif jusqu'\u00e0 la fin de la p\u00e9riode pay\u00e9e. Votre essai gratuit : <b>${essaisRestants()} donne(s)</b> de Coach sur ${ESSAIS_OFFERTS}, <b>${PRO.essaisExpert} partie(s)</b> contre l'IA Expert sur ${PARTIES_EXPERT_OFFERTES}.</p>
+  <p class="note">${appliAndroid?'Un code promotionnel Google Play se saisit sur l\'\u00e9cran de paiement, apr\u00e8s « S\'abonner ». ':''}R\u00e9siliable \u00e0 tout moment dans Google Play, rubrique Abonnements : le Coach reste alors actif jusqu'\u00e0 la fin de la p\u00e9riode pay\u00e9e. Votre essai gratuit : <b>${essaisRestants()} donne(s)</b> de Coach sur ${ESSAIS_OFFERTS}, <b>${PRO.essaisExpert} partie(s)</b> contre l'IA Expert sur ${PARTIES_EXPERT_OFFERTES}, <b>${PRO.essaisLigne} partie(s)</b> en ligne sur ${PARTIES_LIGNE_OFFERTES}.</p>
   <div class="menu-opts">
     <button class="btn primaire" onclick="acheterCoach()">S'abonner</button>
     ${appliAndroid?'':`<button class="btn ghost" onclick="ouvreCode()">J'ai un code</button>`}
@@ -3730,7 +3739,7 @@ function lireDroitsCompte(){
 // ce que le joueur emporte d'un appareil à l'autre
 function progressionLocale(){
   let stats={};try{stats=JSON.parse(localStorage.getItem('bc.stats')||'{}')||{};}catch(e){}
-  return {prenom:nomJoueur(),stats:stats,jours:lireJours(),essais:{coach:PRO.essais,expert:PRO.essaisExpert},maj:Date.now(),ver:VER};
+  return {prenom:nomJoueur(),stats:stats,jours:lireJours(),essais:{coach:PRO.essais,expert:PRO.essaisExpert,ligne:PRO.essaisLigne},maj:Date.now(),ver:VER};
 }
 // fusion : jamais de perte — les statistiques les plus avancées, toutes les donnes du jour, et l'essai le plus entamé
 function fusionnerProgression(loc,dist){
@@ -3741,7 +3750,7 @@ function fusionnerProgression(loc,dist){
   f.jours=Object.assign({},loc.jours||{},(dist.jours&&typeof dist.jours==='object')?dist.jours:{});
   const ed=(dist.essais&&typeof dist.essais==='object')?dist.essais:{};
   const borne=function(v,max,defaut){v=parseInt(v,10);return (v>=0&&v<=max)?v:defaut;};
-  f.essais={coach:Math.min(loc.essais.coach,borne(ed.coach,ESSAIS_OFFERTS,loc.essais.coach)),expert:Math.min(loc.essais.expert,borne(ed.expert,PARTIES_EXPERT_OFFERTES,loc.essais.expert))};
+  f.essais={coach:Math.min(loc.essais.coach,borne(ed.coach,ESSAIS_OFFERTS,loc.essais.coach)),expert:Math.min(loc.essais.expert,borne(ed.expert,PARTIES_EXPERT_OFFERTES,loc.essais.expert)),ligne:Math.min(loc.essais.ligne,borne(ed.ligne,PARTIES_LIGNE_OFFERTES,loc.essais.ligne))};
   return f;
 }
 function appliquerProgression(f){
@@ -3750,7 +3759,7 @@ function appliquerProgression(f){
     localStorage.setItem('bc.stats',JSON.stringify(f.stats||{}));
     const j={};Object.keys(f.jours||{}).sort().slice(-90).forEach(function(k){const r=f.jours[k];if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&r&&typeof r==='object')j[k]={n:+r.n||0,e:+r.e||0,c:texteSur(r.c,12),p:r.p==='EUX'?'EUX':'NOUS',r:r.r===true};if(r.pn!=null&&r.pe!=null){j[k].pn=Math.max(0,Math.min(182,+r.pn||0));j[k].pe=Math.max(0,Math.min(182,+r.pe||0));}});
     localStorage.setItem('bc.jour',JSON.stringify(j));
-    PRO.essais=f.essais.coach;PRO.essaisExpert=f.essais.expert;sauverPro();sauverPrefs();majBadgePro();
+    PRO.essais=f.essais.coach;PRO.essaisExpert=f.essais.expert;if(f.essais.ligne!=null)PRO.essaisLigne=f.essais.ligne;sauverPro();sauverPrefs();majBadgePro();
   }catch(e){}
 }
 function synchroniserCompte(){
@@ -3887,8 +3896,8 @@ function ouvreBoutique(){
   const themes='<h3>Thèmes</h3><p class="note">Chaque thème réunit un tapis, un dos et des faces de cartes assortis : à la pièce, ou les trois en pack.</p>'+THEMES.map(blocTheme).join('');
   const coach=proActif()
     ?'<p><b>Coach ✦ actif</b>'+(PRO.source==='play'&&PRO.expire?' — période en cours jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR'):(PRO.source==='offert'?' — offert jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR'):(PRO.source==='famille'?' — accès complet':(compteActif()?' — sur votre compte':''))))+'.</p>'+(PRO.source==='play'?'<div class="menu-opts"><a class="btn ghost" href="'+URL_ABONNEMENTS+'" target="_blank" rel="noopener">Gérer mon abonnement</a></div>':'')
-    :'<p>Coach et IA Expert : <b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>. Essai : '+essaisRestants()+' donne(s) de Coach, '+PRO.essaisExpert+' partie(s) contre l\'Expert.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
-  ouvre('<div id="boutique"><h2>Boutique</h2><h3>Module Coach</h3>'+coach+
+    :'<p>Coach, IA Expert et jeu en ligne illimit\u00e9 : <b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>. Essai : '+essaisRestants()+' donne(s) de Coach, '+PRO.essaisExpert+' partie(s) contre l\'Expert.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
+  ouvre('<div id="boutique"><h2>Boutique</h2><h3>Abonnement</h3>'+coach+
     themes+'<h3 class="bq-sep">Couleurs unies</h3>'+section('tapis','#1f5c3e')+section('dos','#123f2a')+section('face','#f4efe2')+
     '<p class="note">Tapis, cartes et thèmes s\'achètent une fois pour toutes. Le jeu lui-même reste gratuit et illimité.</p><div id="pro-msg" class="note"></div></div>');
 }
@@ -4022,6 +4031,22 @@ function demarrage(){
   majBoutonsAide();
 }
 function coachAutorise(){return proActif()||PRO.essais>0;}
+// jeu en ligne : 5 parties offertes, puis l'abonnement (pour créer comme pour rejoindre)
+const PARTIES_LIGNE_OFFERTES=5;
+function ligneDisponible(){return proActif()||PRO.essaisLigne>0;}
+function refusLigne(){if(ligneDisponible())return false;try{ouvreDeblocage('le jeu en ligne \u2014 vos '+PARTIES_LIGNE_OFFERTES+' parties d\'essai sont jou\u00e9es');}catch(e){}return true;}
+function texteEssaiLigne(){return proActif()?'':(PRO.essaisLigne>0?(PRO.essaisLigne+(PRO.essaisLigne>1?' parties':' partie')+' en ligne d\'essai'):'abonnement n\u00e9cessaire');}
+// une partie en ligne compte une seule fois, à son début, même après une coupure et une reconnexion
+function compterPartieLigne(cle){
+  if(proActif())return true;
+  let vu='';try{vu=localStorage.getItem('bc.ligneCle')||'';}catch(e){}
+  if(cle&&vu===cle)return true;
+  if(PRO.essaisLigne<=0)return false;
+  PRO.essaisLigne--;try{localStorage.setItem('bc.ligneCle',cle||'');}catch(e){}sauverPro();
+  log(PRO.essaisLigne>0?'\u2726 Partie en ligne d\'essai : il vous en restera '+PRO.essaisLigne+'.':'\u2726 Derni\u00e8re partie en ligne d\'essai : elle se joue jusqu\'au bout.');
+  try{pousserCompte();}catch(e){}
+  return true;
+}
 function expertDisponible(){return proActif()||PRO.essaisExpert>0;}                       // pour démarrer une partie contre l'Expert
 function expertAutorise(){return expertDisponible()||!!(state&&state.essaiExpert);}        // une partie d'essai entamée va jusqu'au bout
 // L'IA Expert (simulation Monte-Carlo, solveur de fin de donne) fait partie du module Coach.
