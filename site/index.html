@@ -285,7 +285,8 @@ body.th-pirate .siege:not(.actif) .nom,body.th-bistrot .siege:not(.actif) .nom,b
 .acc-pied{text-align:center;font-size:12px;color:var(--creme-off);margin-top:8px}.acc-pied a{color:var(--laiton-clair);cursor:pointer;text-decoration:underline}
 @media(max-width:600px){
   #btn-ligne,#btn-annonces,#btn-regles,#btn-menu{display:none}      /* tout cela se trouve sur l'accueil */
-  #main-sud{flex-wrap:nowrap;min-width:0}                                       /* la main reste sur une seule rangée, même sur un écran étroit */
+  #main-sud{flex-wrap:nowrap;min-width:0}
+  #table .siege.sud .nom{display:none}                               /* sur téléphone, l'étiquette du joueur recouvrait le bas de sa main */                                       /* la main reste sur une seule rangée, même sur un écran étroit */
 }
 @media(max-width:380px){.acc-duo{grid-template-columns:1fr}}
 @media (orientation:landscape) and (max-height:500px){#btn-ligne,#btn-annonces,#btn-regles,#btn-menu{display:none}}
@@ -557,7 +558,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v80"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v80</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v81"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v81</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2506,7 +2507,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v80';
+const VER='v81';
 let regles={defMarque:false,chute:'160',reussi:'contrat'};
 const aStockage=(typeof localStorage!=='undefined');
 function sauverPrefs(){
