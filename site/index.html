@@ -559,7 +559,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v89"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v89</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v90"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v90</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -1853,7 +1853,7 @@ function ordreCouleurs(hand){
 }
 function sortHand(hand,a){const order=ordreCouleurs(hand);hand.sort((x,y)=>{const sa=order.indexOf(x.s),sb=order.indexOf(y.s);if(sa!==sb)return sa-sb;const oa=(a&&x.s===a)?(8-TRUMP_ORDER[x.r]):RANK_DISP.indexOf(x.r);const ob=(a&&y.s===a)?(8-TRUMP_ORDER[y.r]):RANK_DISP.indexOf(y.r);return oa-ob;});}
 function bidLabel(v,s){return(v==='CAPOT'?'Capot':v)+' '+SYM[s];}
-function log(m){state.journal.push(m);const j=document.getElementById('journal');if(j){const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);while(j.children.length>40)j.removeChild(j.firstChild);j.scrollTop=j.scrollHeight;}}
+function log(m){state.journal.push(m);const j=document.getElementById('journal');if(j&&!ligneMasquee(m)){const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);while(j.children.length>40)j.removeChild(j.firstChild);j.scrollTop=j.scrollHeight;}}
 function bulle(p,txt,cls){const el=document.querySelector('#s'+p+' .bulle');if(!el)return;el.textContent=txt;el.className='bulle show '+(cls||'');clearTimeout(bulleTimers[p]);bulleTimers[p]=setTimeout(()=>{el.className='bulle';},2600);}
 function clearBulles(){for(let p=0;p<4;p++){const el=document.querySelector('#s'+p+' .bulle');if(el)el.className='bulle';}}
 function nouvellePartie(target){
@@ -2512,7 +2512,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v89';
+const VER='v90';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -2690,7 +2690,7 @@ function appliquerVue(v){
   state=construireEtatInvite(v);
   if(!state.spectateur&&state.phase!=='attente'&&!compterPartieLigne((net.code||net.dernierCode||net.dernierOuverte||'')+'|'+texteSur(v.pid,16))){quitterTable();refusLigne();return;}
   if(state.phase==='fin'&&!etaitFin&&!state.spectateur)setTimeout(function(){try{if(state&&state.phase==='fin'&&net.mode==='invite')ouvreFinPartie();}catch(e){}},1400);
-  const j=document.getElementById('journal');if(j){j.innerHTML='';v.journal.forEach(m=>{const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);});j.scrollTop=j.scrollHeight;}
+  const j=document.getElementById('journal');if(j){j.innerHTML='';v.journal.forEach(m=>{if(ligneMasquee(m))return;const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);});j.scrollTop=j.scrollHeight;}
   renderAll();
 }
 function netDiffuser(){
@@ -2726,7 +2726,26 @@ function deplacerJoueur(de,vers){
   renderAll();majLobby();
 }
 function netDiffuserChat(siege,txt){for(const s in net.conns){try{net.conns[s].send({t:'chat',siege,txt});}catch(e){}}}
-function chatLocal(siege,txt){son('chat');log('\ud83d\udcac '+NOM[siege]+' : '+txt);bulle(siege,txt.slice(0,60),'chatb');renderAll();}
+function chatLocal(siege,txt){const muet=estMuet(siege);if(!muet)son('chat');log('\ud83d\udcac '+NOM[siege]+' : '+txt);if(!muet)bulle(siege,txt.slice(0,60),'chatb');renderAll();}
+// chaque joueur peut masquer les messages d'un autre (blocage) et le signaler à l'éditeur
+function estMuet(s){return !!(net.muets&&net.muets[NOM[s]]);}
+function ligneMasquee(m){if(!net.muets||typeof m!=='string'||m.indexOf('\ud83d\udcac ')!==0)return false;for(const n in net.muets){if(net.muets[n]&&m.indexOf('\ud83d\udcac '+n+' : ')===0)return true;}return false;}
+function basculerMuet(s){if(s<1||s>3)return;net.muets=net.muets||{};const n=NOM[s];net.muets[n]=!net.muets[n];
+  try{const j=document.getElementById('journal');if(j){j.innerHTML='';state.journal.slice(-40).forEach(function(m){if(ligneMasquee(m))return;const d=document.createElement('div');d.className='jl';d.textContent=m;j.appendChild(d);});}}catch(e){}
+  ouvreJoueursTable();}
+function signalerJoueur(s){
+  if(s<1||s>3)return;const n=NOM[s];net.muets=net.muets||{};net.muets[n]=true;
+  const dits=(state&&state.journal||[]).filter(function(m){return typeof m==='string'&&m.indexOf('\ud83d\udcac '+n+' : ')===0;}).slice(-8);
+  const corps='Joueur signal\u00e9 : '+n+'\nTable : '+(net.ouverte?'ouverte n\u00b0 ':'priv\u00e9e ')+(net.code||net.dernierCode||net.dernierOuverte||'?')+'\nDate : '+new Date().toLocaleString('fr-FR')+'\nSignal\u00e9 par : '+nomJoueur()+'\n\nSes derniers messages :\n'+(dits.length?dits.join('\n'):'(aucun message \u00e9crit)')+'\n\nCe qui s\'est pass\u00e9 :\n';
+  const lien='mailto:ARbelote@gmail.com?subject='+encodeURIComponent('Signalement \u2014 Belote Contr\u00e9e')+'&body='+encodeURIComponent(corps);
+  ouvre('<h2>Signaler '+texteSur(n,14).replace(/[<>&]/g,'')+'</h2><p>Ses messages sont maintenant <b>masqu\u00e9s</b> pour vous.</p><p>Pour le signaler \u00e0 l\'\u00e9diteur, envoyez le message pr\u00e9par\u00e9 : il contient son pr\u00e9nom, la table et ses derniers messages. Nous l\'examinons sous 48 heures.</p><div class="menu-opts"><a class="btn primaire" id="btn-signal" href="'+lien+'">Envoyer le signalement</a><button class="btn ghost" onclick="ouvreJoueursTable()">Retour</button></div><p class="note">Ou \u00e9crivez \u00e0 ARbelote@gmail.com.</p>');
+}
+function ouvreJoueursTable(){
+  if(!net.mode)return;const pos=['','Est','Nord','Ouest'];let l='';
+  for(const s of [1,2,3]){const humain=(net.mode==='invite')?(NOM[s]!==DEFAUT_NOMS[s]):!!net.conns[s];
+    l+='<li><b>'+texteSur(NOM[s],14).replace(/[<>&]/g,'')+'</b> <span class="note-l">'+pos[s]+(humain?'':' \u00b7 ordinateur')+'</span>'+(humain?' <button class="btn mini" onclick="basculerMuet('+s+')">'+(estMuet(s)?'R\u00e9afficher ses messages':'Masquer ses messages')+'</button> <button class="btn mini excl" onclick="signalerJoueur('+s+')">Signaler</button>':'')+'</li>';}
+  ouvre('<h2>Joueurs de la table</h2><ul class="joueurs-table">'+l+'</ul><p class="note">Masquer un joueur cache ses messages sur votre \u00e9cran uniquement.'+(net.mode==='hote'?' En tant qu\'h\u00f4te, vous pouvez aussi l\'exclure depuis « G\u00e9rer ma table ».':'')+'</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button></div>');
+}
 function envoyerChat(){
   const inp=document.getElementById('chat-inp');if(!inp||!inp.value)return;
   const txt=String(inp.value).slice(0,200).trim();inp.value='';try{if(!net.ouverte)inp.focus();}catch(e){}if(!txt||!messageAdmis(txt))return;
@@ -2739,7 +2758,7 @@ function majChat(){
   const r=document.getElementById('chat-rapide');if(!r)return;
   r.classList.toggle('cache',!net.mode);
   const liste=net.ouverte?MESSAGES_RAPIDES:[MESSAGES_RAPIDES[1],MESSAGES_RAPIDES[4],MESSAGES_RAPIDES[5],MESSAGES_RAPIDES[7]];
-  r.innerHTML=liste.map(function(t){return '<button onclick="chatRapide('+MESSAGES_RAPIDES.indexOf(t)+')">'+t+'</button>';}).join('');
+  r.innerHTML=liste.map(function(t){return '<button onclick="chatRapide('+MESSAGES_RAPIDES.indexOf(t)+')">'+t+'</button>';}).join('')+'<button id="btn-joueurs" title="Masquer ou signaler un joueur" onclick="ouvreJoueursTable()">\u2691 Joueurs</button>';
 }
 function hostRecoit(siege,msg){
   if(net.mode!=='hote'||!msg||typeof msg!=='object')return;
@@ -2983,7 +3002,7 @@ function rejoindreTable(code,nom,ouverte){
       conn.on('data',m=>{
         if(m&&m.t==='etat'){net.spectateur=!!m.spect;appliquerVue(m);}
         else if(m&&m.t==='pong'){net.lastEtat=Date.now();}
-        else if(m&&m.t==='chat'){if(m.siege>=0&&net.monSiege>=0&&messageAdmis(String(m.txt||'')))bulle(((m.siege-net.monSiege)%4+4)%4,String(m.txt||'').slice(0,60),'chatb');}
+        else if(m&&m.t==='chat'){if(m.siege>=0&&net.monSiege>=0&&messageAdmis(String(m.txt||''))&&!estMuet(((m.siege-net.monSiege)%4+4)%4))bulle(((m.siege-net.monSiege)%4+4)%4,String(m.txt||'').slice(0,60),'chatb');}
         else if(m&&m.t==='bienvenue'){net.monSiege=m.siege;net.spectateur=!!m.spec;if(m.ver!==VER){net.statut=`Attention : l'h\u00f4te utilise ${m.ver||'une ancienne version'} et vous ${VER} \u2014 salon et chat peuvent ne pas fonctionner. Ouvrez tous le m\u00eame lien \u00e0 jour.`;majLobby();}}
         else if(m&&m.t==='erreur'){net.exclu=true;net.reco=0;net.statut=texteSur(m.msg,120);net.mode=null;net.connHote=null;net.ouverte=false;try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;nouvellePartie(state?state.target:2000);majChat();ouvreEnLigne();}
       });
@@ -3056,7 +3075,7 @@ function quitterTable(){
   lacherEcran();net.perdu=false;
   try{if(net.peer)net.peer.destroy();}catch(e){}
   const etaitInvite=net.mode==='invite',etaitHoteAttente=(net.mode==='hote'&&state&&state.phase==='attente');
-  net.mode=null;net.peer=null;net.conns={};net.connHote=null;net.code=null;net.statut='';net.ouverte=false;net.exclus=null;net.reco=0;
+  net.mode=null;net.peer=null;net.conns={};net.connHote=null;net.code=null;net.statut='';net.ouverte=false;net.exclus=null;net.muets=null;net.reco=0;
   if(etaitInvite||etaitHoteAttente){nouvellePartie(state?state.target:2000);}
   majChat();majLobby();renderAll();
 }
