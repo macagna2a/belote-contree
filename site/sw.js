@@ -1,5 +1,5 @@
-const CACHE='bc-v95';
-const FICHIERS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./confidentialite.html','./supprimer-compte.html','./conditions.html'];
+const CACHE='bc-v96';
+const FICHIERS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./confidentialite.html','./supprimer-compte.html','./conditions.html','./guide.html','./guide/01-bienvenue.jpg','./guide/02-accueil.jpg','./guide/03-menu-partie.jpg','./guide/04-reglages-avances.jpg','./guide/05-encheres-couleur.jpg','./guide/06-encheres-valeur.jpg','./guide/07-jouer-coach.jpg','./guide/08-resultat.jpg','./guide/09-historique.jpg','./guide/10-quiz.jpg','./guide/11-donne-commentee.jpg','./guide/12-boutique.jpg','./guide/13-abonnement.jpg','./guide/14-donne-du-jour.jpg','./guide/15-compte.jpg','./guide/16-connexion.jpg','./guide/17-lien-email.jpg','./guide/18-en-ligne.jpg','./guide/19-table-amis.jpg','./guide/20-partie-en-ligne.jpg','./guide/21-joueurs-table.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FICHIERS)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
@@ -17,4 +17,19 @@ self.addEventListener('fetch',e=>{
       return rep;
     }).catch(()=>(e.request.mode==='navigate'&&jeu)?caches.match('./index.html'):Response.error()))
   );
+});
+
+// notifications d'invitation d'un ami (envoyées par le serveur via Firebase Cloud Messaging)
+self.addEventListener('push',e=>{
+  let d={};try{const j=e.data?e.data.json():{};d=j.data||j.notification||j||{};}catch(x){}
+  const titre=d.titre||d.title||'Belote Contrée',texte=d.texte||d.body||'Un ami vous invite à jouer.';
+  e.waitUntil(self.registration.showNotification(titre,{body:texte,icon:'icon-192.png',badge:'icon-192.png',tag:'invitation',renotify:true,data:{lien:d.lien||'./'}}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  let lien='./';try{const u=new URL((e.notification.data&&e.notification.data.lien)||'./',self.location.origin);if(u.origin===self.location.origin)lien=u.href;}catch(x){}
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+    for(const c of cs){if(c.url.startsWith(self.location.origin)&&'navigate' in c)return c.navigate(lien).then(w=>w&&w.focus());}
+    return self.clients.openWindow(lien);
+  }));
 });

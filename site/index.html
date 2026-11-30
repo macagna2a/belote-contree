@@ -153,6 +153,7 @@ button{font-family:inherit}.cache{display:none !important}
 .menu-opts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .menu-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #menu-avance{margin:14px 0 4px;border:1px solid rgba(198,161,91,.3);border-radius:12px;padding:2px 12px}#menu-avance>summary{cursor:pointer;padding:10px 0;color:var(--laiton-clair);font-weight:600;list-style-position:inside}#menu-avance[open]>summary{border-bottom:1px solid rgba(198,161,91,.25);margin-bottom:6px}
+.liste-amis{list-style:none;padding:0;margin:6px 0}.liste-amis li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid rgba(198,161,91,.18)}.liste-amis li b{flex:1;min-width:110px}.acc-invit i a{text-decoration:underline;margin-left:4px}
 .noms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}
 .noms-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--creme-off)}
 .inp-nom{background:rgba(0,0,0,.28);border:1px solid rgba(198,161,91,.35);border-radius:8px;color:var(--creme);padding:8px 10px;font-size:14px;font-family:inherit;text-transform:none;letter-spacing:0}
@@ -560,7 +561,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v95"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v95</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v96"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v96</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -1297,7 +1298,7 @@ function iaDecideJeu(p){if(!state.hands[p].length)return{card:null,raison:''};re
 
 
 /* ===== IA MONTE-CARLO — détermination des mains + playouts heuristiques ===== */
-const MC={on:true,base:16,perTrick:4,essaisMonde:40,exactMax:12,budget:30000};
+const MC={on:true,base:16,perTrick:4,essaisMonde:100,exactMax:12,budget:30000};
 /* Réglages mesurés en duel (duelMC.js).
    MÉTHODE — leçon apprise en chemin : le premier banc d'essai était faussé. Un témoin
    (variante identique des deux côtés) rendait 0,91 au lieu de 1,00 — le siège Sud y
@@ -1375,7 +1376,7 @@ const MC={on:true,base:16,perTrick:4,essaisMonde:40,exactMax:12,budget:30000};
    Autres pistes mesurées et écartées :
    · 24 mondes au lieu de 16 : -2140 et -790 points, reproductible.
    · vote de robustesse assoupli de moitié : +540, +110, -530 -> du bruit, non retenu. */
-const MCX={inferences:false,exact16:true,passeDate:true,forcesEnchere:false,plusMondes:false,forcesReponse:false,vote:1,tt:true,profond:0,encheresMC:true,seuilEnchere:0.5,adaptatif:true,margeAdapt:6,pondere:false,poidsImplausible:0.25,profond5:true,appels:false,appelsLecture:true,appelsEmission:false,appelsEncheres:true};
+const MCX={rejeuJeu:false,essaisJeu:10,ecartExpert:0.25,ecartNormal:0.05,rejeuEnch:true,beloteProba:true,kChute:24,rejeu:false,rejeuTous:false,sansForces:false,inferences:false,exact16:true,passeDate:true,forcesEnchere:false,plusMondes:false,forcesReponse:false,vote:1,tt:true,profond:0,encheresMC:true,seuilEnchere:0.5,adaptatif:true,margeAdapt:6,pondere:false,poidsImplausible:0.25,profond5:true,appels:false,appelsLecture:true,appelsEmission:false,appelsEncheres:true};
 function elaguer(legal,p){
   const a=state.atout,hand=state.hands[p],out=[];
   const bySuit={};legal.forEach(c=>{(bySuit[c.s]=bySuit[c.s]||[]).push(c);});
@@ -1451,8 +1452,12 @@ function tirerMonde(p,ctx,strict){
   const counts={};ctx.autres.forEach(q=>counts[q]=state.hands[q].length);
   const mains={};ctx.autres.forEach(q=>mains[q]=[]);
   let pool=shuffle(ctx.unseen);
+  // avec le rejeu des enchères, les cartes « forcées » ne sont plus nécessaires et biaiseraient le tirage (elles donnaient au preneur
+  // ses plus PETITS atouts) : on tire uniformément et le rejeu fait le tri
+  const rejeuSF=MCX.rejeu&&MCX.sansForces&&strict>=2;
   if(strict>=1){
     for(const f of ctx.forces){
+      if(rejeuSF&&!estHumain(f.q))continue;      // les joueurs humains ne sont pas vérifiés par le rejeu : on garde pour eux les cartes forcées
       const i=pool.findIndex(c=>c.s===f.s&&c.r===f.r);
       if(i<0)continue;
       if(mains[f.q].length<counts[f.q]&&!(strict>=2&&state.voids[f.q][f.s])){mains[f.q].push(pool[i]);pool.splice(i,1);}
@@ -1493,7 +1498,67 @@ function contreditSonPasse(q,main){
   const o=sysDe(q).opening(main,q);
   return !!(o&&bidRank(o.value)>seuil);
 }
+/* Rejeu des enchères (v96) : un monde n'est plausible que si chaque joueur ordinateur, avec la main que ce monde lui prête,
+   aurait annoncé exactement ce qu'il a annoncé. On reconstitue les mains de départ (cartes restantes + cartes jouées) et on
+   rejoue toute l'enchère avec le système de chacun. Les joueurs humains ne sont pas contraints : ils ne suivent pas forcément
+   le système. */
+function coherentAvecEncheres(p,mains){
+  const H=state.histo||[],A=state.auction||[];if(!H.length)return true;
+  const joues=state.joues||[[],[],[],[]];
+  const init=[0,1,2,3].map(q=>(q===p?state.hands[p]:(mains[q]||[])).concat(joues[q]||[]));
+  if(init.some(x=>x.length!==8))return true;
+  const niv={};for(let q=0;q<4;q++)niv[q]=estHumain(q)?'humain':niveauEffectif(q);
+  const saved=state,mcOn=MC.on;
+  const tmp={hands:init,dealer:state.dealer,bid:null,coef:1,contre:null,surcontre:false,contreur:null,auction:[],histo:[],passes:0,
+    sysNous:state.sysNous,sysEux:state.sysEux,phase:'encheres',atout:null,turn:(state.dealer+1)%4,seen:[],voids:[{},{},{},{}],defausses:[[],[],[],[]],trick:[],trickCount:0,joues:[[],[],[],[]]};
+  state=tmp;MC.on=false;let ia=0,ok=true;
+  try{
+    for(const h of H){
+      const q=h.p,act=h.cls==='passe'?'pass':(h.cls==='annonce'?'bid':(/^Surcontre/.test(h.label)?'surcontre':'contre'));
+      let a=null;if(act==='bid'){a=A[ia++];if(!a||a.player!==q){ok=true;break;}}
+      if(q!==p&&niv[q]!=='humain'){
+        const d=iaDecideEnchere(q),exp=niv[q]==='expert';
+        if(act==='pass'){if(!(d.type==='pass'||d.type==='contre'||d.type==='surcontre'||(exp&&d.type==='bid'&&d.value!=='CAPOT'&&d.value>=100))){ok=false;break;}}
+        else if(act==='bid'){if(!(d.type==='bid'&&d.suit===a.suit&&(d.value===a.value||(exp&&d.value!=='CAPOT'&&a.value!=='CAPOT'&&a.value===d.value-10&&d.value>=100)))){ok=false;break;}}
+      }
+      if(act==='pass'){tmp.passes++;tmp.histo.push({p:q,label:'Passe',cls:'passe'});}
+      else if(act==='contre'){tmp.coef=2;tmp.contre=teamOf(q);tmp.contreur=q;tmp.passes=0;tmp.histo.push({p:q,label:'Contre !',cls:'fort'});}
+      else if(act==='surcontre'){tmp.coef=4;tmp.surcontre=true;tmp.passes=0;tmp.histo.push({p:q,label:'Surcontre !',cls:'fort'});}
+      else{tmp.bid={value:a.value,suit:a.suit,team:teamOf(q),player:q};tmp.coef=1;tmp.contre=null;tmp.surcontre=false;tmp.passes=0;
+        tmp.auction.push({player:q,value:a.value,suit:a.suit,kind:a.kind,isOpening:a.isOpening,second:a.second});
+        tmp.histo.push({p:q,label:h.label,cls:'annonce',val:a.value});}
+      tmp.turn=(q+1)%4;
+    }
+  }finally{state=saved;MC.on=mcOn;}
+  return ok;
+}
+/* Rejeu du jeu de la carte (v96) : dans un monde imaginé, chaque joueur ordinateur aurait-il joué les cartes qu'il a
+   réellement jouées ? On rejoue la donne depuis la première carte avec les règles de l'IA ; chaque écart divise le poids
+   du monde (un Expert s'écarte parfois des règles, un Débutant souvent). Les joueurs humains ne sont pas contraints. */
+function rangerMain(h){return h.sort((x,y)=>(SUITS.indexOf(x.s)-SUITS.indexOf(y.s))||(RANKS.indexOf(x.r)-RANKS.indexOf(y.r)));}
+function poidsJeu(p,mains){
+  const H=state.histJeu||[];if(!H.length)return 1;
+  const init=[0,1,2,3].map(q=>rangerMain((q===p?state.hands[p]:(mains[q]||[])).concat(H.filter(x=>x.p===q).map(x=>x.card))));
+  if(init.some(x=>x.length!==8))return 1;
+  const ecart={expert:MCX.ecartExpert||0.25,normal:MCX.ecartNormal||0.05,debutant:0.6};
+  const humain=[0,1,2,3].map(q=>estHumain(q)),niv=[0,1,2,3].map(q=>niveauEffectif(q));
+  const st={hands:init.map(x=>x.slice()),atout:state.atout,taker:state.taker,attaque:state.attaque,auction:state.auction,bid:state.bid,coef:state.coef,contreur:state.contreur,
+    trick:[],turn:H[0].p,leader:H[0].p,trickCount:0,ptsNous:0,ptsEux:0,plisNous:0,plisEux:0,derTeam:null,seen:[],voids:[{},{},{},{}],defausses:[[],[],[],[]]};
+  const saved=state;state=st;let w=1;
+  try{for(const x of H){
+    if(x.p!==p&&!humain[x.p]&&st.hands[x.p].length>1){const d=iaDecideJeu(x.p);if(!d.card||d.card.s!==x.card.s||d.card.r!==x.card.r)w*=ecart[niv[x.p]]||0.25;}
+    if(!st.hands[x.p].some(c=>c.s===x.card.s&&c.r===x.card.r)){w=1;break;}
+    jouerPlayout(st,x.p,x.card);
+  }}finally{state=saved;}
+  return w;
+}
+function echantillonJeu(p,ctx){
+  let meilleur=null,wm=-1;
+  for(let t=0;t<(MCX.essaisJeu||10);t++){const m=echantillon(p,ctx);if(!m)continue;const w=poidsJeu(p,m);if(Math.random()<w)return m;if(w>wm){wm=w;meilleur=m;}}
+  return meilleur;
+}
 function mondePlausible(p,mains){
+  if(MCX.rejeu)return (state.trickCount===0||MCX.rejeuTous)?coherentAvecEncheres(p,mains):true;
   if(!state.auction.length&&!(state.histo||[]).length)return true;
   // MCX : on prolonge les inférences après le 1er pli en reconstituant la main initiale
   // (cartes restantes + cartes déjà jouées) — un joueur muet n'avait pas de main d'ouverture.
@@ -1600,19 +1665,24 @@ function solveExact(st,alpha,beta,info){
   return best;
 }
 function probaChute(p,cur){
-  const ctx=mondesPossibles(p),K=24,cap=cur.value==='CAPOT';let chutes=0,faits=0;
+  const rj=MCX.rejeu;if(MCX.rejeuEnch)MCX.rejeu=true;
+  try{return probaChute0(p,cur);}finally{MCX.rejeu=rj;}
+}
+function probaChute0(p,cur){
+  const ctx=mondesPossibles(p),K=MCX.kChute||24,cap=cur.value==='CAPOT';let chutes=0,faits=0;
   for(let s=0;s<K;s++){
     const mains=echantillon(p,ctx);
     if(!mains)continue;                 // état incohérent : on ne conclut rien de ce tirage
     faits++;
     const st=clonerMonde(p,mains);
+    const belA=MCX.beloteProba&&!cap&&beloteHolderTeam([0,1,2,3].map(q=>q===p?state.hands[p]:mains[q]),cur.suit)===cur.team?20:0;
     st.atout=cur.suit;   // pendant les enchères l'atout n'est pas encore fixé : sans lui, le preneur chutait toujours
     st.attaque=cur.team;st.taker=cur.player;st.turn=(state.dealer+1)%4;st.leader=st.turn;
     const saved=state;state=st;
     try{while(st.trickCount<8){const d=iaDecideJeu(st.turn);jouerPlayout(st,st.turn,d.card);}}finally{state=saved;}
     const pAtt=cur.team==='NOUS'?st.ptsNous:st.ptsEux;
     const plAtt=cur.team==='NOUS'?st.plisNous:st.plisEux;
-    if(cap?plAtt<8:(pAtt<bidRank(cur.value)))chutes++;
+    if(cap?plAtt<8:(pAtt+belA<bidRank(cur.value)))chutes++;
   }
   return faits?chutes/faits:0;   // aucun monde tirable : pas de chute présumée
 }
@@ -1638,7 +1708,7 @@ function iaDecideMC(p){
     }
     let mains,poids=1;
     if(MCX.pondere){const e=echantillonPondere(p,ctx);if(!e)continue;mains=e.mains;poids=e.poids;}
-    else{mains=echantillon(p,ctx);}
+    else{mains=(MCX.rejeuJeu&&state.trickCount+state.trick.length>0)?echantillonJeu(p,ctx):echantillon(p,ctx);}
     if(!mains)continue;
     faits=s+1;poidsTot+=poids;
     for(let i=0;i<cands.length;i++){
@@ -1943,10 +2013,11 @@ function donne(){
   const order=[];for(let k=0;k<4;k++)order.push((state.dealer+1+k)%4);
   let i=0;for(const pat of [3,3,2])for(const p of order){for(let x=0;x<pat;x++)state.hands[p].push(deck[i++]);}
   sortHand(state.hands[0],null);
+  for(let q=1;q<4;q++)rangerMain(state.hands[q]);   // ordre fixe : les choix de l'IA entre cartes équivalentes deviennent reproductibles (rejeu du jeu de la carte)
   try{const ms=document.getElementById('main-sud');if(ms&&ms.classList){ms.classList.remove('distrib');void ms.offsetWidth;ms.classList.add('distrib');setTimeout(function(){try{ms.classList.remove('distrib');}catch(e){}},900);}}catch(e){}
   state.mainsInitiales=state.hands.map(h=>h.slice());
   state.essaiCompte=false;state.expertVu=(net.mode!=='invite')&&expertEnJeu();
-  Object.assign(state,{phase:'encheres',bid:null,coef:1,contre:null,surcontre:false,contreur:null,auction:[],histo:[],passes:0,turn:(state.dealer+1)%4,atout:null,taker:null,attaque:null,trick:[],leader:null,trickCount:0,dernierPli:null,snapCour:null,snapPrec:null,mcConseil:null,analyse:[],joues:[[],[],[],[]],ptsNous:0,ptsEux:0,plisNous:0,plisEux:0,derTeam:null,belote:null,belotePlayer:null,beloteCount:0,lastResult:null,seen:[],voids:[{},{},{},{}],defausses:[[],[],[],[]]});
+  Object.assign(state,{phase:'encheres',bid:null,coef:1,contre:null,surcontre:false,contreur:null,auction:[],histo:[],histJeu:[],passes:0,turn:(state.dealer+1)%4,atout:null,taker:null,attaque:null,trick:[],leader:null,trickCount:0,dernierPli:null,snapCour:null,snapPrec:null,mcConseil:null,analyse:[],joues:[[],[],[],[]],ptsNous:0,ptsEux:0,plisNous:0,plisEux:0,derTeam:null,belote:null,belotePlayer:null,beloteCount:0,lastResult:null,seen:[],voids:[{},{},{},{}],defausses:[[],[],[],[]]});
   state.donneNo++;state.ui={};clearBulles();
   log(`— Donne ${state.donneNo} — ${NOM[state.dealer]} distribue.`);
   renderAll();tourEnchere();
@@ -2036,7 +2107,7 @@ function jouerCarte(p,card){
   h.splice(idx,1);
   if(state.trick.length>0){const led=state.trick[0].card.s;if(card.s!==led){state.voids[p][led]=true;if(card.s!==state.atout)state.defausses[p].push(card);}}
   state.trick.push({p,card});state.seen.push(card);
-  (state.joues=state.joues||[[],[],[],[]])[p].push(card);
+  (state.joues=state.joues||[[],[],[],[]])[p].push(card);(state.histJeu=state.histJeu||[]).push({p,card});
   if(state.atout&&card.s===state.atout&&(card.r==='R'||card.r==='D')&&p===state.belotePlayer){state.beloteCount++;const mot=state.beloteCount===1?'Belote':'Rebelote';bulle(p,mot+' !','fort');log(`${NOM[p]} : ${mot} !`);}
   if(state.trick.length===4){busy=true;renderTapis();renderSieges();renderMainSud();const ep=epoch;
     // le pli glisse vers celui qui le gagne, juste avant d'être ramassé
@@ -2282,13 +2353,13 @@ function snapshotDonne(){
   return{hands:state.hands.map(h=>h.slice()),turn:state.turn,leader:state.leader,trickCount:state.trickCount,
   ptsNous:state.ptsNous,ptsEux:state.ptsEux,plisNous:state.plisNous,plisEux:state.plisEux,derTeam:state.derTeam,
   seen:state.seen.slice(),voids:state.voids.map(v=>({...v})),defausses:state.defausses.map(d=>d.slice()),
-  beloteCount:state.beloteCount,dernierPli:state.dernierPli};
+  beloteCount:state.beloteCount,dernierPli:state.dernierPli,histJeu:(state.histJeu||[]).slice(),joues:(state.joues||[[],[],[],[]]).map(j=>j.slice())};
 }
 function restaurerSnap(s){
   state.hands=s.hands.map(h=>h.slice());state.trick=[];state.turn=s.turn;state.leader=s.leader;state.trickCount=s.trickCount;
   state.ptsNous=s.ptsNous;state.ptsEux=s.ptsEux;state.plisNous=s.plisNous;state.plisEux=s.plisEux;state.derTeam=s.derTeam;
   state.seen=s.seen.slice();state.voids=s.voids.map(v=>({...v}));state.defausses=s.defausses.map(d=>d.slice());
-  state.beloteCount=s.beloteCount;state.dernierPli=s.dernierPli;state.mcConseil=null;
+  state.beloteCount=s.beloteCount;state.dernierPli=s.dernierPli;state.mcConseil=null;if(s.histJeu)state.histJeu=s.histJeu.slice();if(s.joues)state.joues=s.joues.map(j=>j.slice());
 }
 function annulerResultat(){
   const r=state.lastResult;if(!r||(state.phase!=='resultat'&&state.phase!=='fin'))return;
@@ -2301,7 +2372,7 @@ function rejouerMene(){
   if(state.phase==='resultat'||state.phase==='fin')annulerResultat();
   epoch++;busy=false;
   state.hands=state.mainsInitiales.map(h=>h.slice());
-  Object.assign(state,{phase:'encheres',bid:null,coef:1,contre:null,surcontre:false,contreur:null,auction:[],histo:[],passes:0,turn:(state.dealer+1)%4,atout:null,taker:null,attaque:null,trick:[],leader:null,trickCount:0,dernierPli:null,snapCour:null,snapPrec:null,mcConseil:null,analyse:[],joues:[[],[],[],[]],ptsNous:0,ptsEux:0,plisNous:0,plisEux:0,derTeam:null,belote:null,belotePlayer:null,beloteCount:0,lastResult:null,seen:[],voids:[{},{},{},{}],defausses:[[],[],[],[]]});
+  Object.assign(state,{phase:'encheres',bid:null,coef:1,contre:null,surcontre:false,contreur:null,auction:[],histo:[],histJeu:[],passes:0,turn:(state.dealer+1)%4,atout:null,taker:null,attaque:null,trick:[],leader:null,trickCount:0,dernierPli:null,snapCour:null,snapPrec:null,mcConseil:null,analyse:[],joues:[[],[],[],[]],ptsNous:0,ptsEux:0,plisNous:0,plisEux:0,derTeam:null,belote:null,belotePlayer:null,beloteCount:0,lastResult:null,seen:[],voids:[{},{},{},{}],defausses:[[],[],[],[]]});
   state.ui={};clearBulles();
   log('\u27f2 M\u00e8ne rejou\u00e9e \u2014 m\u00eames cartes, ench\u00e8res comprises.');
   renderAll();tourEnchere();
@@ -2589,7 +2660,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v95';
+const VER='v96';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3167,7 +3238,7 @@ function majLobby(){
       return `<li><b>${posNom[s]}${s===2?' (votre partenaire)':''}</b> — ${occ?('<b>'+NOM[s]+'</b> (connecté)'):'IA'}${dep}${occ?` <button class="btn mini excl" onclick="exclureJoueur(${s})">Exclure</button>`:''}</li>`;
     }).join('')+(enSalon?'':`<li class="note">Les sièges se composent dans le salon. <button class="btn mini" onclick="retournerSalon()">Revenir au salon</button> (la partie en cours s'arrête, les scores repartent au lancement).</li>`);
     const mqL=marqueDe(net.code);
-    z.innerHTML=`<p>${net.ouverte?`Table ouverte n° <b class="code-table">${net.code}</b> — visible de tous dans « Parties ouvertes », sans code`:`Table privée — code : <b class="code-table">${net.code}</b>`}${mqL?` · marque : Nous ${mqL.n} – Eux ${mqL.e}`:''}</p><p>Envoyez le lien d'invitation à vos amis, ou donnez-leur ce code : ils ouvrent le jeu, « Jouer en ligne », puis « Rejoindre ». Une fois assis, « Nouvelle partie… » vous laisse régler objectif, noms et systèmes avant de distribuer.</p><ul>${sieges}</ul><div class="menu-opts"><button class="btn primaire" onclick="inviter()">Inviter par un lien</button></div><div id="inv-msg" class="note"></div><div class="menu-actions"><button class="btn ghost" onclick="ferme();ouvreMenu()">Nouvelle partie…</button><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div>${nbSpec?`<p class="note">\ud83d\udc41 ${nbSpec} spectateur${nbSpec>1?'s':''} — au-delà de 3 invités, les arrivants regardent la table (sans voir les mains) et participent au chat.</p>`:''}${net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':''}<p class="note">Les sièges libres sont joués par l'IA. Un invité peut arriver ou partir en cours de partie.</p>`;
+    z.innerHTML=`<p>${net.ouverte?`Table ouverte n° <b class="code-table">${net.code}</b> — visible de tous dans « Parties ouvertes », sans code`:`Table privée — code : <b class="code-table">${net.code}</b>`}${mqL?` · marque : Nous ${mqL.n} – Eux ${mqL.e}`:''}</p><p>Envoyez le lien d'invitation à vos amis, ou donnez-leur ce code : ils ouvrent le jeu, « Jouer en ligne », puis « Rejoindre ». Une fois assis, « Nouvelle partie… » vous laisse régler objectif, noms et systèmes avant de distribuer.</p><ul>${sieges}</ul><div class="menu-opts"><button class="btn primaire" onclick="inviter()">Inviter par un lien</button> <button class="btn ghost" id="btn-inviter-ami" onclick="ouvreAmis(true)">Inviter un ami</button></div><div id="inv-msg" class="note"></div><div class="menu-actions"><button class="btn ghost" onclick="ferme();ouvreMenu()">Nouvelle partie…</button><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div>${nbSpec?`<p class="note">\ud83d\udc41 ${nbSpec} spectateur${nbSpec>1?'s':''} — au-delà de 3 invités, les arrivants regardent la table (sans voir les mains) et participent au chat.</p>`:''}${net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':''}<p class="note">Les sièges libres sont joués par l'IA. Un invité peut arriver ou partir en cours de partie.</p>`;
   }else if(net.mode==='invite'){
     z.innerHTML=`<p>Connecté à la table ${net.ouverte?'ouverte n° ':''}<b class="code-table">${net.code}</b> — vous êtes assis, la partie est pilotée par l'hôte.</p><button class="btn ghost" onclick="quitterTable()">Quitter la table</button>`;
   }else if(net.invitation){
@@ -3245,6 +3316,7 @@ function finBienvenue(){
   ouvreAccueil();
 }
 function ouvreAccueil(){
+  try{rafraichirAmis();}catch(e){}
   const a=document.getElementById('accueil');if(!a)return;
   try{ferme();}catch(e){}
   if(!bienvenueFaite()){ouvreBienvenue(0);return;}
@@ -3253,6 +3325,7 @@ function ouvreAccueil(){
   const prenom=nomJoueur();
   let h='<div class="acc-boite"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div><p class="acc-sous">'+(prenom?'Bonjour '+texteSur(prenom,14)+', que voulez-vous faire ?':'Que voulez-vous faire ?')+'</p>';
   h+='<div class="acc-compte">'+(compteConnecte()?'<a id="acc-compte" onclick="ouvreCompte()">\u25cf Connect\u00e9 : '+texteSur(COMPTE.nom||COMPTE.email,30)+'</a>':'<a id="acc-compte" onclick="ouvreCompte()">Se connecter \u2014 retrouvez vos achats et votre progression partout</a>')+'</div>';
+  if(!enTable)AMIS.invitations.slice(0,3).forEach(function(inv,i){h+=carte('rejoindreAmi('+i+')','\u2709',nomPropreAmi(inv.prenom)+' vous invite \u00e0 jouer','Touchez pour rejoindre sa table \u00b7 <a onclick="event.stopPropagation();ignorerInvitation('+i+')">ignorer</a>','acc-principal acc-invit');});
   if(enTable)h+=carte('fermeAccueil()','\u25b6','Retourner \u00e0 la table','Vous \u00eates en ligne'+(net.ouverte?' sur une table ouverte':'')+'.','acc-principal')+
     carte('fermeAccueil();ouvreEnLigne()','\u2665',net.mode==='hote'?'G\u00e9rer ma table':'Ma table',net.mode==='hote'?'Inviter, placer ou exclure un joueur, fermer la table':'Voir la table ou la quitter');
   else if(state&&state.jour&&state.phase!=='resultat')h+=carte('fermeAccueil()','\u25b6','Continuer la donne du jour','Elle est en cours','acc-principal');
@@ -3266,11 +3339,13 @@ function ouvreAccueil(){
      carte('fermeAccueil();lanceDemo()','\u2726','Donne comment\u00e9e','Une donne expliqu\u00e9e pas \u00e0 pas')+'</div>';
   h+='<div class="acc-groupe">Et aussi</div><div class="acc-duo">'+
      carte('fermeAccueil();ouvreBoutique()','\u2666','Boutique','Th\u00e8mes, tapis, cartes, abonnement')+
-     carte('fermeAccueil();ouvreRegles()','\u2663','R\u00e8gles','Le jeu et le d\u00e9compte')+'</div>';
+     carte('fermeAccueil();ouvreRegles()','\u2663','R\u00e8gles','Le jeu et le d\u00e9compte')+'</div><div class="acc-duo">'+
+     carte('fermeAccueil();ouvreAmis()','\u263a','Mes amis','Les ajouter, les inviter \u00e0 jouer')+
+     carte("window.open('guide.html','_blank')",'\u2754','Mode d\'emploi','Pas \u00e0 pas, avec la FAQ')+'</div>';
   let prog='';
   try{const st=JSON.parse(localStorage.getItem('bc.stats')||'{}');
     if(st.donnes){prog='<div class="acc-prog">'+(st.parties?('<span><b>'+(st.gagnees||0)+'</b> partie'+((st.gagnees||0)>1?'s':'')+' gagn\u00e9e'+((st.gagnees||0)>1?'s':'')+' sur '+st.parties+'</span>'):'')+'<span><b>'+st.donnes+'</b> donne'+(st.donnes>1?'s':'')+' jou\u00e9e'+(st.donnes>1?'s':'')+'</span>'+(st.capots?'<span><b>'+st.capots+'</b> capot'+(st.capots>1?'s':'')+'</span>':'')+'</div>';}}catch(e){}
-  h+=prog+'<div class="acc-pied"><a id="acc-avis" onclick="donnerAvis()">Donner mon avis</a> \u00b7 <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a> \u00b7 <a href="conditions.html" target="_blank" rel="noopener">Conditions</a></div><div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
+  h+=prog+'<div class="acc-pied"><a id="acc-guide" href="guide.html" target="_blank" rel="noopener">Mode d\'emploi et FAQ</a> \u00b7 <a id="acc-avis" onclick="donnerAvis()">Donner mon avis</a> \u00b7 <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a> \u00b7 <a href="conditions.html" target="_blank" rel="noopener">Conditions</a></div><div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
   a.innerHTML=h;a.classList.remove('cache');
 }
 function donnerAvis(){
@@ -3373,6 +3448,103 @@ function ouvreDernierPli(){
   const pos={2:'dp-n',1:'dp-o',3:'dp-e',0:'dp-s'};
   const cells=dp.plays.map((pl,i)=>`<div class="dp-slot ${pos[pl.p]}${pl.p===dp.gagnant?' dp-win':''}">${carteHTML(pl.card)}<span class="dp-nom">${i+1} \u00b7 ${NOM[pl.p]}</span></div>`).join('');
   ouvre(`<h2>Dernier pli</h2><div class="dp-grid">${cells}</div><p style="text-align:center">Remport\u00e9 par <b>${NOM[dp.gagnant]}</b> \u2014 ${dp.pts} pts.</p>`);
+}
+/* ===== AMIS ET INVITATIONS (v96) =====
+   Code ami à 6 caractères, ajout réciproque, invitation à sa table ; le serveur enregistre l'invitation (visible à
+   l'ouverture du jeu) et, si l'ami a accepté les notifications, l'envoie sur son téléphone. */
+const URL_AMIS='/.netlify/functions/amis';
+const FCM_VAPID='BMsA-B46qr0RMhUgNhrPEtlxMR8vPEjplU_R7dJZrDy_oeqPh6YccjZGivM_wmtG8FdiT0PdVWDW6qrwWx7MHIc';            // clé publique « Web Push » du projet Firebase (Paramètres du projet > Cloud Messaging) : vide = notifications désactivées
+const AMIS={code:'',liste:[],invitations:[],maj:0,charge:false,ignorees:{}};
+function amisAppel(action,extra){
+  return jetonCompte().then(function(t){if(!t)throw new Error('connexion');
+    return fetch(URL_AMIS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action,idToken:t,prenom:nomJoueur()||''},extra||{}))});})
+    .then(function(r){return r.json();});
+}
+function rafraichirAmis(force){
+  if(!compteConnecte()||typeof fetch!=='function')return Promise.resolve(false);
+  if(!force&&Date.now()-AMIS.maj<60000)return Promise.resolve(false);
+  AMIS.maj=Date.now();
+  return amisAppel('etat').then(function(j){if(!j||!j.ok)return false;
+    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.liste=Array.isArray(j.amis)?j.amis:[];
+    AMIS.invitations=(Array.isArray(j.invitations)?j.invitations:[]).filter(function(i){return i&&i.table&&!AMIS.ignorees[i.de+'|'+i.le];});AMIS.charge=true;
+    if(JSON.stringify(AMIS.invitations)!==avant){try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}}
+    return true;}).catch(function(){return false;});
+}
+const nomPropreAmi=function(s){return texteSur(s||'Joueur',14).replace(/[<>&"']/g,'');};
+function rejoindreAmi(i){
+  const inv=AMIS.invitations[i];if(!inv)return;
+  AMIS.invitations=[];amisAppel('vu').catch(function(){});
+  fermeAccueil();ouvre('<h2>Jouer en ligne</h2><div id="lobby-zone"></div>');
+  if(inv.ouverte)net.dernierOuverte=String(inv.table);else net.dernierCode=inv.table;
+  rejoindreTable(inv.table,nomJoueur()||'',!!inv.ouverte);
+}
+function ignorerInvitation(i){const inv=AMIS.invitations[i];if(inv)AMIS.ignorees[inv.de+'|'+inv.le]=1;AMIS.invitations.splice(i,1);if(!AMIS.invitations.length)amisAppel('vu').catch(function(){});ouvreAccueil();}
+function lienAmi(){return adresseJeu()+'?ami='+encodeURIComponent(AMIS.code);}
+function partagerCodeAmi(){partager('Ajoute-moi comme ami sur Belote Contrée, on pourra s\'inviter \u00e0 jouer : mon code ami est '+AMIS.code+'.',lienAmi());}
+function ouvreAmis(pourInviter){
+  if(!compteConnecte()){
+    ouvre('<h2>Mes amis</h2><p>Ajoutez vos amis pour les inviter \u00e0 votre table en un geste : ils re\u00e7oivent l\'invitation dans le jeu, et une notification sur leur t\u00e9l\u00e9phone s\'ils l\'ont accept\u00e9.</p><p class="note">Il faut pour cela un compte joueur.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte().then(function(ok){if(ok)ouvreAmis();})">Se connecter avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Recevoir un lien par e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');
+    return;
+  }
+  const table=net.mode==='hote'?net.code:null;
+  const dessiner=function(msg){
+    const l=AMIS.liste.length?('<ul class="liste-amis">'+AMIS.liste.map(function(a){
+      return '<li><b>'+nomPropreAmi(a.prenom)+'</b> '+(table?'<button class="btn mini primaire" onclick="inviterAmi(\''+a.uid+'\',this)">Inviter</button> ':'')+'<button class="btn mini ghost" onclick="retirerAmi(\''+a.uid+'\')">Retirer</button></li>';}).join('')+'</ul>')
+      :'<p class="note">Pas encore d\'ami. Donnez-leur votre code, ou ajoutez le leur ci-dessus.</p>';
+    const notif=FCM_VAPID?('<h3>Notifications</h3><p class="note">'+(notifActives()?'Ce t\u00e9l\u00e9phone re\u00e7oit les invitations de vos amis.':'Recevez une notification quand un ami vous invite, m\u00eame quand le jeu est ferm\u00e9.')+'</p>'+(notifActives()?'':'<div class="menu-opts"><button class="btn ghost" id="btn-notif" onclick="activerNotifs()">Activer les notifications</button></div>')):'';
+    ouvre('<h2>Mes amis</h2>'+(table?'<p>Touchez <b>Inviter</b> : votre ami re\u00e7oit l\'invitation \u00e0 votre table <b>'+texteSur(table,12)+'</b>.</p>':'')+
+      '<p>Votre code ami : <b class="code-table" id="mon-code-ami">'+(AMIS.code||'\u2026')+'</b></p><div class="menu-opts"><button class="btn ghost" onclick="partagerCodeAmi()"'+(AMIS.code?'':' disabled')+'>Partager mon code</button></div>'+
+      '<h3>Ajouter un ami</h3><label class="lbl-inp">Son code ami<input id="inp-code-ami" class="inp-nom" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="6 lettres ou chiffres"></label><div class="menu-opts"><button class="btn primaire" id="btn-ajout-ami" onclick="ajouterAmi()">Ajouter</button></div>'+
+      '<div id="pro-msg" class="note">'+(msg||'')+'</div><h3>Mes amis ('+AMIS.liste.length+')</h3>'+l+notif+
+      '<div class="menu-opts"><button class="btn ghost" onclick="'+(table?'ferme();ouvreEnLigne()':'ferme()')+'">Fermer</button></div>');
+  };
+  AMIS.dessiner=dessiner;dessiner(AMIS.charge?'':'Chargement\u2026');
+  rafraichirAmis(true).then(function(ok){if(document.getElementById('inp-code-ami')&&!document.getElementById('inp-code-ami').value)dessiner(ok?'':'Liste indisponible : v\u00e9rifiez le r\u00e9seau.');});
+}
+function ajouterAmi(code){
+  const c=String(code||(document.getElementById('inp-code-ami')||{}).value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length!==6){majCompteMsg('Un code ami compte 6 caract\u00e8res.');return Promise.resolve(false);}
+  majCompteMsg('Ajout\u2026');
+  return amisAppel('ajouter',{code:c}).then(function(j){
+    if(!j||!j.ok){majCompteMsg((j&&j.message)||'Ajout impossible.');return false;}
+    AMIS.liste=j.amis||AMIS.liste;if(AMIS.dessiner&&document.getElementById('inp-code-ami'))AMIS.dessiner(nomPropreAmi(j.ajoute)+' fait maintenant partie de vos amis.');return true;
+  }).catch(function(){majCompteMsg('Ajout impossible : v\u00e9rifiez le r\u00e9seau.');return false;});
+}
+function retirerAmi(uid){
+  return amisAppel('retirer',{uid:uid}).then(function(j){if(j&&j.ok){AMIS.liste=j.amis||[];if(AMIS.dessiner)AMIS.dessiner('Ami retir\u00e9.');}}).catch(function(){majCompteMsg('Op\u00e9ration impossible : v\u00e9rifiez le r\u00e9seau.');});
+}
+function inviterAmi(uid,bouton){
+  if(net.mode!=='hote'||!net.code)return Promise.resolve(false);
+  try{if(bouton){bouton.disabled=true;bouton.textContent='Envoi\u2026';}}catch(e){}
+  return amisAppel('inviter',{uid:uid,table:String(net.code),ouverte:!!net.ouverte}).then(function(j){
+    const ok=!!(j&&j.ok);try{if(bouton)bouton.textContent=ok?(j.notifie?'Invit\u00e9 \u2713 (notifi\u00e9)':'Invit\u00e9 \u2713'):'R\u00e9essayer';if(bouton&&!ok)bouton.disabled=false;}catch(e){}
+    if(!ok)majCompteMsg((j&&j.message)||'Invitation impossible.');return ok;
+  }).catch(function(){try{if(bouton){bouton.disabled=false;bouton.textContent='R\u00e9essayer';}}catch(e){}majCompteMsg('Invitation impossible : v\u00e9rifiez le r\u00e9seau.');return false;});
+}
+function notifActives(){try{return typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('bc.notif')==='1';}catch(e){return false;}}
+function activerNotifs(){
+  if(!FCM_VAPID)return Promise.resolve(false);
+  if(typeof Notification==='undefined'||!('serviceWorker' in navigator)){majCompteMsg('Ce navigateur ne permet pas les notifications. Sur iPhone, ajoutez d\'abord le jeu \u00e0 l\'\u00e9cran d\'accueil.');return Promise.resolve(false);}
+  majCompteMsg('Activation\u2026');
+  return Notification.requestPermission().then(function(perm){
+    if(perm!=='granted'){majCompteMsg('Notifications refus\u00e9es. Vous pourrez les autoriser dans les r\u00e9glages du t\u00e9l\u00e9phone.');return false;}
+    return navigator.serviceWorker.ready.then(function(reg){return backendCompte().then(function(b){if(!b.jetonNotif)throw new Error('indisponible');return b.jetonNotif(FCM_VAPID,reg);});})
+      .then(function(jeton){return amisAppel('jeton',{jeton:jeton});})
+      .then(function(j){if(!j||!j.ok)throw new Error('serveur');try{localStorage.setItem('bc.notif','1');}catch(e){}if(AMIS.dessiner)AMIS.dessiner('Notifications activ\u00e9es sur ce t\u00e9l\u00e9phone.');return true;});
+  }).catch(function(){majCompteMsg('Activation impossible pour le moment. R\u00e9essayez plus tard.');return false;});
+}
+// lien « ?ami=CODE » : on ajoute l'ami dès que le joueur est connecté
+function lireLienAmi(){
+  try{const q=new URLSearchParams(location.search),c=String(q.get('ami')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(c.length!==6)return;try{history.replaceState(null,'',location.pathname);}catch(e){}
+    localStorage.setItem('bc.amiEnAttente',c);}catch(e){}
+}
+function traiterAmiEnAttente(){
+  let c='';try{c=localStorage.getItem('bc.amiEnAttente')||'';}catch(e){}
+  if(!c)return;
+  if(!compteConnecte()){ouvreAmis();majCompteMsg('Connectez-vous pour ajouter cet ami (code '+c+').');return;}
+  try{localStorage.removeItem('bc.amiEnAttente');}catch(e){}
+  ouvreAmis();ajouterAmi(c);
 }
 // les réglages de joueur averti sont repliés par défaut ; on retient si le joueur les a ouverts
 function avanceOuvert(){try{return localStorage.getItem('bc.avance')==='1';}catch(e){return false;}}
@@ -3813,6 +3985,8 @@ function backendCompte(){
       estLien:function(href){try{return U.isSignInWithEmailLink(auth,href);}catch(e){return false;}},
       finirLien:function(email,href){return U.signInWithEmailLink(auth,email,href).then(function(r){return fiche(r.user);});},
       connecterMdp:function(email,mdp){return U.signInWithEmailAndPassword(auth,email,mdp).then(function(r){return fiche(r.user);});},
+      // notifications : jeton Firebase Cloud Messaging de ce téléphone (module chargé seulement à la demande)
+      jetonNotif:function(vapid,reg){return import(base+'firebase-messaging.js').then(function(M){return M.isSupported().then(function(ok){if(!ok)throw new Error('non pris en charge');return M.getToken(M.getMessaging(app),{vapidKey:vapid,serviceWorkerRegistration:reg});});});},
       deconnecter:function(){return U.signOut(auth);},
       jeton:function(){return auth.currentUser?auth.currentUser.getIdToken():Promise.resolve(null);},
       lire:function(col,uid){return F.getDoc(F.doc(db,col,uid)).then(function(s){return s.exists()?s.data():null;});},
@@ -3965,7 +4139,7 @@ function apresConnexion(u){
   return synchroniserCompte().then(function(){
     // le prénom de joueur déjà choisi (ici ou sur un autre appareil) passe avant le nom du compte Google
     if(NOM[0]===DEFAUT_NOMS[0]&&COMPTE.nom){NOM[0]=nomPropre(COMPTE.nom.split(' ')[0],0);net.dernierNom=NOM[0];sauverPrefs();pousserCompte();try{renderAll();}catch(e){}}
-    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();});
+    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(){traiterAmiEnAttente();});});
 }
 function connecterCompte(){
   if(COMPTE.occupe)return Promise.resolve(false);
@@ -4065,7 +4239,7 @@ function demarrerCompte(){
   setTimeout(function(){
     backendCompte().then(function(b){return b.attendre();}).then(function(u){
       if(!u||u.uid!==COMPTE.uid){oublierCompte();try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}return;}
-      return synchroniserCompte().then(function(){return lireDroitsCompte();});
+      return synchroniserCompte().then(function(){return lireDroitsCompte();}).then(function(){return rafraichirAmis(true);}).then(function(){traiterAmiEnAttente();});
     }).catch(function(){});       // hors ligne : on garde ce que l'appareil connaît déjà
   },2500);
 }
@@ -4328,7 +4502,9 @@ function sauvegardeValide(s){
 demarrage();
 try{if(!lireInvitation()&&(typeof location==='undefined'||location.hash!=='#jeu'))ouvreAccueil();}catch(e){}
 try{majBadgePro();}catch(e){}
+try{lireLienAmi();}catch(e){}
 try{demarrerCompte();}catch(e){}
+try{if(!compteConnecte()&&localStorage.getItem('bc.amiEnAttente'))setTimeout(function(){try{traiterAmiEnAttente();}catch(e){}},1200);}catch(e){}
 try{terminerLienEmail();}catch(e){}
 try{detecterAppli();}catch(e){}
 try{restaurerAchats();}catch(e){}

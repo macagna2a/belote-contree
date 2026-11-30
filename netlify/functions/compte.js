@@ -79,6 +79,16 @@ exports.handler = async (event) => {
     }
 
     if (corps.action === 'supprimer') {
+      // amis : on retire le joueur des listes de ses amis, puis son code et sa fiche
+      const am = await G.lireDoc(acces, 'amis', joueur.uid);
+      if (am) {
+        for (const uid of (Array.isArray(am.liste) ? am.liste : []).filter((x) => typeof x === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(x))) {
+          const lui = await G.lireDoc(acces, 'amis', uid);
+          if (lui && Array.isArray(lui.liste) && lui.liste.includes(joueur.uid)) { lui.liste = lui.liste.filter((x) => x !== joueur.uid); await G.ecrireDoc(acces, 'amis', uid, lui); }
+        }
+        if (typeof am.code === 'string' && am.code) await G.supprimerDoc(acces, 'codesAmi', am.code);
+        await G.supprimerDoc(acces, 'amis', joueur.uid);
+      }
       await G.supprimerDoc(acces, 'joueurs', joueur.uid);
       await G.supprimerDoc(acces, 'droits', joueur.uid);
       await G.supprimerUtilisateur(acces, joueur.uid);
