@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v98"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v98</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v99"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v99</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -637,7 +637,7 @@ function legalMoves(hand,plays,a,me){
 function beloteHolderTeam(hands,a){for(let p=0;p<4;p++){const h=hands[p];if(h.some(c=>c.s===a&&c.r==='R')&&h.some(c=>c.s===a&&c.r==='D'))return teamOf(p);}return null;}
 function beloteHolderPlayer(hands,a){for(let p=0;p<4;p++){const h=hands[p];if(h.some(c=>c.s===a&&c.r==='R')&&h.some(c=>c.s===a&&c.r==='D'))return p;}return null;}
 function scoreDeal({attaque,contrat,capotAnnonce,pointsAtt,pointsDef,belote,plisAtt,plisDef,coef}){
-  const def=attaque==='NOUS'?'EUX':'NOUS',belA=belote===attaque?20:0,belD=belote===def?20:0;
+  const def=attaque==='NOUS'?'EUX':'NOUS',belA=belote===attaque?20:0,beloteNulle=belote===def&&regles.beloteDef===false,belD=(belote===def&&!beloteNulle)?20:0;
   const capotAtt=plisAtt===8,capotDef=plisDef===8;let reussi,sAtt=0,sDef=0;
   if(capotAnnonce){reussi=capotAtt;const base=500*coef;if(reussi)sAtt=base;else sDef=base;}
   else if(coef>1){reussi=(pointsAtt+belA)>=contrat;const base=160*coef;if(reussi)sAtt=base;else sDef=base;}
@@ -647,7 +647,7 @@ function scoreDeal({attaque,contrat,capotAnnonce,pointsAtt,pointsDef,belote,plis
   // belote : toujours acquise, SAUF si elle a servi à remplir le contrat (consommée, pas ajoutée)
   const beloteConsommee=reussi&&!capotAtt&&belA>0&&pointsAtt<contrat;
   sAtt+=beloteConsommee?0:belA;sDef+=belD;
-  return{reussi,beloteConsommee,NOUS:attaque==='NOUS'?sAtt:sDef,EUX:attaque==='EUX'?sAtt:sDef};
+  return{reussi,beloteConsommee,beloteNulle,NOUS:attaque==='NOUS'?sAtt:sDef,EUX:attaque==='EUX'?sAtt:sDef};
 }
 
 /* ===== CONVENTION D'ANNONCES ===== */
@@ -1989,6 +1989,7 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   const sr=document.getElementById('sel-reussi');if(sr&&['contrat','total'].includes(sr.value))regles.reussi=sr.value;
   const sd=document.getElementById('sel-defm');if(sd)regles.defMarque=(sd.value==='oui');
   const scb2=document.getElementById('sel-ctrbloq');if(scb2)regles.contreBloque=(scb2.value!=='non');
+  const sbd=document.getElementById('sel-beldef');if(sbd)regles.beloteDef=(sbd.value!=='non');
   const sc2=document.getElementById('sel-chute');if(sc2&&['160','160+contrat'].includes(sc2.value))regles.chute=sc2.value;
   const sp=document.getElementById('sel-prof');if(sp)MCX.profond5=(sp.value==='5');
   const ss=document.getElementById('sel-son');if(ss)sonOn=(ss.value==='on');
@@ -2357,7 +2358,7 @@ function barreResultat(){
   const w=el('div','res-bar'),r=state.lastResult,res=r.res,cap=r.cap;
   w.appendChild(el('div','res-titre',`${res.reussi?'<span class="ok">Contrat réussi</span>':'<span class="ko">Chute — dedans</span>'} — ${cap?'Capot':state.bid.value} ${SYM[state.atout]} · ${NOM[state.taker]} (${state.attaque})${state.coef>1?` · ${state.coef===4?'×4':'×2'}`:''}`));
   const der=state.derTeam?` · 10 de der : ${state.derTeam}`:'';
-  w.appendChild(el('div','res-det',`Plis — Nous <b>${state.ptsNous}</b> · Eux <b>${state.ptsEux}</b>${der}${state.belote?` · Belote : ${state.belote}${(state.lastResult&&state.lastResult.res&&state.lastResult.res.beloteConsommee)?' (consommée pour remplir le contrat)':' (+20)'}`:''}`));
+  w.appendChild(el('div','res-det',`Plis — Nous <b>${state.ptsNous}</b> · Eux <b>${state.ptsEux}</b>${der}${state.belote?` · Belote : ${state.belote}${(state.lastResult&&state.lastResult.res&&state.lastResult.res.beloteConsommee)?' (consommée pour remplir le contrat)':(state.lastResult&&state.lastResult.res&&state.lastResult.res.beloteNulle)?' (en défense : non comptée)':' (+20)'}`:''}`));
   w.appendChild(el('div','res-gain',`Cette donne — Nous <b>+${res.NOUS}</b> · Eux <b>+${res.EUX}</b>`));
   if(state.dernierPli)w.appendChild(btn('Dernier pli',()=>ouvreDernierPli(),'ghost'));
   if(state.phase==='fin'){const g=state.scoreNous>state.scoreEux?'Nous':(state.scoreEux>state.scoreNous?'Eux':'Égalité');w.appendChild(el('div','res-fin',g==='Égalité'?'Partie nulle !':`Partie terminée — <b>${g}</b> l'emporte ${state.scoreNous}–${state.scoreEux} !`));w.appendChild(btn('Nouvelle partie',()=>ouvreMenu(),'primaire'));}
@@ -2682,8 +2683,8 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v98';
-let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
+const VER='v99';
+let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
 const aStockage=(typeof localStorage!=='undefined');
@@ -2704,7 +2705,7 @@ function chargerPrefs(){
     if(p.iaNiveaux)for(const q of [1,2,3])if(['debutant','normal','expert'].includes(p.iaNiveaux[q]))iaNiveaux[q]=p.iaNiveaux[q];
     net.codePerso=codePropre(p.codePerso);net.dernierCode=codePropre(p.dernierCode);net.dernierNom=String(p.dernierNom||'').slice(0,14);
     if(typeof p.montrerInterp==='boolean')montrerInterp=p.montrerInterp;
-    if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(typeof p.regles.contreBloque==='boolean')regles.contreBloque=p.regles.contreBloque;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
+    if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(typeof p.regles.contreBloque==='boolean')regles.contreBloque=p.regles.contreBloque;if(typeof p.regles.beloteDef==='boolean')regles.beloteDef=p.regles.beloteDef;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
     if(typeof p.sonOn==='boolean')sonOn=p.sonOn;
     quatreCouleurs=(p.quatreCouleurs===true);grandesCartes=(p.grandesCartes===true);appliquerConfort();
     if(['lente','normale','rapide'].includes(p.vitesseJeu))vitesseJeu=p.vitesseJeu;if(['normale','grande','tresgrande'].includes(p.tailleTexte))tailleTexte=p.tailleTexte;appliquerVitesse();appliquerTexte();
@@ -2804,7 +2805,7 @@ function vuePour(g){
   const swap=(g%2)===1;
   const T=x=>x==null?null:(swap?(x==='NOUS'?'EUX':(x==='EUX'?'NOUS':x)):x);
   const swapTxt=l=>(!swap||l.indexOf('\ud83d\udcac')===0)?l:l.replace(/Nous/g,'\u0001').replace(/Eux/g,'Nous').replace(/\u0001/g,'Eux');
-  const res=state.lastResult?{cap:state.lastResult.cap,res:{reussi:state.lastResult.res.reussi,
+  const res=state.lastResult?{cap:state.lastResult.cap,res:{reussi:state.lastResult.res.reussi,beloteConsommee:state.lastResult.res.beloteConsommee,beloteNulle:state.lastResult.res.beloteNulle,
     NOUS:swap?state.lastResult.res.EUX:state.lastResult.res.NOUS,
     EUX:swap?state.lastResult.res.NOUS:state.lastResult.res.EUX}}:null;
   return{t:'etat',siege:g,
@@ -3630,6 +3631,7 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <label>Contrat réussi<select id="sel-reussi" class="inp-nom"><option value="contrat" ${regles.reussi==='contrat'?'selected':''}>Contrat seul (maison)</option><option value="total" ${regles.reussi==='total'?'selected':''}>Contrat + points de plis</option></select></label>
 <label>Défense sur réussi<select id="sel-defm" class="inp-nom"><option value="non" ${!regles.defMarque?'selected':''}>Ne marque rien (maison)</option><option value="oui" ${regles.defMarque?'selected':''}>Marque ses points</option></select></label>
 <label>Contre<select id="sel-ctrbloq" class="inp-nom"><option value="oui" ${regles.contreBloque!==false?'selected':''}>Bloque les enchères (maison)</option><option value="non" ${regles.contreBloque===false?'selected':''}>Ne bloque pas : on peut surenchérir</option></select></label>
+<label>Belote en défense<select id="sel-beldef" class="inp-nom"><option value="oui" ${regles.beloteDef!==false?'selected':''}>Comptée (+20 pour la défense)</option><option value="non" ${regles.beloteDef===false?'selected':''}>Non comptée : seule celle du preneur compte</option></select></label>
 <label>Chute<select id="sel-chute" class="inp-nom"><option value="160" ${regles.chute==='160'?'selected':''}>Défense 160 (maison)</option><option value="160+contrat" ${regles.chute==='160+contrat'?'selected':''}>Défense 160 + contrat</option></select></label>
 </div>
 <p class="note">Ces options s'appliquent aux donnes non contrées ; contré/surcontré reste au barème ×2/×4. La belote suit toujours la règle « consommée si elle remplit le contrat ». L'ordinateur tient compte du barème choisi.</p>
@@ -3661,7 +3663,7 @@ function demanderAbandon(suite){
 function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 <h3>Le jeu</h3><p>32 cartes, 4 joueurs, 2 équipes : vous et Nord contre Est et Ouest. 8 plis par donne. On doit fournir la couleur demandée ; à l'atout, monter si possible.</p>
 <p><b>Coupe :</b> sans la couleur demandée : si votre <b>partenaire est maître</b>, vous êtes libre (défausse ou coupe au choix). Si un <b>adversaire est maître</b>, vous devez <b>couper</b> ; et s'il y a déjà un atout adverse, <b>surcouper</b> si possible — sinon vous pouvez <b>pisser</b> (pas de sous-coupe obligatoire).</p>
-<h3>Valeurs des cartes</h3><p>Atout : V 20 · 9 14 · As 11 · 10 10 · R 4 · D 3 · 8/7 0. Hors atout : As 11 · 10 10 · R 4 · D 3 · V 2 · reste 0. Total 152 + 10 de der = 162. Belote-Rebelote (R+D d'atout) : +20, toujours acquise — <b>sauf si elle sert à remplir le contrat</b> (points de plis &lt; contrat ≤ points + 20) : elle est alors consommée et ne s'ajoute pas au score. Annoncée automatiquement quand vous les jouez.</p>
+<h3>Valeurs des cartes</h3><p>Atout : V 20 · 9 14 · As 11 · 10 10 · R 4 · D 3 · 8/7 0. Hors atout : As 11 · 10 10 · R 4 · D 3 · V 2 · reste 0. Total 152 + 10 de der = 162. Belote-Rebelote (R+D d'atout) : +20, toujours acquise — <b>sauf si elle sert à remplir le contrat</b> (points de plis &lt; contrat ≤ points + 20) : elle est alors consommée et ne s'ajoute pas au score. Annoncée automatiquement quand vous les jouez. Réglage possible (Partie › Réglages avancés) : la belote de la <b>défense</b> peut ne pas compter, seule celle du preneur rapportant alors 20 points.</p>
 <h3>Comptage</h3><ul>
 <li><b>Contrat réussi</b> (sans contre) : l'attaque marque <b>la valeur du contrat</b> (ses points de plis ne comptent pas) ; la défense ne marque <b>rien</b>.</li>
 <li><b>Dedans</b> (chute) : la défense marque <b>160</b>.</li>
