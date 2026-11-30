@@ -111,6 +111,25 @@ async function listerDocs(acces, col) {
   }
   return out;
 }
+// création seulement si le document n'existe pas encore (réservation d'un pseudo) : false s'il existe déjà
+async function creerDoc(acces, col, id, donnees) {
+  const r = await fetch(cheminDoc(col, id) + '?currentDocument.exists=false', { method: 'PATCH', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: enc(donnees).mapValue.fields }) });
+  if (r.ok) return true;
+  if (r.status === 400 || r.status === 409 || r.status === 412) return false;
+  throw new Error('creation');
+}
+// pseudo des parties en ligne : unique sans tenir compte des majuscules, des accents ni des séparateurs
+const PSEUDOS_RESERVES = ['admin', 'administrateur', 'editeur', 'moderateur', 'support', 'belote', 'belotecontree', 'joueur', 'invite', 'ordinateur', 'ia', 'nord', 'sud', 'est', 'ouest', 'arverveine'];
+function clePseudo(p) { return String(p || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function pseudoValide(p) {
+  const v = String(p || '').replace(/\s+/g, ' ').trim();
+  if (v.length < 3 || v.length > 14) return { ok: false, message: 'Le pseudo doit compter de 3 à 14 caractères.' };
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(v)) return { ok: false, message: 'Lettres, chiffres, espace, point, tiret et souligné seulement.' };
+  const c = clePseudo(v);
+  if (c.length < 3) return { ok: false, message: 'Le pseudo doit compter au moins 3 lettres ou chiffres.' };
+  if (PSEUDOS_RESERVES.includes(c)) return { ok: false, message: 'Ce pseudo est réservé.' };
+  return { ok: true, pseudo: v, cle: c };
+}
 // nom et adresse de quelques comptes, d'après leur identifiant : { uid: { nom, email } }
 async function infosUtilisateurs(acces, uids) {
   const out = {}; const liste = uids.filter((u) => typeof u === 'string' && u);
@@ -162,4 +181,4 @@ function normaliserDroits(d) {
   return v;
 }
 
-module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, infosUtilisateurs, listerDocs, listerUtilisateurs, normaliserDroits, enc, dec };
+module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, infosUtilisateurs, creerDoc, clePseudo, pseudoValide, listerDocs, listerUtilisateurs, normaliserDroits, enc, dec };

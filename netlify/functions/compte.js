@@ -80,12 +80,13 @@ exports.handler = async (event) => {
       if (!autorise) return G.rep(403, { ok: false, message: 'Réservé à l\'éditeur.' });
     }
     if (corps.action === 'liste') {
-      const [comptes, tous, attente] = await Promise.all([G.listerUtilisateurs(acces), G.listerDocs(acces, 'droits'), G.listerDocs(acces, 'cadeaux')]);
+      const [comptes, tous, attente, fiches] = await Promise.all([G.listerUtilisateurs(acces), G.listerDocs(acces, 'droits'), G.listerDocs(acces, 'cadeaux'), G.listerDocs(acces, 'amis').catch(() => [])]);
+      const pseudoDe = {}; for (const f of fiches) if (f && typeof f.pseudo === 'string') pseudoDe[f.id] = f.pseudo.slice(0, 16);
       const parUid = {}; for (const d of tous) parUid[d.id] = G.normaliserDroits(d);
       const t = Date.now();
       const joueurs = comptes.map((c) => { const d = parUid[c.uid] || G.normaliserDroits(null);
         const niveau = d.famille ? 'famille' : d.coachExpire > t ? 'abonne' : d.offertExpire > t ? 'offert' : 'gratuit';
-        return { email: c.email, nom: c.nom, cree: c.cree, vu: c.vu, acces: niveau, jusqua: niveau === 'abonne' ? d.coachExpire : niveau === 'offert' ? d.offertExpire : 0, ligne: d.ligne, articles: d.articles.length };
+        return { email: c.email, nom: c.nom, pseudo: pseudoDe[c.uid] || '', cree: c.cree, vu: c.vu, acces: niveau, jusqua: niveau === 'abonne' ? d.coachExpire : niveau === 'offert' ? d.offertExpire : 0, ligne: d.ligne, articles: d.articles.length };
       }).sort((a, b) => (b.vu || 0) - (a.vu || 0));
       return G.rep(200, { ok: true, joueurs, attente: attente.map((x) => ({ email: x.id, type: x.type, mois: x.mois || 0, le: x.le || 0 })) });
     }
@@ -151,6 +152,7 @@ exports.handler = async (event) => {
           if (lui && Array.isArray(lui.liste) && lui.liste.includes(joueur.uid)) { lui.liste = lui.liste.filter((x) => x !== joueur.uid); await G.ecrireDoc(acces, 'amis', uid, lui); }
         }
         if (typeof am.code === 'string' && am.code) await G.supprimerDoc(acces, 'codesAmi', am.code);
+        if (typeof am.pseudo === 'string' && am.pseudo) { const cp = G.clePseudo(am.pseudo); const pd = cp ? await G.lireDoc(acces, 'pseudos', cp) : null; if (pd && pd.uid === joueur.uid) await G.supprimerDoc(acces, 'pseudos', cp); }
         await G.supprimerDoc(acces, 'amis', joueur.uid);
       }
       await G.supprimerDoc(acces, 'joueurs', joueur.uid);

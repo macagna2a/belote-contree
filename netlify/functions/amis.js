@@ -22,11 +22,12 @@ const cleEmail = (e) => { const v = String(e || '').trim().toLowerCase(); return
 // adresse à demi masquée pour reconnaître un ami sans l'exposer : « seb…@gmail.com »
 const masquer = (e) => { const m = /^([^@]{1,3})[^@]*(@.+)$/.exec(String(e || '')); return m ? m[1] + '\u2026' + m[2] : ''; };
 
-function vide() { return { code: '', prenom: '', liste: [], jetons: [], invitations: [], envois: [], recherches: [] }; }
+function vide() { return { code: '', prenom: '', pseudo: '', liste: [], jetons: [], invitations: [], envois: [], recherches: [] }; }
 function normal(d) {
   const v = vide(); if (!d || typeof d !== 'object') return v;
   v.code = typeof d.code === 'string' ? d.code : '';
   v.prenom = propre(d.prenom, 14);
+  v.pseudo = propre(d.pseudo, 14);
   v.liste = Array.isArray(d.liste) ? d.liste.filter((x) => typeof x === 'string').slice(0, MAX_AMIS) : [];
   v.jetons = Array.isArray(d.jetons) ? d.jetons.filter((x) => typeof x === 'string').slice(-MAX_JETONS) : [];
   const t = Date.now();
@@ -76,7 +77,7 @@ exports.handler = async (event) => {
     const fiche = async (d) => {
       const fiches = await Promise.all(d.liste.map(async (uid) => ({ uid, a: await lire(uid) })));
       let infos = {}; try { infos = await G.infosUtilisateurs(acces, d.liste); } catch (e) { infos = {}; }
-      return fiches.map(({ uid, a }) => { const i = infos[uid] || {}; const nom = a.prenom || propre(String(i.nom || '').split(' ')[0], 14) || (i.email ? propre(i.email.split('@')[0], 14) : '') || 'Joueur';
+      return fiches.map(({ uid, a }) => { const i = infos[uid] || {}; const nom = a.pseudo || a.prenom || propre(String(i.nom || '').split(' ')[0], 14) || (i.email ? propre(i.email.split('@')[0], 14) : '') || 'Joueur';
         return { uid, prenom: nom, info: masquer(i.email) }; });
     };
     let m = await lire(moi);
@@ -85,7 +86,20 @@ exports.handler = async (event) => {
 
     if (corps.action === 'etat') {
       if (corps.prenom) await ecrire(moi, m);
-      return G.rep(200, { ok: true, code: m.code, amis: await fiche(m), invitations: m.invitations });
+      return G.rep(200, { ok: true, code: m.code, pseudo: m.pseudo, amis: await fiche(m), invitations: m.invitations });
+    }
+    if (corps.action === 'pseudo') {
+      const v = G.pseudoValide(corps.pseudo);
+      if (!v.ok) return G.rep(200, { ok: false, message: v.message });
+      const ancien = m.pseudo ? G.clePseudo(m.pseudo) : '';
+      if (v.cle !== ancien) {
+        const pris = await G.lireDoc(acces, 'pseudos', v.cle);
+        if (pris && pris.uid !== moi) return G.rep(200, { ok: false, message: 'Ce pseudo est déjà pris : choisissez-en un autre.' });
+        if (!pris && !(await G.creerDoc(acces, 'pseudos', v.cle, { uid: moi, pseudo: v.pseudo }))) return G.rep(200, { ok: false, message: 'Ce pseudo est déjà pris : choisissez-en un autre.' });
+        if (ancien) await G.supprimerDoc(acces, 'pseudos', ancien);
+      } else await G.ecrireDoc(acces, 'pseudos', v.cle, { uid: moi, pseudo: v.pseudo });
+      m.pseudo = v.pseudo; await ecrire(moi, m);
+      return G.rep(200, { ok: true, pseudo: m.pseudo });
     }
     if (corps.action === 'ajouter') {
       let lien = null;
@@ -98,11 +112,18 @@ exports.handler = async (event) => {
         if (!u) return G.rep(200, { ok: false, message: 'Aucun joueur n\'a encore de compte avec cette adresse. Demandez-lui de se connecter une première fois au jeu, ou envoyez-lui votre code.' });
         lien = { uid: u.uid };
       } else {
-        const code = String(corps.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-        lien = code.length === 6 ? await G.lireDoc(acces, 'codesAmi', code) : null;
-        if (!lien || !lien.uid) return G.rep(200, { ok: false, message: 'Code ami inconnu.' });
+        // un pseudo, ou un code ami (6 caractères) : on essaie le pseudo d'abord, puis le code
+        const terme = String(corps.pseudo || corps.code || '').slice(0, 40);
+        const cle = G.clePseudo(terme);
+        const p = cle.length >= 3 ? await G.lireDoc(acces, 'pseudos', cle) : null;
+        if (p && p.uid) lien = { uid: p.uid };
+        else {
+          const code = terme.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          lien = code.length === 6 ? await G.lireDoc(acces, 'codesAmi', code) : null;
+        }
+        if (!lien || !lien.uid) return G.rep(200, { ok: false, message: corps.pseudo ? 'Aucun joueur avec ce pseudo ou ce code.' : 'Code ami inconnu.' });
       }
-      if (lien.uid === moi) return G.rep(200, { ok: false, message: corps.email ? 'C\'est votre propre adresse.' : 'C\'est votre propre code.' });
+      if (lien.uid === moi) return G.rep(200, { ok: false, message: corps.email ? 'C\'est votre propre adresse.' : corps.pseudo ? 'C\'est vous !' : 'C\'est votre propre code.' });
       const lui = await lire(lien.uid);
       if (m.liste.length >= MAX_AMIS || lui.liste.length >= MAX_AMIS) return G.rep(200, { ok: false, message: 'Liste d\'amis pleine.' });
       if (!m.liste.includes(lien.uid)) m.liste.push(lien.uid);
@@ -131,7 +152,7 @@ exports.handler = async (event) => {
       if (m.envois.length >= MAX_ENVOIS_HEURE) return G.rep(200, { ok: false, message: 'Trop d\'invitations envoyées : réessayez dans une heure.' });
       const lui = await lire(uid);
       if (!lui.liste.includes(moi)) return G.rep(200, { ok: false, message: 'Ce joueur n\'est pas dans vos amis.' });
-      const qui = m.prenom || 'Un ami';
+      const qui = m.pseudo || m.prenom || 'Un ami';
       lui.invitations = lui.invitations.filter((x) => x.de !== moi).concat([{ de: moi, prenom: qui, table, ouverte, le: Date.now() }]).slice(-MAX_INVIT);
       const lien = 'https://belote-verveine.netlify.app/?' + (ouverte ? 'ouverte=' : 'table=') + table;
       const n = await envoyerNotif(lui.jetons, 'Belote Contrée', qui + ' vous invite à sa table. Touchez pour la rejoindre.', lien);
