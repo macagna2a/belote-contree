@@ -557,12 +557,12 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   .pli-slot,.pli-slot .carte{width:36px;height:52px}
   #plaque{transform:translate(-50%,-50%) scale(.5)}
 }
-  details.cat-sys{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:8px 0}details.cat-sys summary{cursor:pointer}details.cat-sys .note{font-weight:normal}
+  div.ed-compte{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;word-break:break-all}details.cat-sys{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:8px 0}details.cat-sys summary{cursor:pointer}details.cat-sys .note{font-weight:normal}
 </style>
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v102"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v102</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v103"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v103</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2690,7 +2690,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v102';
+const VER='v103';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -4237,6 +4237,7 @@ function ouvreOutilsEditeur(){
     +'<div class="noms-grid"><label>Adresse e-mail<input id="ed-email" class="inp-nom" type="email" autocomplete="off" placeholder="prenom@gmail.com"></label>'
     +'<label>Accès<select id="ed-type" class="inp-nom"><option value="3">3 mois offerts</option><option value="6">6 mois offerts</option><option value="12">12 mois offerts</option><option value="famille">Accès complet sans limite (famille)</option><option value="retirer">Retirer l\'accès offert</option></select></label></div>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-ed-offrir" onclick="offrirAcces()">Valider</button></div><p id="ed-offre" class="note"></p>'
+    +'<h3>Comptes joueurs</h3><div class="menu-opts"><button class="btn ghost" id="btn-ed-liste" onclick="listerComptes()">Afficher la liste</button></div><input id="ed-filtre" class="inp-nom" type="search" placeholder="Filtrer (adresse, nom)" oninput="filtrerComptes()" hidden><div id="ed-liste"></div>'
     +'<h3>Produits Google Play</h3><p>Création des '+CATALOGUE.length+' thèmes dans Google Play (1,99 € la pièce, 4,99 € le pack). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
 }
 function offrirAcces(){
@@ -4247,9 +4248,29 @@ function offrirAcces(){
   const corps={action:'offrir',email:em,type:(v==='famille'||v==='retirer')?v:'mois',mois:parseInt(v,10)||0};
   return jetonCompte().then(function(t){corps.idToken=t;return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corps)});})
     .then(function(r){return r.json().catch(function(){return null;});})
-    .then(function(r){COMPTE.occupe=false;dire(r&&r.message?((r.ok?'\u2713 ':'')+em+' : '+r.message):'Échec : réessayez.');return !!(r&&r.ok);})
+    .then(function(r){COMPTE.occupe=false;dire(r&&r.message?((r.ok?'\u2713 ':'')+em+' : '+r.message):'Échec : réessayez.');if(r&&r.ok&&COMPTES_ED)listerComptes();return !!(r&&r.ok);})
     .catch(function(){COMPTE.occupe=false;dire('Serveur injoignable.');return false;});
 }
+let COMPTES_ED=null;
+function listerComptes(){
+  const z=document.getElementById('ed-liste');if(z)z.innerHTML='<p class="note">Chargement…</p>';
+  return jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'liste',idToken:t})});})
+    .then(function(r){return r.json();}).then(function(r){if(!r||!r.ok){if(z)z.innerHTML='<p class="note">'+esc((r&&r.message)||'Liste indisponible.')+'</p>';return false;}
+      COMPTES_ED=r;const f=document.getElementById('ed-filtre');if(f)f.hidden=false;filtrerComptes();return true;})
+    .catch(function(){if(z)z.innerHTML='<p class="note">Serveur injoignable.</p>';return false;});
+}
+function filtrerComptes(){
+  const z=document.getElementById('ed-liste'),r=COMPTES_ED;if(!z||!r)return;
+  const q=String((document.getElementById('ed-filtre')||{}).value||'').trim().toLowerCase();
+  const date=function(t){return t?new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'—';};
+  const lib=function(j){return j.acces==='famille'?'<b>Accès complet</b>':j.acces==='abonne'?'<b>Abonné</b> jusqu\'au '+date(j.jusqua):j.acces==='offert'?'<b>Offert</b> jusqu\'au '+date(j.jusqua):'Gratuit · en ligne '+Math.min(j.ligne,PARTIES_LIGNE_OFFERTES)+'/'+PARTIES_LIGNE_OFFERTES;};
+  const n={famille:0,abonne:0,offert:0,gratuit:0};r.joueurs.forEach(function(j){n[j.acces]=(n[j.acces]||0)+1;});
+  const vus=r.joueurs.filter(function(j){return !q||(j.email+' '+j.nom).toLowerCase().indexOf(q)>=0;});
+  z.innerHTML='<p class="note">'+r.joueurs.length+' comptes · '+n.abonne+' abonné(s) · '+n.offert+' offert(s) · '+n.famille+' accès complet · '+n.gratuit+' gratuit(s). Touchez un compte pour lui offrir un accès.</p>'
+    +vus.map(function(j){return '<div class="ed-compte" onclick="choisirCompteEd(this.dataset.email)" data-email="'+esc(j.email)+'"><b>'+esc(j.email||'(sans adresse)')+'</b>'+(j.nom?' · '+esc(j.nom):'')+'<br><span class="note">'+lib(j)+' · créé le '+date(j.cree)+' · vu le '+date(j.vu)+(j.articles?' · '+j.articles+' achat(s)':'')+'</span></div>';}).join('')
+    +(r.attente.length?'<h3>En attente de première connexion</h3>'+r.attente.filter(function(a){return !q||a.email.toLowerCase().indexOf(q)>=0;}).map(function(a){return '<div class="ed-compte" onclick="choisirCompteEd(this.dataset.email)" data-email="'+esc(a.email)+'"><b>'+esc(a.email)+'</b><br><span class="note">'+(a.type==='famille'?'Accès complet':a.mois+' mois offerts')+' · décidé le '+date(a.le)+'</span></div>';}).join(''):'');
+}
+function choisirCompteEd(email){const e=document.getElementById('ed-email');if(e){e.value=email||'';e.scrollIntoView({block:'center',behavior:'smooth'});e.focus();}}
 function creerProduitsPlay(essai){
   const j=document.getElementById('ed-journal'),dire=function(t){if(j){j.textContent+=t+'\n';j.scrollTop=j.scrollHeight;}};
   if(COMPTE.occupe)return Promise.resolve(false);COMPTE.occupe=true;if(j)j.textContent='';

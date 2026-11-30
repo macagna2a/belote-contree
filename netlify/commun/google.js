@@ -99,6 +99,30 @@ async function supprimerUtilisateur(acces, uid) {
   const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:delete', { method: 'POST', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: uid }) });
   if (!r.ok) throw new Error('utilisateur');
 }
+// tous les documents d'une collection : [{ id, ...champs }]
+async function listerDocs(acces, col) {
+  const out = []; let page = '';
+  for (let i = 0; i < 50; i++) {
+    const r = await fetch('https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/databases/(default)/documents/' + col + '?pageSize=300' + (page ? '&pageToken=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + acces } });
+    if (!r.ok) throw new Error('liste');
+    const j = await r.json();
+    for (const d of j.documents || []) out.push(Object.assign({ id: decodeURIComponent(String(d.name || '').split('/').pop()) }, dec({ mapValue: { fields: d.fields || {} } })));
+    if (!j.nextPageToken) break; page = j.nextPageToken;
+  }
+  return out;
+}
+// tous les comptes joueurs (adresse, dates de création et de dernière connexion)
+async function listerUtilisateurs(acces) {
+  const out = []; let page = '';
+  for (let i = 0; i < 50; i++) {
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:batchGet?maxResults=500' + (page ? '&nextPageToken=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + acces } });
+    if (!r.ok) throw new Error('comptes');
+    const j = await r.json();
+    for (const u of j.users || []) out.push({ uid: u.localId, email: u.email || '', nom: u.displayName || '', cree: Number(u.createdAt) || 0, vu: Number(u.lastLoginAt) || Number(u.lastRefreshAt && Date.parse(u.lastRefreshAt)) || 0 });
+    if (!j.nextPageToken) break; page = j.nextPageToken;
+  }
+  return out;
+}
 // compte joueur correspondant à une adresse e-mail (null s'il n'existe pas encore)
 async function trouverUtilisateur(acces, email) {
   const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:lookup', { method: 'POST', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: [email] }) });
@@ -123,4 +147,4 @@ function normaliserDroits(d) {
   return v;
 }
 
-module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, normaliserDroits, enc, dec };
+module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, listerDocs, listerUtilisateurs, normaliserDroits, enc, dec };

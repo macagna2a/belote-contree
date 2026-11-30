@@ -72,12 +72,24 @@ exports.handler = async (event) => {
       return G.rep(200, { ok: true, applique: true, droits });
     }
 
-    // l'éditeur offre (ou retire) un accès à un joueur désigné par son adresse e-mail
-    if (corps.action === 'offrir') {
+    // outils de l'éditeur : liste des comptes, offre ou retrait d'un accès
+    if (corps.action === 'offrir' || corps.action === 'liste') {
       const moi = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
       const editeurs = String(process.env.EDITEURS || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
       const autorise = editeurs.length ? (joueur.emailVerifie && editeurs.includes(cleEmail(joueur.email))) : moi.famille;
       if (!autorise) return G.rep(403, { ok: false, message: 'Réservé à l\'éditeur.' });
+    }
+    if (corps.action === 'liste') {
+      const [comptes, tous, attente] = await Promise.all([G.listerUtilisateurs(acces), G.listerDocs(acces, 'droits'), G.listerDocs(acces, 'cadeaux')]);
+      const parUid = {}; for (const d of tous) parUid[d.id] = G.normaliserDroits(d);
+      const t = Date.now();
+      const joueurs = comptes.map((c) => { const d = parUid[c.uid] || G.normaliserDroits(null);
+        const niveau = d.famille ? 'famille' : d.coachExpire > t ? 'abonne' : d.offertExpire > t ? 'offert' : 'gratuit';
+        return { email: c.email, nom: c.nom, cree: c.cree, vu: c.vu, acces: niveau, jusqua: niveau === 'abonne' ? d.coachExpire : niveau === 'offert' ? d.offertExpire : 0, ligne: d.ligne, articles: d.articles.length };
+      }).sort((a, b) => (b.vu || 0) - (a.vu || 0));
+      return G.rep(200, { ok: true, joueurs, attente: attente.map((x) => ({ email: x.id, type: x.type, mois: x.mois || 0, le: x.le || 0 })) });
+    }
+    if (corps.action === 'offrir') {
       const cle = cleEmail(corps.email);
       if (!cle) return G.rep(200, { ok: false, message: 'Adresse e-mail invalide.' });
       const type = ['famille', 'retirer', 'mois'].includes(corps.type) ? corps.type : '';
