@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v110"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v110</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v111"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v111</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2751,7 +2751,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v110';
+const VER='v111';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3552,8 +3552,13 @@ function ouvreResultatJour(){
 }
 function partager(texte,url,ok){
   const dire=function(t){const m=document.getElementById('pro-msg')||document.getElementById('inv-msg');if(m)m.textContent=t;else{net.statut=t;majLobby();}};
-  try{if(navigator.share){navigator.share({title:'Belote Contr\u00e9e',text:texte,url:url}).catch(function(){});return;}}catch(e){}
-  try{navigator.clipboard.writeText(texte+' '+url).then(function(){dire(ok||'Copi\u00e9 : collez-le dans un message.');},function(){dire(texte+' '+url);});}catch(e){dire(texte+' '+url);}
+  // le texte reste toujours visible et sélectionnable : rien ne se perd si le partage ou le presse-papiers échoue
+  const montrer=function(t){dire(t);try{const m=document.getElementById('pro-msg')||document.getElementById('inv-msg');if(m)m.innerHTML=esc(t)+'<br><input class="inp-nom lien-copie" readonly value="'+esc(url)+'" onclick="this.select()">';}catch(e){}};
+  const copier=function(){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(texte+' '+url).then(function(){montrer(ok||'Copi\u00e9 : collez-le dans un message.');},function(){montrer('Copiez ce lien :');});return;}}catch(e){}montrer('Copiez ce lien :');};
+  // le partage natif sur téléphone ; sur ordinateur, la copie (la fenêtre de partage de Windows échoue souvent sans rien dire)
+  let mobile=false;try{mobile=matchMedia('(pointer:coarse)').matches;}catch(e){}
+  try{if(navigator.share&&mobile){navigator.share({title:'Belote Contr\u00e9e',text:texte,url:url}).catch(function(e){if(!e||e.name!=='AbortError')copier();});return;}}catch(e){}
+  copier();
 }
 function adresseJeu(){try{return location.origin+location.pathname;}catch(e){return '';}}
 function partagerJour(jour){partager('Belote Contr\u00e9e \u2014 donne du jour du '+libelleDate(jour)+' : '+texteJour(jour)+'. Et toi, combien ?',adresseJeu());}
