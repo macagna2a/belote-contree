@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v103"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v103</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v104"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v104</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -708,7 +708,10 @@ const SYSTEMES={
   maison:{id:'maison',nom:'Convention maison',opening:conventionOpening,response:conventionResponse,suite:true}
 };
 function bonusDepart(p){if(p==null||!state||state.dealer==null)return 0;return teamOf((state.dealer+1)%4)===teamOf(p)?1:-1;}
-function sysDe(p){let id=teamOf(p)==='NOUS'?(state.sysNous||'maison'):(state.sysEux||'maison');if(id==='groupees'||id==='degroupees')id='grdg';return SYSTEMES[id]||SYSTEMES.maison;}
+const SYS_DEFAUT='classique';   // système de tous ; les autres et le système personnel sont réservés aux abonnés
+function sysPermis(id){return id==='classique'||proActif();}
+function borneSys(){try{if(!state)return;if(!sysPermis(state.sysNous||SYS_DEFAUT))state.sysNous='classique';if(!sysPermis(state.sysEux||SYS_DEFAUT))state.sysEux='classique';}catch(e){}}
+function sysDe(p){let id=teamOf(p)==='NOUS'?(state.sysNous||SYS_DEFAUT):(state.sysEux||SYS_DEFAUT);if(id==='groupees'||id==='degroupees')id='grdg';return SYSTEMES[id]||SYSTEMES.maison;}
 /* ===== SYSTÈMES : CLASSIQUE · 80-2AS · PETIT JEU · GROUPÉES · DÉGROUPÉES ===== */
 function nbFausses(hand,S){
   let f=0;
@@ -1012,14 +1015,14 @@ const MEMO_MAISON='<p class="note"><b>Convention maison :</b> 80 = V + 2 atouts 
 function memoSysteme(id){if(id==='maison')return MEMO_MAISON;const x=SYSTEMES[id];if(x&&x.perso)return '<p class="note"><b>'+esc(x.nom)+' :</b> système créé avec l\u2019éditeur de systèmes. Ouvrez l\u2019éditeur pour en voir le détail.</p>';return MEMO_SYS[id]||'';}
 function resumeSysteme(id){const x=SYSTEMES[id];if(x&&x.perso)return 'Votre système personnel, créé avec l\u2019éditeur.';return RESUME_SYS[id]||'';}
 function ouvreCatalogueSys(){
-  const nous=state.sysNous||'maison',eux=state.sysEux||'maison';
+  const nous=state.sysNous||SYS_DEFAUT,eux=state.sysEux||SYS_DEFAUT;
   ouvre('<h2>Catalogue des systèmes d\u2019annonces</h2><p>Chaque camp annonce selon son système. Choisissez-les dans <b>Partie \u203a Réglages avancés \u203a Annonces</b>. Touchez un système pour le détail.</p>'
     +Object.values(SYSTEMES).map(function(x){const tags=(x.id===nous?' <span class="tag">votre camp</span>':'')+(x.id===eux?' <span class="tag">adversaires</span>':'');
       return '<details class="cat-sys"'+(x.id===nous?' open':'')+'><summary><b>'+esc(x.nom)+'</b>'+tags+'<br><span class="note">'+resumeSysteme(x.id)+'</span></summary>'+memoSysteme(x.id)+'</details>';}).join('')
     +'<p class="note">Tous les systèmes ont le même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère</b> sur l\u2019adversaire (+10 \u2248 couple V/9, +20 = 4 atouts dont le couple, +30 = maître, +40 = maître + coupe). Une surenchère de +10 sert à garder la main : le partenaire n\u2019y répond pas (à partir de +20, il peut répondre).</p>'
     +'<div class="menu-opts"><button class="btn ghost" onclick="ouvreAnnonces()">\u2190 Mémo des annonces</button></div>');
 }
-function majDescSys(){const el=document.getElementById('desc-sys');if(!el)return;const a=(document.getElementById('sys-nous')||{}).value||'maison',b=(document.getElementById('sys-eux')||{}).value||'maison';
+function majDescSys(){const el=document.getElementById('desc-sys');if(!el)return;const a=(document.getElementById('sys-nous')||{}).value||SYS_DEFAUT,b=(document.getElementById('sys-eux')||{}).value||SYS_DEFAUT;
   el.innerHTML='<b>Votre camp — '+esc((SYSTEMES[a]||{}).nom||'')+' :</b> '+resumeSysteme(a)+(b!==a?'<br><b>Adversaires — '+esc((SYSTEMES[b]||{}).nom||'')+' :</b> '+resumeSysteme(b):'');}
 const MEMO_SYS={get groupees(){return this.grdg;},get degroupees(){return this.grdg;},
   classique:'<p class="note"><b>Classique :</b> 80 \u2248 4 lev\u00e9es \u00b7 90 = 3 atouts dont le couple V/9 \u00b7 100 = ma\u00eetre (4 atouts) \u00b7 110 = ma\u00eetre + une coupe \u00b7 120 = 2 fausses cartes \u00b7 130 = 1 fausse carte. Surench\u00e8re sur l\'adversaire : +10 \u2248 couple, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. R\u00e9ponse du partenaire : +10 par As.</p>',
@@ -1977,6 +1980,7 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   const sn=document.getElementById('sys-nous'),se=document.getElementById('sys-eux');
   if(sn&&sn.value&&SYSTEMES[sn.value])state.sysNous=sn.value;
   if(se&&se.value&&SYSTEMES[se.value])state.sysEux=se.value;
+  borneSys();
   const sa=document.getElementById('sel-appel');if(sa&&(sa.value==='direct'||sa.value==='indirect'))modeAppelNous=sa.value;
   const sae=document.getElementById('sel-appel-eux');if(sae&&(sae.value==='direct'||sae.value==='indirect'))modeAppelEux=sae.value;
   const sg=document.getElementById('sel-grdg');if(sg&&(sg.value==='groupees'||sg.value==='degroupees'))styleGrDg=sg.value;
@@ -2029,7 +2033,7 @@ function clearBulles(){for(let p=0;p<4;p++){const el=document.querySelector('#s'
 function nouvellePartie(target){
   const enLigneHote=net.mode==='hote'&&Object.keys(net.conns).some(function(s){return !!net.conns[s];}),pid=Date.now().toString(36);
   if(enLigneHote&&!compterPartieLigne(net.code+'|'+pid)){refusLigne();return;}
-  state={pid:pid,scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||'maison'):'maison',sysEux:state?(state.sysEux||'maison'):'maison',histoDonnes:[]};if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
+  state={pid:pid,scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||SYS_DEFAUT):SYS_DEFAUT,sysEux:state?(state.sysEux||SYS_DEFAUT):SYS_DEFAUT,histoDonnes:[]};borneSys();if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
 function donne(){
   epoch++;busy=false;
   // donne du jour : mêmes mains pour tous ; si tout le monde passe, la redonne suivante est elle aussi la même pour tous
@@ -2315,7 +2319,7 @@ function coachEnchereTexte(){
   const hand=state.hands[0],cur=state.bid,curRank=cur?bidRank(cur.value):0;
   if(state.coef>=2)return contreGele()?'Coach : contré — passez, ou surcontrez si vous êtes très fort.':'Coach : contré — passez, surcontrez si vous êtes très fort, ou annoncez plus haut pour sortir du contre.';
   const partnerOpen=state.auction.find(b=>b.player===2&&b.isOpening),jaiParle=state.auction.some(b=>b.player===0);
-  const syN=SYSTEMES[state.sysNous||'maison'];
+  const syN=SYSTEMES[state.sysNous||SYS_DEFAUT];
   if(partnerOpen&&!jaiParle&&partnerOpen.sur)return 'Coach : Nord a surench\u00e9ri de +10 sur l\u2019adversaire pour garder la main \u2014 ce n\u2019est pas une demande : ne r\u00e9pondez pas.';
   if(partnerOpen&&!jaiParle){const r=partnerOpen.kind==='libre80'?reponseLibre(hand,partnerOpen):syN.response(hand,partnerOpen,0);if(r&&bidRank(r.value)>curRank)return `Coach : ${r.detail} → répondez <b>${bidLabel(r.value,r.suit)}</b>.`;return 'Coach : rien à montrer sur l\'ouverture du partenaire — passez.';}
   const ouvert=state.auction.some(b=>teamOf(b.player)==='NOUS'&&b.isOpening);
@@ -2452,7 +2456,7 @@ function quizTire(){
   quiz.ouvSuit=SUITS[Math.floor(Math.random()*4)];
 }
 function quizAttendu(){
-  const sy=SYSTEMES[(state&&state.sysNous)||'maison']||SYSTEMES.maison;
+  const sy=SYSTEMES[(state&&state.sysNous)||SYS_DEFAUT]||SYSTEMES.maison;
   if(quiz.type==='ouverture')return sy.opening(quiz.main);
   const kind=KIND80[sy.id]||'80';
   return sy.response(quiz.main,{value:80,suit:quiz.ouvSuit,kind});
@@ -2467,7 +2471,7 @@ function quizRepond(passe){
   const s=passe?null:document.getElementById('qz-suit').value;
   const{ok,att}=quizVerifie(passe,v,s);
   quiz.total++;if(ok)quiz.bonnes++;
-  const sy=SYSTEMES[(state&&state.sysNous)||'maison'];
+  const sy=SYSTEMES[(state&&state.sysNous)||SYS_DEFAUT];
   const exp=att?`${bidLabel(att.value,att.suit)} \u2014 ${att.detail||''}`:`passe (aucun code du syst\u00e8me ${sy.nom} ne s'applique, et pas \u2248 4 lev\u00e9es)`;
   document.getElementById('qz-fb').innerHTML=`<span class="${ok?'h-ok':'h-ko'}">${ok?'\u2713 Correct !':'\u2717 Non.'}</span> R\u00e9ponse attendue : ${colSym(exp)}`;
   document.getElementById('qz-score').textContent=`${quiz.bonnes} / ${quiz.total}`;
@@ -2475,7 +2479,7 @@ function quizRepond(passe){
 function quizSuivant(){quizTire();ouvreQuiz(true);}
 let edit=null;   // système en cours d'édition
 function ouvreEditeurSys(){
-  if(!accesCoach('\u00c9diteur de syst\u00e8mes'))return;
+  if(!proActif()){ouvreDeblocage('\u00c9diteur de syst\u00e8mes');return;}
   edit=null;
   const liste=persoSys.length?persoSys.map(s=>`<li><b>${s.nom}</b> — ${(s.ouvertures||[]).length} ouverture(s), ${(s.reponses||[]).length} réponse(s)
     <button class="btn mini" onclick="editerSys('${s.id}')">Modifier</button>
@@ -2491,13 +2495,18 @@ function ouvreEditeurSys(){
     <button class="btn ghost" onclick="dupliquerDepuisMaison()">Partir de la convention maison</button>
   </div>`);
 }
-function nouveauSys(){
+function creationSysPermise(){
+  if(persoSys.length<1)return true;
+  ouvre('<h2>Un seul système personnel</h2><p>L\'abonnement comprend un système personnel en plus des systèmes proposés. Modifiez celui que vous avez, ou supprimez-le pour en créer un autre.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreEditeurSys()">Retour à l\'éditeur</button></div>');
+  return false;
+}
+function nouveauSys(){if(!creationSysPermise())return;
   edit={id:'s'+Date.now().toString(36),nom:'Mon système',
     ouvertures:[Object.assign({},REGLE_VIDE,{atouts:3,valet:true,as:1,valeur:'80'})],
     reponses:[Object.assign({},REGLE_VIDE,{atouts:2,as:1,valeur:'90'})]};
   formSys();
 }
-function dupliquerDepuisMaison(){
+function dupliquerDepuisMaison(){if(!creationSysPermise())return;
   edit={id:'s'+Date.now().toString(36),nom:'Maison (ma version)',
     ouvertures:[
       Object.assign({},REGLE_VIDE,{atouts:3,valet:true,neuf:true,as:1,valeur:'90'}),
@@ -2513,7 +2522,7 @@ function dupliquerDepuisMaison(){
   formSys();
 }
 function editerSys(id){const s=persoSys.find(x=>x.id===id);if(!s)return;edit=JSON.parse(JSON.stringify(s));formSys();}
-function dupliquerSys(id){const s=persoSys.find(x=>x.id===id);if(!s)return;edit=JSON.parse(JSON.stringify(s));edit.id='s'+Date.now().toString(36);edit.nom=s.nom+' (copie)';formSys();}
+function dupliquerSys(id){if(!creationSysPermise())return;const s=persoSys.find(x=>x.id===id);if(!s)return;edit=JSON.parse(JSON.stringify(s));edit.id='s'+Date.now().toString(36);edit.nom=s.nom+' (copie)';formSys();}
 function supprimerSys(id){
   const s=persoSys.find(x=>x.id===id);if(!s)return;
   persoSys=persoSys.filter(x=>x.id!==id);
@@ -2571,6 +2580,7 @@ function enregistrerSys(){
   if(!edit)return;
   edit.nom=String(edit.nom||'').trim().slice(0,28)||'Mon système';
   const i=persoSys.findIndex(x=>x.id===edit.id);
+  if(i<0&&!creationSysPermise())return;
   if(i>=0)persoSys[i]=edit;else persoSys.push(edit);
   enregistrerPerso(edit);
   sauverSystemes();
@@ -2606,7 +2616,7 @@ function exporterSys(id){
   <textarea class="inp-nom" rows="5" style="width:100%" onclick="this.select()">${code}</textarea>
   <div class="menu-opts"><button class="btn ghost" onclick="ouvreEditeurSys()">Retour</button></div>`);
 }
-function importerSys(){
+function importerSys(){if(!creationSysPermise())return;
   ouvre(`<h2>Importer un système</h2>
   <p class="note">Collez le code reçu :</p>
   <textarea id="imp-code" class="inp-nom" rows="5" style="width:100%"></textarea>
@@ -2628,7 +2638,7 @@ function validerImport(){
 function ouvreQuiz(garder){
   if(!accesCoach('Quiz d\'annonces'))return;
   if(!garder)quizTire();
-  const sy=SYSTEMES[(state&&state.sysNous)||'maison'];
+  const sy=SYSTEMES[(state&&state.sysNous)||SYS_DEFAUT];
   const cartes=quiz.main.map(c=>`<span class="qz-c ${(c.s==='C'||c.s==='K')?'r':''}">${c.r}${SYM[c.s]}</span>`).join(' ');
   const consigne=quiz.type==='ouverture'?`Vous ouvrez les ench\u00e8res (syst\u00e8me <b>${sy.nom}</b>). Qu'annoncez-vous ?`:`Votre partenaire ouvre <b>${colSym('80 '+SYM[quiz.ouvSuit])}</b> (${sy.nom}). Votre r\u00e9ponse ?`;
   ouvre(`<h2>Quiz d'annonces</h2>
@@ -2690,7 +2700,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v103';
+const VER='v104';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -2743,7 +2753,7 @@ function enregistrerStats(){
     s.donnes=(s.donnes||0)+1;
     const v=String(state.bid.value),ok=state.lastResult&&state.lastResult.res.reussi;
     s.contrats=s.contrats||{};s.contrats[v]=s.contrats[v]||{t:0,ok:0};s.contrats[v].t++;if(ok)s.contrats[v].ok++;
-    const sy=(teamOf(state.taker)==='NOUS'?(state.sysNous||'maison'):(state.sysEux||'maison'));
+    const sy=(teamOf(state.taker)==='NOUS'?(state.sysNous||SYS_DEFAUT):(state.sysEux||SYS_DEFAUT));
     s.systemes=s.systemes||{};s.systemes[sy]=s.systemes[sy]||{t:0,ok:0};s.systemes[sy].t++;if(ok)s.systemes[sy].ok++;
     if(state.coef>1)s.contres=(s.contres||0)+1;
     if(state.plisNous===8||state.plisEux===8)s.capots=(s.capots||0)+1;
@@ -3365,6 +3375,7 @@ function ouvreAccueil(){
   if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
     h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
   h+='<div class="acc-groupe">S\'entra\u00eener'+(proActif()?' <span class="acc-pro">Coach \u2726</span>':' <span class="acc-pro">Coach \u2726 \u2014 essai gratuit</span>')+'</div><div class="acc-duo">'+
+     '</div>'+carte('fermeAccueil();lancerPartieCoachee()','\ud83c\udf93','Partie coach\u00e9e','Le Coach vous conseille \u00e0 chaque annonce et chaque carte, et analyse vos coups')+'<div class="acc-duo">'+
      carte('fermeAccueil();ouvreQuiz()','?','Quiz d\'annonces','Des mains \u00e0 annoncer, corrig\u00e9es')+
      carte('fermeAccueil();lanceDemo()','\u2726','Donne comment\u00e9e','Une donne expliqu\u00e9e pas \u00e0 pas')+'</div>';
   h+='<div class="acc-groupe">Et aussi</div><div class="acc-duo">'+
@@ -3622,13 +3633,13 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <details id="menu-avance" ${avanceOuvert()?'open':''} ontoggle="noterAvance(this.open)"><summary>Réglages avancés — annonces, appels, comptage</summary>
 <h3>Annonces</h3>
 <div class="noms-grid">
-<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
-<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
+<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||SYS_DEFAUT)===x.id)?'selected':''} ${sysPermis(x.id)?'':'disabled'}>${x.nom}${sysPermis(x.id)?'':' (abonnés)'}</option>`).join('')}</select></label>
+<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||SYS_DEFAUT)===x.id)?'selected':''} ${sysPermis(x.id)?'':'disabled'}>${x.nom}${sysPermis(x.id)?'':' (abonnés)'}</option>`).join('')}</select></label>
 <label>Appels — nous<select id="sel-appel" class="inp-nom"><option value="indirect" ${modeAppelNous==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelNous==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Appels — adversaires<select id="sel-appel-eux" class="inp-nom"><option value="indirect" ${modeAppelEux==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelEux==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Groupées/Dégroupées — réponses<select id="sel-grdg" class="inp-nom"><option value="groupees" ${styleGrDg==='groupees'?'selected':''}>Groupées (force)</option><option value="degroupees" ${styleGrDg==='degroupees'?'selected':''}>Dégroupées (longueur)</option></select></label>
 </div>
-<p id="desc-sys" class="note"><b>Votre camp — ${esc((SYSTEMES[state.sysNous||'maison']||{}).nom)} :</b> ${resumeSysteme(state.sysNous||'maison')}${(state.sysEux||'maison')!==(state.sysNous||'maison')?'<br><b>Adversaires — '+esc((SYSTEMES[state.sysEux]||{}).nom)+' :</b> '+resumeSysteme(state.sysEux):''}</p><p class="note"><a href="#" style="color:#e7d3a0" onclick="event.preventDefault();majDescSys();document.getElementById('desc-cat').hidden=!document.getElementById('desc-cat').hidden">Voir tous les systèmes</a></p><div id="desc-cat" hidden>${Object.values(SYSTEMES).map(x=>'<details class="cat-sys"><summary><b>'+esc(x.nom)+'</b><br><span class="note">'+resumeSysteme(x.id)+'</span></summary>'+memoSysteme(x.id)+'</details>').join('')}</div>
+${proActif()?'':'<p class="note">Le système <b>Classique</b> est celui de tous. Les autres systèmes et la création d\'un système personnel sont réservés aux abonnés. <a onclick="ouvreDeblocage(\'Systèmes d\\\'annonces\')">En savoir plus</a></p>'}<p id="desc-sys" class="note"><b>Votre camp — ${esc((SYSTEMES[state.sysNous||SYS_DEFAUT]||{}).nom)} :</b> ${resumeSysteme(state.sysNous||SYS_DEFAUT)}${(state.sysEux||SYS_DEFAUT)!==(state.sysNous||SYS_DEFAUT)?'<br><b>Adversaires — '+esc((SYSTEMES[state.sysEux]||{}).nom)+' :</b> '+resumeSysteme(state.sysEux):''}</p><p class="note"><a href="#" style="color:#e7d3a0" onclick="event.preventDefault();majDescSys();document.getElementById('desc-cat').hidden=!document.getElementById('desc-cat').hidden">Voir tous les systèmes</a></p><div id="desc-cat" hidden>${Object.values(SYSTEMES).map(x=>'<details class="cat-sys"><summary><b>'+esc(x.nom)+'</b><br><span class="note">'+resumeSysteme(x.id)+'</span></summary>'+memoSysteme(x.id)+'</details>').join('')}</div>
 <h3>Calcul</h3>
 <div class="noms-grid">
 <label>Calcul de l'IA<select id="sel-prof" class="inp-nom"><option value="5" ${MCX.profond5?'selected':''}>Approfondi (5 derniers plis)</option><option value="4" ${!MCX.profond5?'selected':''}>Rapide (4 derniers plis)</option></select></label>
@@ -3680,9 +3691,9 @@ function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 <p class="note">On ne compte pas pareil chez vous ? Le contrat réussi, la chute, la part de la défense et l'effet du contre se règlent dans « Jouer contre l'ordinateur », rubrique Comptage.</p>`);}
 function ouvreAnnonces(){ouvre(`<h2>Annonces <span class="tag">convention partenaire</span></h2>
 <div class="menu-opts"><button class="btn ghost" onclick="ouvreCatalogueSys()">\ud83d\udcda Catalogue des systèmes</button><button class="btn ghost" onclick="ouvreQuiz()">\ud83c\udfaf Quiz d'annonces</button><button class="btn ghost" onclick="ouvreEditeurSys()">\u270e \u00c9diteur de syst\u00e8mes</button></div>
-<p>Systèmes en cours — votre camp : <b>${SYSTEMES[state.sysNous||'maison'].nom}</b> · adversaires : <b>${SYSTEMES[state.sysEux||'maison'].nom}</b> (réglables dans « Partie »).</p>
-${(state.sysNous||'maison')==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. Une surench\u00e8re de +10 sert \u00e0 garder la main : le partenaire n\u2019y r\u00e9pond pas (\u00e0 partir de +20, il peut r\u00e9pondre).</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo détaillé ci-dessous décrit la <b>Convention maison</b>, pour référence.</p>`)}
-${(state.sysEux||'maison')!=='maison'&&(state.sysEux||'maison')!==(state.sysNous||'maison')?(MEMO_SYS[state.sysEux]||''):''}
+<p>Systèmes en cours — votre camp : <b>${SYSTEMES[state.sysNous||SYS_DEFAUT].nom}</b> · adversaires : <b>${SYSTEMES[state.sysEux||SYS_DEFAUT].nom}</b> (réglables dans « Partie »).</p>
+${(state.sysNous||SYS_DEFAUT)==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. Une surench\u00e8re de +10 sert \u00e0 garder la main : le partenaire n\u2019y r\u00e9pond pas (\u00e0 partir de +20, il peut r\u00e9pondre).</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo détaillé ci-dessous décrit la <b>Convention maison</b>, pour référence.</p>`)}
+${(state.sysEux||SYS_DEFAUT)!=='maison'&&(state.sysEux||SYS_DEFAUT)!==(state.sysNous||SYS_DEFAUT)?(MEMO_SYS[state.sysEux]||''):''}
 <h3>Premier tour — demandes</h3><div class="ann-grid">
 <div class="ann-card"><span class="v">80</span><span class="tag">demande</span><div class="dem">V + 2 autres atouts + 1 As d'une autre couleur (ou V + 3 autres atouts, l'atout de plus remplaçant l'As) — ou 9 + 3 autres atouts + 1 As (ou 9 + 4 autres atouts). « Je cherche des atouts. »</div><div class="rep"><b>Réponses :</b> Passe = pas de V ni 9 · +10 = 9 + 1 atout, <i>ou</i> 3 atouts sans le 9 · +20 = 9 + 3 atouts, <i>ou</i> le V, <i>ou</i> force ailleurs (change de partenaire).</div></div>
 <div class="ann-card"><span class="v">90</span><span class="tag">demande</span><div class="dem">V + 9 + au moins un autre atout + 1 As d'une autre couleur — ou V + 9 + 2 autres atouts sans As (l'atout supplémentaire remplace l'As).</div><div class="rep"><b>Réponses :</b> Passe = pas d'atout · +10 (100) = 2 atouts · +20 (110) = 3 atouts · +30 (120) = 4 atouts.</div></div>
@@ -3759,7 +3770,7 @@ function accesCoach(fonction){
   ouvreDeblocage(fonction);
   return false;
 }
-function majBadgePro(){
+function majBadgePro(){borneSys();
   try{
     const b=document.getElementById('badge-pro');if(!b)return;
     if(proActif()){b.textContent='Coach \u2726';b.style.color='#c9a227';b.title='Coach et IA Expert actifs — touchez pour la boutique';}
@@ -4435,6 +4446,14 @@ if(typeof window!=='undefined'){
     essais:function(){return essaisRestants();},
     essaisExpert:function(){return proActif()?Infinity:PRO.essaisExpert;}
   };
+}
+function lancerPartieCoachee(){
+  if(net.mode)return;
+  if(!accesCoach('Partie coach\u00e9e'))return;
+  const enCours=state&&!state.jour&&!modeDemo&&state.phase!=='attente'&&(state.scoreNous+state.scoreEux>0||(state.auction&&state.auction.length>0)||state.trickCount>0||(state.trick&&state.trick.length>0));
+  if(!enCours)nouvellePartie((state&&state.target)||2000);
+  state.coach=true;state.appr=true;sauverPrefs();majBoutonsAide();renderAll();
+  log('\ud83c\udf93 Partie coach\u00e9e : le Coach vous conseille \u00e0 chaque annonce et chaque carte, et l\u2019Apprentissage note vos coups pour l\u2019analyse en fin de donne.');
 }
 function toggleCoach(){if(net.mode==='invite')return;
   if(!state.coach&&!accesCoach('Conseils en direct'))return;
