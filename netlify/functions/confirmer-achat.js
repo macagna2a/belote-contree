@@ -21,7 +21,8 @@ const COULEURS = ['tapis_bordeaux', 'tapis_nuit', 'tapis_ardoise', 'tapis_anis',
   'dos_bordeaux', 'dos_nuit', 'dos_noir', 'dos_azur', 'face_blanc', 'face_parchemin'];
 const THEMES = ['grimoire', 'neon', 'casino', 'japon', 'pirate', 'medieval', 'maquis', 'bistrot', 'noel', 'halloween'];
 // même liste que CATALOGUE dans le jeu : couleurs unies + pour chaque thème le pack et ses trois pièces
-const ARTICLES = COULEURS.concat(...THEMES.map((t) => ['pack_' + t, 'tapis_' + t, 'dos_' + t, 'face_' + t]));
+// + les systèmes d'annonces supplémentaires (1,99 € chacun)
+const ARTICLES = COULEURS.concat(...THEMES.map((t) => ['pack_' + t, 'tapis_' + t, 'dos_' + t, 'face_' + t]), [1, 2, 3, 4, 5].map((i) => 'systeme_' + i));
 // compte de service pour Google Play : celui indiqué par GOOGLE_SA_*, sinon celui de Firebase (le même compte peut servir aux deux)
 const jetonGoogle = () => G.jetonService(process.env.GOOGLE_SA_EMAIL || process.env.FIREBASE_SA_EMAIL, process.env.GOOGLE_SA_KEY || process.env.FIREBASE_SA_KEY, 'https://www.googleapis.com/auth/androidpublisher');
 const paquetAndroid = () => process.env.ANDROID_PACKAGE || 'app.netlify.belote_verveine.twa';

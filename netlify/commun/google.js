@@ -118,7 +118,7 @@ async function listerUtilisateurs(acces) {
     const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:batchGet?maxResults=500' + (page ? '&nextPageToken=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + acces } });
     if (!r.ok) throw new Error('comptes');
     const j = await r.json();
-    for (const u of j.users || []) out.push({ uid: u.localId, email: u.email || '', nom: u.displayName || '', cree: Number(u.createdAt) || 0, vu: Number(u.lastLoginAt) || Number(u.lastRefreshAt && Date.parse(u.lastRefreshAt)) || 0 });
+    for (const u of j.users || []) out.push({ uid: u.localId, email: u.email || ((u.providerUserInfo || []).find((p) => p && p.email) || {}).email || '', nom: u.displayName || '', cree: Number(u.createdAt) || 0, vu: Number(u.lastLoginAt) || Number(u.lastRefreshAt && Date.parse(u.lastRefreshAt)) || 0 });
     if (!j.nextPageToken) break; page = j.nextPageToken;
   }
   return out;
@@ -128,7 +128,11 @@ async function trouverUtilisateur(acces, email) {
   const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:lookup', { method: 'POST', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: [email] }) });
   if (!r.ok) throw new Error('recherche');
   const j = await r.json();
-  const u = (j.users || []).filter((x) => x && x.localId);
+  let u = (j.users || []).filter((x) => x && x.localId);
+  if (!u.length) {   // adresse enregistrée avec des majuscules, ou seulement connue par le fournisseur (Google) : on parcourt les comptes
+    const cible = String(email).toLowerCase();
+    u = (await listerUtilisateurs(acces)).filter((x) => String(x.email || '').toLowerCase() === cible).map((x) => ({ localId: x.uid, emailVerified: true }));
+  }
   if (!u.length) return null;
   u.sort((a, b) => (b.emailVerified === true) - (a.emailVerified === true));
   return { uid: u[0].localId, verifie: u[0].emailVerified === true };

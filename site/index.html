@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v104"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v104</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v105"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v105</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2488,6 +2488,7 @@ function ouvreEditeurSys(){
     <button class="btn mini" onclick="supprimerSys('${s.id}')">Supprimer</button></li>`).join(''):'<li class="note">Aucun système personnel pour l\'instant.</li>';
   ouvre(`<h2>Éditeur de systèmes d'annonces</h2>
   <p class="note">Un système personnel est une liste de règles « <b>si</b> conditions <b>alors</b> annonce », lues de haut en bas : la première qui s'applique gagne — comme sur une fiche papier. Une fois créé, il apparaît dans les sélecteurs de « Nouvelle partie », dans le quiz et dans les statistiques.</p>
+  <p class="note">Systèmes personnels : ${persoSys.length} / ${nbSystemesPermis()===Infinity?'sans limite':nbSystemesPermis()} — le premier est inclus dans l'abonnement, les suivants coûtent ${prixAffiche('systeme_1')} chacun.</p>
   <ul id="lst-sys">${liste}</ul>
   <div class="menu-opts">
     <button class="btn primaire" onclick="nouveauSys()">Nouveau système</button>
@@ -2496,8 +2497,13 @@ function ouvreEditeurSys(){
   </div>`);
 }
 function creationSysPermise(){
-  if(persoSys.length<1)return true;
-  ouvre('<h2>Un seul système personnel</h2><p>L\'abonnement comprend un système personnel en plus des systèmes proposés. Modifiez celui que vous avez, ou supprimez-le pour en créer un autre.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreEditeurSys()">Retour à l\'éditeur</button></div>');
+  const permis=nbSystemesPermis();
+  if(persoSys.length<permis)return true;
+  let suivant=null;for(let i=1;i<=SYS_SUP_MAX;i++)if(!possede('systeme_'+i)){suivant='systeme_'+i;break;}
+  const n=persoSys.length;
+  ouvre('<h2>Système supplémentaire</h2><p>L\'abonnement comprend <b>un</b> système personnel. Vous en avez '+n+(n>1?' (dont '+(n-1)+' supplémentaire'+(n>2?'s':'')+')':'')+'.</p>'
+    +(suivant?'<p>Chaque système supplémentaire coûte <b>'+prixAffiche(suivant)+'</b>, une fois pour toutes. Vous pouvez aussi modifier ou supprimer un système existant.</p><div class="menu-opts"><button class="btn primaire" onclick="acheter(\''+suivant+'\')">Acheter un système — '+prixAffiche(suivant)+'</button><button class="btn ghost" onclick="ouvreEditeurSys()">Retour à l\'éditeur</button></div><p id="pro-msg" class="note"></p>'
+      :'<p>Vous avez atteint le nombre maximal de systèmes. Modifiez ou supprimez un système existant pour en créer un autre.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreEditeurSys()">Retour à l\'éditeur</button></div>'));
   return false;
 }
 function nouveauSys(){if(!creationSysPermise())return;
@@ -2700,7 +2706,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v104';
+const VER='v105';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3857,6 +3863,14 @@ THEMES.forEach(function(t){
   CATALOGUE.push({id:'pack_'+t.cle,type:'pack',val:t.cle,nom:'Pack '+t.nom,c:t.c});
   PIECES.forEach(function(p){CATALOGUE.push({id:p+'_'+t.cle,type:p,val:t.cle,nom:NOM_PIECE[p]+' '+t.nom,c:t.c,theme:t.cle});});
 });
+// systèmes d'annonces personnels supplémentaires (abonnés) : 1,99 € chacun, au-delà du premier, inclus dans l'abonnement
+const SYS_SUP_MAX=5;
+for(let i=1;i<=SYS_SUP_MAX;i++)CATALOGUE.push({id:'systeme_'+i,type:'systeme',val:String(i),nom:'Système d\'annonces supplémentaire n° '+i,c:'#2d4530'});
+function nbSystemesPermis(){
+  if(!proActif())return 0;
+  if((PRO.compte&&PRO.compte.famille===true)||(PRO.actif===true&&PRO.source==='famille'))return Infinity;
+  let n=1;for(let i=1;i<=SYS_SUP_MAX;i++)if(possede('systeme_'+i))n++;return n;
+}
 let apercu=null,prixStore={},prixDemandes=false;
 // Dans l'appli Android (ouverte depuis Google Play), la saisie d'un code maison est masquée :
 // Google impose son paiement, et ses propres codes promotionnels se saisissent sur son écran d'achat.
@@ -3957,7 +3971,7 @@ function acheter(sku){
           accorder(sku,c.etat==='ok',c.expire);
           const attente=c.etat==='ok'?'':'<p class="note">La confirmation de l\'achat sera finalisée au prochain lancement avec du réseau.</p>';
           if(sku===SKU_COACH)ouvre('<h2>Coach activé ✦</h2><p>Merci ! Le Coach et l\'IA Expert sont actifs.</p><p class="note">Abonnement de 3 mois, renouvelé automatiquement. Vous pouvez le résilier à tout moment dans Google Play, rubrique Abonnements.</p>'+attente+'<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button></div>');
-          else{const a=CATALOGUE.find(function(x){return x.id===sku;});if(a)utiliserArticle(a.type,a.val);}
+          else{const a=CATALOGUE.find(function(x){return x.id===sku;});if(a&&a.type==='systeme'){ouvre('<h2>Système supplémentaire ✦</h2><p>Merci ! Vous pouvez créer un système d\'annonces de plus.</p>'+attente+'<div class="menu-opts"><button class="btn primaire" onclick="nouveauSys()">Créer le système</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');}else if(a)utiliserArticle(a.type,a.val);}
           return c.etat==='ok'?'achete':'achete-a-confirmer';
         });
       });
@@ -4249,7 +4263,7 @@ function ouvreOutilsEditeur(){
     +'<label>Accès<select id="ed-type" class="inp-nom"><option value="3">3 mois offerts</option><option value="6">6 mois offerts</option><option value="12">12 mois offerts</option><option value="famille">Accès complet sans limite (famille)</option><option value="retirer">Retirer l\'accès offert</option></select></label></div>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-ed-offrir" onclick="offrirAcces()">Valider</button></div><p id="ed-offre" class="note"></p>'
     +'<h3>Comptes joueurs</h3><div class="menu-opts"><button class="btn ghost" id="btn-ed-liste" onclick="listerComptes()">Afficher la liste</button></div><input id="ed-filtre" class="inp-nom" type="search" placeholder="Filtrer (adresse, nom)" oninput="filtrerComptes()" hidden><div id="ed-liste"></div>'
-    +'<h3>Produits Google Play</h3><p>Création des '+CATALOGUE.length+' thèmes dans Google Play (1,99 € la pièce, 4,99 € le pack). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
+    +'<h3>Produits Google Play</h3><p>Création des '+CATALOGUE.length+' articles dans Google Play (thèmes : 1,99 € la pièce, 4,99 € le pack ; systèmes d\'annonces supplémentaires : 1,99 €). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
 }
 function offrirAcces(){
   const m=document.getElementById('ed-offre'),em=String((document.getElementById('ed-email')||{}).value||'').trim(),v=(document.getElementById('ed-type')||{}).value||'3';
