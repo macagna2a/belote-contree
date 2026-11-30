@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v108"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v108</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v109"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v109</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2751,7 +2751,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v108';
+const VER='v109';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3408,6 +3408,15 @@ function finBienvenue(){
   try{localStorage.setItem('bc.bienvenue','1');}catch(e){}
   sauverPrefs();try{renderAll();}catch(e){}
   ouvreAccueil();
+  proposerCompte();
+}
+// invitation à créer son compte, une seule fois (premier lancement, ou joueur déjà installé jamais connecté)
+function proposerCompte(){
+  try{if(compteConnecte()||localStorage.getItem('bc.invitCompte')==='1')return;localStorage.setItem('bc.invitCompte','1');}catch(e){return;}
+  ouvre('<h2>Créez votre compte <span class="tag">recommandé</span></h2><p>Gratuit, en un geste. Il vous permet de :</p><ul>'
+    +'<li>jouer <b>en ligne</b> et choisir votre <b>pseudo</b> ;</li><li>ajouter vos <b>amis</b> et recevoir leurs invitations ;</li><li>retrouver votre <b>progression</b> et vos <b>achats</b> sur tous vos appareils.</li></ul>'
+    +'<p class="note">Contre l\'ordinateur, le compte reste facultatif.</p>'
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" id="btn-plus-tard" onclick="ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
 }
 function ouvreAccueil(){
   try{rafraichirAmis();}catch(e){}
@@ -4695,6 +4704,7 @@ function sauvegardeValide(s){
 }
 demarrage();
 try{if(!lireInvitation()&&(typeof location==='undefined'||location.hash!=='#jeu'))ouvreAccueil();}catch(e){}
+try{if(typeof location!=='undefined'&&location.hash!=='#jeu'&&bienvenueFaite()&&!/[?&](table|ouverte|ami)=/.test(location.search||''))setTimeout(function(){try{if(document.getElementById('voile').classList.contains('cache'))proposerCompte();}catch(e){}},1200);}catch(e){}
 try{majBadgePro();}catch(e){}
 try{lireLienAmi();}catch(e){}
 try{demarrerCompte();}catch(e){}
