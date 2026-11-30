@@ -85,8 +85,8 @@ exports.handler = async (event) => {
       const parUid = {}; for (const d of tous) parUid[d.id] = G.normaliserDroits(d);
       const t = Date.now();
       const joueurs = comptes.map((c) => { const d = parUid[c.uid] || G.normaliserDroits(null);
-        const niveau = d.famille ? 'famille' : d.coachExpire > t ? 'abonne' : d.offertExpire > t ? 'offert' : 'gratuit';
-        return { uid: c.uid, email: c.email, nom: c.nom, pseudo: pseudoDe[c.uid] || '', cree: c.cree, vu: c.vu, acces: niveau, jusqua: niveau === 'abonne' ? d.coachExpire : niveau === 'offert' ? d.offertExpire : 0, ligne: d.ligne, articles: d.articles.length };
+        const niveau = d.famille ? 'famille' : (d.coachExpire > t || d.stripeExpire > t) ? 'abonne' : d.offertExpire > t ? 'offert' : 'gratuit';
+        return { uid: c.uid, email: c.email, nom: c.nom, pseudo: pseudoDe[c.uid] || '', cree: c.cree, vu: c.vu, acces: niveau, jusqua: niveau === 'abonne' ? Math.max(d.coachExpire, d.stripeExpire) : niveau === 'offert' ? d.offertExpire : 0, ligne: d.ligne, articles: d.articles.length };
       }).sort((a, b) => (b.vu || 0) - (a.vu || 0));
       return G.rep(200, { ok: true, joueurs, attente: attente.map((x) => ({ email: x.id, type: x.type, mois: x.mois || 0, le: x.le || 0 })) });
     }
@@ -110,7 +110,7 @@ exports.handler = async (event) => {
       let donnes = 0, parties = 0, gagnees = 0; for (const j of joueurs) { const s = (j && j.stats) || {}; donnes += +s.donnes || 0; parties += +s.parties || 0; gagnees += +s.gagnees || 0; }
       return G.rep(200, { ok: true, tableau: {
         comptes: comptes.length, nouveaux7: depuis('cree', 7), nouveaux30: depuis('cree', 30), actifs1: depuis('vu', 1), actifs7: depuis('vu', 7), actifs30: depuis('vu', 30),
-        abonnes: d.filter((x) => x.coachExpire > t).length, offerts: d.filter((x) => !x.famille && x.offertExpire > t).length, famille: d.filter((x) => x.famille).length,
+        abonnes: d.filter((x) => x.coachExpire > t || x.stripeExpire > t).length, abonnesSite: d.filter((x) => x.stripeExpire > t).length, offerts: d.filter((x) => !x.famille && x.offertExpire > t).length, famille: d.filter((x) => x.famille).length,
         essaisEpuises: d.filter((x) => x.ligne >= LIGNE_OFFERTES && !x.famille && !(x.coachExpire > t) && !(x.offertExpire > t)).length, partiesEnLigneEssai: d.reduce((a, x) => a + x.ligne, 0),
         acheteurs: d.filter((x) => x.articles.length).length, articles: d.reduce((a, x) => a + x.articles.length, 0),
         pseudos: fiches.filter((f) => f && f.pseudo).length, notifs: fiches.filter((f) => f && Array.isArray(f.jetons) && f.jetons.length).length, rappels: fiches.filter((f) => f && f.rappel === true).length,
@@ -159,7 +159,7 @@ exports.handler = async (event) => {
     if (corps.action === 'ligne') {
       const droits = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
       const t = Date.now();
-      if (droits.famille || droits.offertExpire > t || droits.coachExpire > t) return G.rep(200, { ok: true, illimite: true });
+      if (droits.famille || droits.offertExpire > t || droits.coachExpire > t || droits.stripeExpire > t) return G.rep(200, { ok: true, illimite: true });
       const cle = String(corps.cle || '').replace(/[^\w|.-]/g, '').slice(0, 48);
       if (!cle) return G.rep(200, { ok: true, reste: Math.max(0, LIGNE_OFFERTES - droits.ligne) });      // simple consultation
       if (droits.ligneCle === cle) return G.rep(200, { ok: true, reste: Math.max(0, LIGNE_OFFERTES - droits.ligne) });   // même partie : déjà comptée

@@ -180,12 +180,15 @@ async function trouverUtilisateur(acces, email) {
   return { uid: u[0].localId, verifie: u[0].emailVerified === true };
 }
 // droits d'un joueur, toujours sous la même forme
-const droitsVides = () => ({ famille: false, offertExpire: 0, coachExpire: 0, articles: [], codes: {}, ligne: 0, ligneCle: '' });
+const droitsVides = () => ({ famille: false, offertExpire: 0, coachExpire: 0, stripeExpire: 0, stripeAbo: '', stripeClient: '', articles: [], codes: {}, ligne: 0, ligneCle: '' });
 function normaliserDroits(d) {
   const v = droitsVides(); if (!d || typeof d !== 'object') return v;
   v.famille = d.famille === true;
   v.offertExpire = Number(d.offertExpire) > 0 ? Number(d.offertExpire) : 0;
   v.coachExpire = Number(d.coachExpire) > 0 ? Number(d.coachExpire) : 0;
+  v.stripeExpire = Number(d.stripeExpire) > 0 ? Number(d.stripeExpire) : 0;          // abonnement payé sur le site (Stripe)
+  v.stripeAbo = typeof d.stripeAbo === 'string' && /^sub_[A-Za-z0-9]{1,80}$/.test(d.stripeAbo) ? d.stripeAbo : '';
+  v.stripeClient = typeof d.stripeClient === 'string' && /^cus_[A-Za-z0-9]{1,80}$/.test(d.stripeClient) ? d.stripeClient : '';
   v.ligne = Math.max(0, Math.min(1000, parseInt(d.ligne, 10) || 0));             // parties en ligne d'essai déjà jouées
   v.ligneCle = typeof d.ligneCle === 'string' ? d.ligneCle.slice(0, 48) : '';
   v.articles = Array.isArray(d.articles) ? d.articles.filter((x) => typeof x === 'string').slice(0, 200) : [];
