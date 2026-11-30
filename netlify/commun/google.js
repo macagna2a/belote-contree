@@ -99,6 +99,8 @@ async function supprimerUtilisateur(acces, uid) {
   const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:delete', { method: 'POST', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: uid }) });
   if (!r.ok) throw new Error('utilisateur');
 }
+// date du jour à Paris (AAAA-MM-JJ), comme celle de la donne du jour dans le jeu
+function jourParis(decalage) { const d = new Date(Date.now() + (decalage || 0) * 86400000); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
 // tous les documents d'une collection : [{ id, ...champs }]
 async function listerDocs(acces, col) {
   const out = []; let page = '';
@@ -120,6 +122,15 @@ async function creerDoc(acces, col, id, donnees) {
 }
 // pseudo des parties en ligne : unique sans tenir compte des majuscules, des accents ni des séparateurs
 const PSEUDOS_RESERVES = ['admin', 'administrateur', 'editeur', 'moderateur', 'support', 'belote', 'belotecontree', 'joueur', 'invite', 'ordinateur', 'ia', 'nord', 'sud', 'est', 'ouest', 'arverveine'];
+// mots refusés dans un pseudo (comparés sans accents, majuscules ni séparateurs, chiffres lus comme des lettres)
+const MOTS_INTERDITS = ['connard', 'connasse', 'conasse', 'salope', 'salaud', 'pute', 'putain', 'enculer', 'encule', 'nique', 'niquer', 'batard', 'batarde', 'merde', 'couille', 'bite', 'zizi', 'chatte', 'teub', 'pd', 'pede', 'tapette', 'gouine', 'negre', 'negro', 'bougnoule', 'youpin', 'raton', 'nazi', 'hitler', 'fdp', 'ntm', 'tg', 'ftg', 'abruti', 'debile', 'cretin', 'mongol', 'gogol', 'fuck', 'shit', 'bitch', 'dick', 'cock', 'pussy', 'nigger', 'nigga', 'whore', 'slut', 'cunt', 'asshole', 'porn', 'porno', 'sexe', 'sex', 'xxx', 'viol', 'violeur', 'pedo', 'pedophile', 'cul', 'nichon', 'branleur', 'branle', 'suce', 'sucer', 'pipe', 'cocu', 'catin', 'trainee', 'grognasse', 'pouffiasse', 'tafiole', 'fiotte', 'lopette', 'nazie', 'terroriste', 'daech', 'isis'];
+const COURTS = ['pd', 'tg', 'cul', 'fdp', 'ntm', 'ftg', 'xxx', 'sex', 'pipe', 'suce', 'bite', 'viol', 'pute', 'nique', 'raton', 'pede', 'pedo', 'dick', 'cock', 'shit', 'sexe', 'zizi', 'teub', 'cocu', 'isis'];
+function pseudoGrossier(p) {
+  const base = String(p || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const lettres = base.replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/\$/g, 's').replace(/@/g, 'a');
+  const colle = lettres.replace(/[^a-z]/g, ''), mots = lettres.split(/[^a-z]+/).filter(Boolean);
+  return MOTS_INTERDITS.some((m) => COURTS.includes(m) ? mots.includes(m) : colle.includes(m));
+}
 function clePseudo(p) { return String(p || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function pseudoValide(p) {
   const v = String(p || '').replace(/\s+/g, ' ').trim();
@@ -128,6 +139,7 @@ function pseudoValide(p) {
   const c = clePseudo(v);
   if (c.length < 3) return { ok: false, message: 'Le pseudo doit compter au moins 3 lettres ou chiffres.' };
   if (PSEUDOS_RESERVES.includes(c)) return { ok: false, message: 'Ce pseudo est réservé.' };
+  if (pseudoGrossier(v)) return { ok: false, message: 'Ce pseudo n\'est pas accepté : choisissez-en un autre.' };
   return { ok: true, pseudo: v, cle: c };
 }
 // nom et adresse de quelques comptes, d'après leur identifiant : { uid: { nom, email } }
@@ -181,4 +193,4 @@ function normaliserDroits(d) {
   return v;
 }
 
-module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, infosUtilisateurs, creerDoc, clePseudo, pseudoValide, listerDocs, listerUtilisateurs, normaliserDroits, enc, dec };
+module.exports = { jourParis, PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, infosUtilisateurs, creerDoc, clePseudo, pseudoValide, pseudoGrossier, listerDocs, listerUtilisateurs, normaliserDroits, enc, dec };

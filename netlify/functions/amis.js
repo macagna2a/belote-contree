@@ -22,12 +22,16 @@ const cleEmail = (e) => { const v = String(e || '').trim().toLowerCase(); return
 // adresse à demi masquée pour reconnaître un ami sans l'exposer : « seb…@gmail.com »
 const masquer = (e) => { const m = /^([^@]{1,3})[^@]*(@.+)$/.exec(String(e || '')); return m ? m[1] + '\u2026' + m[2] : ''; };
 
-function vide() { return { code: '', prenom: '', pseudo: '', liste: [], jetons: [], invitations: [], envois: [], recherches: [] }; }
+function vide() { return { code: '', prenom: '', pseudo: '', rappel: false, jours: {}, liste: [], jetons: [], invitations: [], envois: [], recherches: [] }; }
 function normal(d) {
   const v = vide(); if (!d || typeof d !== 'object') return v;
   v.code = typeof d.code === 'string' ? d.code : '';
   v.prenom = propre(d.prenom, 14);
   v.pseudo = propre(d.pseudo, 14);
+  v.rappel = d.rappel === true;
+  // résultats de la donne du jour : les 3 derniers jours seulement
+  if (d.jours && typeof d.jours === 'object') { const garder = [G.jourParis(), G.jourParis(-1), G.jourParis(-2)];
+    for (const k of Object.keys(d.jours)) if (garder.includes(k) && d.jours[k] && typeof d.jours[k] === 'object') v.jours[k] = { n: +d.jours[k].n || 0, pn: +d.jours[k].pn || 0, c: propre(d.jours[k].c, 16), r: d.jours[k].r === true }; }
   v.liste = Array.isArray(d.liste) ? d.liste.filter((x) => typeof x === 'string').slice(0, MAX_AMIS) : [];
   v.jetons = Array.isArray(d.jetons) ? d.jetons.filter((x) => typeof x === 'string').slice(-MAX_JETONS) : [];
   const t = Date.now();
@@ -63,6 +67,8 @@ async function envoyerNotif(jetons, titre, texte, lien) {
   return { envoyes, morts };
 }
 
+exports.envoyerNotif = envoyerNotif;
+exports.normal = normal;
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return G.rep(405, { ok: false });
   let corps; try { corps = JSON.parse(event.body || '{}'); } catch (e) { return G.rep(400, { ok: false, message: 'Demande illisible.' }); }
@@ -86,7 +92,29 @@ exports.handler = async (event) => {
 
     if (corps.action === 'etat') {
       if (corps.prenom) await ecrire(moi, m);
-      return G.rep(200, { ok: true, code: m.code, pseudo: m.pseudo, amis: await fiche(m), invitations: m.invitations });
+      return G.rep(200, { ok: true, code: m.code, pseudo: m.pseudo, rappel: m.rappel, amis: await fiche(m), invitations: m.invitations });
+    }
+    // résultat de la donne du jour (le premier essai seulement), pour le classement entre amis
+    if (corps.action === 'jour') {
+      const j = String(corps.jour || '');
+      if (![G.jourParis(), G.jourParis(-1)].includes(j)) return G.rep(200, { ok: false, message: 'Donne trop ancienne.' });
+      const n = parseInt(corps.n, 10), pn = parseInt(corps.pn, 10);
+      if (!(n >= 0 && n <= 2000) || !(pn >= 0 && pn <= 300)) return G.rep(400, { ok: false });
+      if (!m.jours[j]) { m.jours[j] = { n, pn, c: propre(corps.c, 16), r: corps.r === true }; await ecrire(moi, m); }
+      return G.rep(200, { ok: true });
+    }
+    if (corps.action === 'classement') {
+      const j = String(corps.jour || '');
+      if (![G.jourParis(), G.jourParis(-1), G.jourParis(-2)].includes(j)) return G.rep(200, { ok: false, message: 'Donne trop ancienne.' });
+      const amis = await fiche(m);
+      const lignes = [{ nom: m.pseudo || m.prenom || 'Vous', moi: true, res: m.jours[j] || null }];
+      for (const a of amis) { const f = await lire(a.uid); lignes.push({ nom: a.prenom, moi: false, res: f.jours[j] || null }); }
+      lignes.sort((x, y) => (!!y.res - !!x.res) || (x.res && y.res ? (y.res.n - x.res.n) || (y.res.pn - x.res.pn) : 0));
+      return G.rep(200, { ok: true, jour: j, lignes });
+    }
+    if (corps.action === 'rappel') {
+      m.rappel = corps.actif === true; await ecrire(moi, m);
+      return G.rep(200, { ok: true, rappel: m.rappel });
     }
     if (corps.action === 'pseudo') {
       const v = G.pseudoValide(corps.pseudo);

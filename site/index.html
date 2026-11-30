@@ -557,12 +557,12 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   .pli-slot,.pli-slot .carte{width:36px;height:52px}
   #plaque{transform:translate(-50%,-50%) scale(.5)}
 }
-  div.ed-compte{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;word-break:break-all}details.cat-sys{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:8px 0}details.cat-sys summary{cursor:pointer}details.cat-sys .note{font-weight:normal}
+  ol.classement-jour{padding-left:0;list-style:none;margin:6px 0}ol.classement-jour li{padding:4px 0;border-bottom:1px solid rgba(198,161,91,.15)}ol.classement-jour li.moi{color:#e7d3a0}ol.classement-jour span{opacity:.8;font-size:.92em}.ed-chiffres{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0}.ed-chiffre{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px;text-align:center}.ed-chiffre b{display:block;font-size:22px;color:#e7d3a0}.ed-chiffre span{font-size:12px;opacity:.85}div.ed-compte{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;word-break:break-all}details.cat-sys{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:8px 0}details.cat-sys summary{cursor:pointer}details.cat-sys .note{font-weight:normal}
 </style>
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v109"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v109</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v110"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v110</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2751,7 +2751,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v109';
+const VER='v110';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3491,6 +3491,7 @@ function enregistrerJour(res){
       j[state.jour]={n:res.NOUS,e:res.EUX,c:(state.bid.value==='CAPOT'?'Capot':state.bid.value)+' '+SYM[state.atout],p:state.attaque,r:!!res.reussi,pn:state.ptsNous,pe:state.ptsEux};
       const cles=Object.keys(j).sort();while(cles.length>90)delete j[cles.shift()];
       localStorage.setItem('bc.jour',JSON.stringify(j));
+      envoyerJour(state.jour);
     }}catch(e){}
   setTimeout(function(){try{if(state&&state.jour&&state.phase==='resultat')ouvreResultatJour();}catch(e){}},900);
 }
@@ -3510,13 +3511,44 @@ function detailJour(jour){
   return 'Contrat '+r.c+' annonc\u00e9 par '+(r.p==='NOUS'?'votre camp':'les adversaires')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+' \u00b7 adversaires : '+pluriel(r.e,'point')+' marqu\u00e9'+(r.e>1?'s':'')+(r.pe!=null?', '+pluriel(r.pe,'fait')+' aux cartes':'');
 }
 function libelleDate(jour){try{const p=jour.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});}catch(e){return jour;}}
+// donne du jour entre amis : chacun envoie son premier résultat, le serveur classe le joueur et ses amis
+function envoyerJour(jour){
+  const r=lireJours()[jour];if(!r||!compteConnecte())return Promise.resolve(false);
+  return amisAppel('jour',{jour:jour,n:r.n,pn:r.pn==null?0:r.pn,c:r.c,r:!!r.r}).then(function(j){return !!(j&&j.ok);}).catch(function(){return false;});
+}
+function blocJourAmis(jour){return '<h3>Entre amis</h3><div id="classement-jour" class="note">'+(compteConnecte()?'Chargement\u2026':'<a onclick="ouvreCompte()">Connectez-vous</a> et ajoutez vos amis pour comparer vos résultats.')+'</div><div id="rappel-jour"></div>';}
+function chargerClassementJour(jour){
+  majRappelJour();
+  if(!compteConnecte())return Promise.resolve(false);
+  return envoyerJour(jour).then(function(){return amisAppel('classement',{jour:jour});}).then(function(j){
+    const z=document.getElementById('classement-jour');if(!z)return false;
+    if(!j||!j.ok){z.textContent='Classement indisponible pour le moment.';return false;}
+    const amis=j.lignes.filter(function(l){return !l.moi;});
+    if(!amis.length){z.innerHTML='Ajoutez des amis (« Mes amis ») pour comparer vos résultats chaque jour.';return true;}
+    let rang=0;z.innerHTML='<ol class="classement-jour">'+j.lignes.map(function(l){if(l.res)rang++;
+      return '<li class="'+(l.moi?'moi':'')+'"><b>'+(l.res?rang+'.':'\u2014')+'</b> '+esc(texteSur(l.nom,14))+(l.moi?' (vous)':'')+' <span>'+(l.res?pluriel(l.res.n,'point')+' marqu\u00e9'+(l.res.n>1?'s':'')+' \u00b7 '+pluriel(l.res.pn,'fait')+' aux cartes':'pas encore jou\u00e9e')+'</span></li>';}).join('')+'</ol>';
+    return true;
+  }).catch(function(){const z=document.getElementById('classement-jour');if(z)z.textContent='Classement indisponible pour le moment.';return false;});
+}
+function majRappelJour(){
+  const z=document.getElementById('rappel-jour');if(!z)return;
+  if(!compteConnecte()||!FCM_VAPID){z.innerHTML='';return;}
+  z.innerHTML=AMIS.rappel?'<p class="note">\ud83d\udd14 Rappel quotidien activé (chaque soir, si la donne n\'est pas encore jouée). <a onclick="reglerRappel(false)">Désactiver</a></p>'
+    :'<div class="menu-opts"><button class="btn ghost" id="btn-rappel" onclick="reglerRappel(true)">\ud83d\udd14 Me rappeler la donne du jour</button></div>';
+}
+function reglerRappel(actif){
+  const suite=function(){return amisAppel('rappel',{actif:actif}).then(function(j){if(j&&j.ok){AMIS.rappel=!!j.rappel;}majRappelJour();try{if(AMIS.dessiner&&document.getElementById('inp-code-ami'))AMIS.dessiner('');}catch(e){}return !!(j&&j.ok);}).catch(function(){majCompteMsg('Serveur injoignable : réessayez.');return false;});};
+  if(actif&&!notifActives())return activerNotifs().then(function(ok){if(ok)return suite();majRappelJour();return false;});
+  return suite();
+}
 function ouvreResultatJour(){
   const jour=(state&&state.jour)||dateJour(),r=lireJours()[jour];if(!r)return;
   const s=serieJours();
   ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p class="jour-pts"><b>'+r.n+'</b><span>marqu\u00e9'+(r.n>1?'s':'')+'</span>'+(r.pn!=null?'<b>'+r.pn+'</b><span>fait'+(r.pn>1?'s':'')+' aux cartes</span>':'')+'</p><p class="note">'+detailJour(jour)+'</p>'+
-    '<p>Tous les joueurs ont re\u00e7u les m\u00eames mains aujourd\'hui : comparez vos points avec vos amis.</p>'+
+    '<p>Tous les joueurs ont re\u00e7u les m\u00eames mains aujourd\'hui : comparez vos points avec vos amis.</p>'+blocJourAmis(jour)+
     '<p class="note">S\u00e9rie en cours : <b>'+s+' jour'+(s>1?'s':'')+'</b>. Une nouvelle donne arrive chaque jour \u00e0 minuit.</p><div id="pro-msg" class="note"></div>'+
     '<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();finJour()">Retour \u00e0 l\'accueil</button></div>');
+  chargerClassementJour(jour);
 }
 function partager(texte,url,ok){
   const dire=function(t){const m=document.getElementById('pro-msg')||document.getElementById('inv-msg');if(m)m.textContent=t;else{net.statut=t;majLobby();}};
@@ -3530,7 +3562,8 @@ function lanceDonneDuJour(force){
   const jour=dateJour();
   if(lireJours()[jour]&&!force){
     ouvre('<h2>Donne du jour \u2014 '+libelleDate(jour)+'</h2><p>D\u00e9j\u00e0 jou\u00e9e aujourd\'hui : <b>'+pointsJour(jour)+'</b>.</p><p class="note">'+detailJour(jour)+'</p><p class="note">Vous pouvez la rejouer pour le plaisir ; seul le premier essai compte.</p><div id="pro-msg" class="note"></div>'+
-      '<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();lanceDonneDuJour(true)">Rejouer</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');
+      ''+blocJourAmis(jour)+'<div class="menu-opts"><button class="btn primaire" onclick="partagerJour(\''+jour+'\')">Partager mon r\u00e9sultat</button><button class="btn ghost" onclick="ferme();lanceDonneDuJour(true)">Rejouer</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');
+    chargerClassementJour(jour);
     return;
   }
   if(partieEntamee()&&state.phase!=='fin'&&!state.jour&&force!=='abandon'){demanderAbandon('lanceDonneDuJour(\'abandon\')');return;}
@@ -3596,7 +3629,7 @@ function rafraichirAmis(force){
   if(!force&&Date.now()-AMIS.maj<60000)return Promise.resolve(false);
   AMIS.maj=Date.now();
   return amisAppel('etat').then(function(j){if(!j||!j.ok)return false;
-    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';AMIS.liste=Array.isArray(j.amis)?j.amis:[];
+    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';AMIS.rappel=j.rappel===true;AMIS.liste=Array.isArray(j.amis)?j.amis:[];
     AMIS.invitations=(Array.isArray(j.invitations)?j.invitations:[]).filter(function(i){return i&&i.table&&!AMIS.ignorees[i.de+'|'+i.le];});AMIS.charge=true;
     if(JSON.stringify(AMIS.invitations)!==avant){try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}}
     return true;}).catch(function(){return false;});
@@ -3622,7 +3655,7 @@ function ouvreAmis(pourInviter){
     const l=AMIS.liste.length?('<ul class="liste-amis">'+AMIS.liste.map(function(a){
       return '<li><b>'+nomPropreAmi(a.prenom)+'</b>'+(a.info?' <span class="note">'+esc(texteSur(a.info,40))+'</span>':'')+' '+(table?'<button class="btn mini primaire" onclick="inviterAmi(\''+a.uid+'\',this)">Inviter</button> ':'')+'<button class="btn mini ghost" onclick="retirerAmi(\''+a.uid+'\')">Retirer</button></li>';}).join('')+'</ul>')
       :'<p class="note">Pas encore d\'ami. Ajoutez-les avec leur pseudo, leur adresse e-mail ou leur code.</p>';
-    const notif=FCM_VAPID?('<h3>Notifications</h3><p class="note">'+(notifActives()?'Ce t\u00e9l\u00e9phone re\u00e7oit les invitations de vos amis.':'Recevez une notification quand un ami vous invite, m\u00eame quand le jeu est ferm\u00e9.')+'</p>'+(notifActives()?'':'<div class="menu-opts"><button class="btn ghost" id="btn-notif" onclick="activerNotifs()">Activer les notifications</button></div>')):'';
+    const notif=FCM_VAPID?('<h3>Notifications</h3><p class="note">'+(notifActives()?'Ce t\u00e9l\u00e9phone re\u00e7oit les invitations de vos amis.':'Recevez une notification quand un ami vous invite, m\u00eame quand le jeu est ferm\u00e9.')+'</p>'+(notifActives()?'':'<div class="menu-opts"><button class="btn ghost" id="btn-notif" onclick="activerNotifs()">Activer les notifications</button></div>')+(AMIS.rappel?'<p class="note">\ud83d\udd14 Rappel de la donne du jour activé. <a onclick="reglerRappel(false)">Désactiver</a></p>':'<div class="menu-opts"><button class="btn ghost" onclick="reglerRappel(true)">\ud83d\udd14 Me rappeler chaque soir la donne du jour</button></div>')):'';
     ouvre('<h2>Mes amis</h2>'+(table?'<p>Touchez <b>Inviter</b> : votre ami re\u00e7oit l\'invitation \u00e0 votre table <b>'+texteSur(table,12)+'</b>.</p>':'')+
       (AMIS.pseudo?'<p>Votre pseudo : <b>'+esc(AMIS.pseudo)+'</b> <a onclick="ouvreChoixPseudo(null,true)">modifier</a></p>':'<p><a onclick="ouvreChoixPseudo(ouvreAmis)">Choisir mon pseudo</a> pour que vos amis vous trouvent.</p>')+
       '<p>Votre code ami : <b class="code-table" id="mon-code-ami">'+(AMIS.code||'\u2026')+'</b></p><div class="menu-opts"><button class="btn ghost" onclick="partagerCodeAmi()"'+(AMIS.code?'':' disabled')+'>Partager mon code</button></div>'+
@@ -4355,6 +4388,7 @@ function ouvreOutilsEditeur(){
     +'<div class="noms-grid"><label>Adresse e-mail<input id="ed-email" class="inp-nom" type="email" autocomplete="off" placeholder="prenom@gmail.com"></label>'
     +'<label>Accès<select id="ed-type" class="inp-nom"><option value="3">3 mois offerts</option><option value="6">6 mois offerts</option><option value="12">12 mois offerts</option><option value="famille">Accès complet sans limite (famille)</option><option value="retirer">Retirer l\'accès offert</option></select></label></div>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-ed-offrir" onclick="offrirAcces()">Valider</button></div><p id="ed-offre" class="note"></p>'
+    +'<h3>Tableau de bord</h3><div class="menu-opts"><button class="btn ghost" id="btn-ed-tableau" onclick="afficherTableau()">Afficher les chiffres</button></div><div id="ed-tableau"></div>'
     +'<h3>Comptes joueurs</h3><div class="menu-opts"><button class="btn ghost" id="btn-ed-liste" onclick="listerComptes()">Afficher la liste</button></div><input id="ed-filtre" class="inp-nom" type="search" placeholder="Filtrer (adresse, pseudo, nom)" oninput="filtrerComptes()" hidden><div id="ed-liste"></div>'
     +'<h3>Produits Google Play</h3><p>Création des '+CATALOGUE.length+' articles dans Google Play (thèmes : 1,99 € la pièce, 4,99 € le pack ; systèmes d\'annonces supplémentaires : 1,99 €). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
 }
@@ -4385,8 +4419,26 @@ function filtrerComptes(){
   const n={famille:0,abonne:0,offert:0,gratuit:0};r.joueurs.forEach(function(j){n[j.acces]=(n[j.acces]||0)+1;});
   const vus=r.joueurs.filter(function(j){return !q||(j.email+' '+j.nom+' '+(j.pseudo||'')).toLowerCase().indexOf(q)>=0;});
   z.innerHTML='<p class="note">'+r.joueurs.length+' comptes · '+n.abonne+' abonné(s) · '+n.offert+' offert(s) · '+n.famille+' accès complet · '+n.gratuit+' gratuit(s). Touchez un compte pour lui offrir un accès.</p>'
-    +vus.map(function(j){return '<div class="ed-compte" onclick="choisirCompteEd(this.dataset.email)" data-email="'+esc(j.email)+'"><b>'+esc(j.email||'(sans adresse)')+'</b>'+(j.pseudo?' · <b>'+esc(j.pseudo)+'</b>':'')+(j.nom?' · '+esc(j.nom):'')+'<br><span class="note">'+lib(j)+' · créé le '+date(j.cree)+' · vu le '+date(j.vu)+(j.articles?' · '+j.articles+' achat(s)':'')+'</span></div>';}).join('')
+    +vus.map(function(j){return '<div class="ed-compte" onclick="choisirCompteEd(this.dataset.email)" data-email="'+esc(j.email)+'"><b>'+esc(j.email||'(sans adresse)')+'</b>'+(j.pseudo?' · <b>'+esc(j.pseudo)+'</b>':'')+(j.nom?' · '+esc(j.nom):'')+'<br><span class="note">'+lib(j)+' · créé le '+date(j.cree)+' · vu le '+date(j.vu)+(j.articles?' · '+j.articles+' achat(s)':'')+'</span>'+(j.pseudo?' <button class="btn mini ghost" onclick="event.stopPropagation();effacerPseudo(\''+esc(j.uid)+'\',this)">Réinitialiser le pseudo</button>':'')+'</div>';}).join('')
     +(r.attente.length?'<h3>En attente de première connexion</h3>'+r.attente.filter(function(a){return !q||a.email.toLowerCase().indexOf(q)>=0;}).map(function(a){return '<div class="ed-compte" onclick="choisirCompteEd(this.dataset.email)" data-email="'+esc(a.email)+'"><b>'+esc(a.email)+'</b><br><span class="note">'+(a.type==='famille'?'Accès complet':a.mois+' mois offerts')+' · décidé le '+date(a.le)+'</span></div>';}).join(''):'');
+}
+function effacerPseudo(uid,b){
+  if(b)b.disabled=true;
+  return jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pseudo-reset',uid:uid,idToken:t})});})
+    .then(function(r){return r.json();}).then(function(r){const m=document.getElementById('ed-offre');if(m)m.textContent=(r&&r.message)||'Échec.';if(r&&r.ok)listerComptes();return !!(r&&r.ok);})
+    .catch(function(){if(b)b.disabled=false;return false;});
+}
+function afficherTableau(){
+  const z=document.getElementById('ed-tableau');if(z)z.innerHTML='<p class="note">Chargement…</p>';
+  return jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'tableau',idToken:t})});})
+    .then(function(r){return r.json();}).then(function(r){if(!z)return false;if(!r||!r.ok){z.innerHTML='<p class="note">'+esc((r&&r.message)||'Tableau indisponible.')+'</p>';return false;}
+      const T=r.tableau,c=function(v,l){return '<div class="ed-chiffre"><b>'+v+'</b><span>'+l+'</span></div>';};
+      const taux=T.comptes?Math.round(100*(T.abonnes+T.offerts)/T.comptes):0;
+      z.innerHTML='<div class="ed-chiffres">'+c(T.comptes,'comptes')+c(T.nouveaux7,'nouveaux (7 j)')+c(T.actifs1,'actifs aujourd\'hui')+c(T.actifs7,'actifs (7 j)')+c(T.actifs30,'actifs (30 j)')
+        +c(T.abonnes,'abonnés')+c(T.offerts,'accès offerts')+c(T.famille,'accès famille')+c(T.essaisEpuises,'essais en ligne épuisés, sans abonnement')+c(T.partiesEnLigneEssai,'parties en ligne d\'essai')
+        +c(T.acheteurs,'acheteurs de thèmes')+c(T.articles,'articles achetés')+c(T.pseudos,'pseudos')+c(T.notifs,'notifications activées')+c(T.rappels,'rappels du jour')+c(T.jourAujourdhui,'donnes du jour jouées aujourd\'hui')
+        +c(T.donnes,'donnes jouées')+c(T.parties,'parties terminées')+'</div><p class="note">Donnes et parties : joueurs connectés seulement. Abonnés + offerts : '+taux+' % des comptes. Les ventes et revenus exacts sont dans la Play Console.</p>';
+      return true;}).catch(function(){if(z)z.innerHTML='<p class="note">Serveur injoignable.</p>';return false;});
 }
 function choisirCompteEd(email){const e=document.getElementById('ed-email');if(e){e.value=email||'';e.scrollIntoView({block:'center',behavior:'smooth'});e.focus();}}
 function creerProduitsPlay(essai){
@@ -4704,7 +4756,8 @@ function sauvegardeValide(s){
 }
 demarrage();
 try{if(!lireInvitation()&&(typeof location==='undefined'||location.hash!=='#jeu'))ouvreAccueil();}catch(e){}
-try{if(typeof location!=='undefined'&&location.hash!=='#jeu'&&bienvenueFaite()&&!/[?&](table|ouverte|ami)=/.test(location.search||''))setTimeout(function(){try{if(document.getElementById('voile').classList.contains('cache'))proposerCompte();}catch(e){}},1200);}catch(e){}
+try{if(typeof location!=='undefined'&&/[?&]jour=1/.test(location.search||'')&&bienvenueFaite()){try{history.replaceState(null,'',location.pathname);}catch(e){}setTimeout(function(){try{lanceDonneDuJour();}catch(e){}},500);}}catch(e){}
+try{if(typeof location!=='undefined'&&location.hash!=='#jeu'&&bienvenueFaite()&&!/[?&](table|ouverte|ami|jour)=/.test(location.search||''))setTimeout(function(){try{if(document.getElementById('voile').classList.contains('cache'))proposerCompte();}catch(e){}},1200);}catch(e){}
 try{majBadgePro();}catch(e){}
 try{lireLienAmi();}catch(e){}
 try{demarrerCompte();}catch(e){}

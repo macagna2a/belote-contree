@@ -73,7 +73,7 @@ exports.handler = async (event) => {
     }
 
     // outils de l'éditeur : liste des comptes, offre ou retrait d'un accès
-    if (corps.action === 'offrir' || corps.action === 'liste') {
+    if (['offrir', 'liste', 'pseudo-reset', 'tableau'].includes(corps.action)) {
       const moi = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
       const editeurs = String(process.env.EDITEURS || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
       const autorise = editeurs.length ? (joueur.emailVerifie && editeurs.includes(cleEmail(joueur.email))) : moi.famille;
@@ -86,9 +86,35 @@ exports.handler = async (event) => {
       const t = Date.now();
       const joueurs = comptes.map((c) => { const d = parUid[c.uid] || G.normaliserDroits(null);
         const niveau = d.famille ? 'famille' : d.coachExpire > t ? 'abonne' : d.offertExpire > t ? 'offert' : 'gratuit';
-        return { email: c.email, nom: c.nom, pseudo: pseudoDe[c.uid] || '', cree: c.cree, vu: c.vu, acces: niveau, jusqua: niveau === 'abonne' ? d.coachExpire : niveau === 'offert' ? d.offertExpire : 0, ligne: d.ligne, articles: d.articles.length };
+        return { uid: c.uid, email: c.email, nom: c.nom, pseudo: pseudoDe[c.uid] || '', cree: c.cree, vu: c.vu, acces: niveau, jusqua: niveau === 'abonne' ? d.coachExpire : niveau === 'offert' ? d.offertExpire : 0, ligne: d.ligne, articles: d.articles.length };
       }).sort((a, b) => (b.vu || 0) - (a.vu || 0));
       return G.rep(200, { ok: true, joueurs, attente: attente.map((x) => ({ email: x.id, type: x.type, mois: x.mois || 0, le: x.le || 0 })) });
+    }
+    // modération : le pseudo est effacé, le joueur devra en choisir un autre avant de rejouer en ligne
+    if (corps.action === 'pseudo-reset') {
+      const uid = String(corps.uid || '');
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return G.rep(400, { ok: false });
+      const f = await G.lireDoc(acces, 'amis', uid);
+      if (!f || !f.pseudo) return G.rep(200, { ok: false, message: 'Ce joueur n\'a pas de pseudo.' });
+      const cp = G.clePseudo(f.pseudo), pd = cp ? await G.lireDoc(acces, 'pseudos', cp) : null;
+      if (pd && pd.uid === uid) await G.supprimerDoc(acces, 'pseudos', cp);
+      const ancien = f.pseudo; f.pseudo = ''; await G.ecrireDoc(acces, 'amis', uid, f);
+      return G.rep(200, { ok: true, message: 'Pseudo « ' + ancien + ' » effacé : le joueur en choisira un autre.' });
+    }
+    // tableau de bord de l'éditeur
+    if (corps.action === 'tableau') {
+      const [comptes, tous, fiches, joueurs] = await Promise.all([G.listerUtilisateurs(acces), G.listerDocs(acces, 'droits'), G.listerDocs(acces, 'amis').catch(() => []), G.listerDocs(acces, 'joueurs').catch(() => [])]);
+      const t = Date.now(), J = 86400000, auj = G.jourParis();
+      const depuis = (champ, n) => comptes.filter((c) => c[champ] > t - n * J).length;
+      const d = tous.map((x) => G.normaliserDroits(x));
+      let donnes = 0, parties = 0, gagnees = 0; for (const j of joueurs) { const s = (j && j.stats) || {}; donnes += +s.donnes || 0; parties += +s.parties || 0; gagnees += +s.gagnees || 0; }
+      return G.rep(200, { ok: true, tableau: {
+        comptes: comptes.length, nouveaux7: depuis('cree', 7), nouveaux30: depuis('cree', 30), actifs1: depuis('vu', 1), actifs7: depuis('vu', 7), actifs30: depuis('vu', 30),
+        abonnes: d.filter((x) => x.coachExpire > t).length, offerts: d.filter((x) => !x.famille && x.offertExpire > t).length, famille: d.filter((x) => x.famille).length,
+        essaisEpuises: d.filter((x) => x.ligne >= LIGNE_OFFERTES && !x.famille && !(x.coachExpire > t) && !(x.offertExpire > t)).length, partiesEnLigneEssai: d.reduce((a, x) => a + x.ligne, 0),
+        acheteurs: d.filter((x) => x.articles.length).length, articles: d.reduce((a, x) => a + x.articles.length, 0),
+        pseudos: fiches.filter((f) => f && f.pseudo).length, notifs: fiches.filter((f) => f && Array.isArray(f.jetons) && f.jetons.length).length, rappels: fiches.filter((f) => f && f.rappel === true).length,
+        jourAujourdhui: fiches.filter((f) => f && f.jours && f.jours[auj]).length, donnes, parties, gagnees } });
     }
     if (corps.action === 'offrir') {
       const cle = cleEmail(corps.email);

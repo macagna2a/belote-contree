@@ -19,3 +19,7 @@
   [headers.values]
     Content-Type = "application/json"
     Cache-Control = "no-cache"
+
+# rappel quotidien de la donne du jour (17 h 30 UTC = 18 h 30 à Paris l'hiver, 19 h 30 l'été)
+[functions."rappel-jour"]
+  schedule = "30 17 * * *"
