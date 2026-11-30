@@ -49,6 +49,33 @@ function expireAbo(sub) {
   return echeance(sub) + MARGE;
 }
 
+// identifiant d'une vente : le paiement Stripe (payment_intent), commun au retour du joueur, au webhook et au remboursement
+const cleVente = (pi, repli) => String((pi && pi.id) || pi || repli || '');
+// inscrit une vente (idempotent : même clé = même document) pour le tableau de bord de l'éditeur
+async function noterVente(acces, cle, v) {
+  if (!cle) return;
+  const ancienne = (await G.lireDoc(acces, 'ventes', cle)) || {};
+  await G.ecrireDoc(acces, 'ventes', cle, { uid: v.uid || ancienne.uid || '', sku: v.sku || ancienne.sku || '', montant: Number(v.montant) || Number(ancienne.montant) || 0, le: ancienne.le || v.le || Date.now(), rembourse: Number(ancienne.rembourse) || 0, type: v.type || ancienne.type || '' });
+}
+// session de paiement terminée (récupérée auprès de Stripe, développée avec subscription et invoice) → droits du joueur + vente
+async function appliquerSession(acces, s) {
+  const uid = String(s.client_reference_id || '');
+  if (!uid || s.status !== 'complete' || !['paid', 'no_payment_required'].includes(s.payment_status)) return null;
+  const sku = String((s.metadata && s.metadata.sku) || '');
+  const pi = s.payment_intent || (s.invoice && typeof s.invoice === 'object' ? s.invoice.payment_intent : null);
+  const cle = cleVente(pi, s.id), deja = await G.lireDoc(acces, 'ventes', cle);
+  const rembourse = !!(deja && Number(deja.rembourse) > 0);   // un article remboursé n'est pas rendu par un nouveau retour sur la page
+  const d = G.normaliserDroits(await G.lireDoc(acces, 'droits', uid));
+  if (typeof s.customer === 'string') d.stripeClient = s.customer;
+  else if (s.customer && s.customer.id) d.stripeClient = s.customer.id;
+  if (sku === SKU_ABONNEMENT && s.subscription && typeof s.subscription === 'object') { d.stripeAbo = s.subscription.id; d.stripeExpire = expireAbo(s.subscription); }
+  else if (ARTICLES.includes(sku) && !d.articles.includes(sku) && !rembourse) d.articles.push(sku);
+  await G.ecrireDoc(acces, 'droits', uid, d);
+  await noterVente(acces, cle, { uid, sku, montant: s.amount_total, le: (Number(s.created) || 0) * 1000 || Date.now(), type: sku === SKU_ABONNEMENT ? 'abonnement' : 'article' });
+  return { uid, sku, droits: d };
+}
+const lireSession = (id) => stripe('GET', 'checkout/sessions/' + id + '?expand[]=subscription&expand[]=invoice');
+
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return G.rep(405, { ok: false });
   let corps; try { corps = JSON.parse(event.body || '{}'); } catch (e) { return G.rep(400, { ok: false }); }
@@ -90,16 +117,11 @@ exports.handler = async (event) => {
     if (corps.action === 'confirmer') {
       const id = String(corps.session || '');
       if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) return G.rep(400, { ok: false });
-      const s = await stripe('GET', 'checkout/sessions/' + id + '?expand[]=subscription');
+      const s = await lireSession(id);
       if (s.client_reference_id !== uid) return G.rep(403, { ok: false, message: 'Ce paiement appartient à un autre compte.' });
-      if (s.status !== 'complete' || !['paid', 'no_payment_required'].includes(s.payment_status)) return G.rep(200, { ok: false, attente: true, message: 'Paiement non terminé.' });
-      const sku = String((s.metadata && s.metadata.sku) || '');
-      const d = await lireDroits();
-      if (typeof s.customer === 'string') d.stripeClient = s.customer;
-      if (sku === SKU_ABONNEMENT && s.subscription) { d.stripeAbo = s.subscription.id; d.stripeExpire = expireAbo(s.subscription); }
-      else if (ARTICLES.includes(sku) && !d.articles.includes(sku)) d.articles.push(sku);
-      await G.ecrireDoc(acces, 'droits', uid, d);
-      return G.rep(200, { ok: true, sku, droits: d });
+      const fait = await appliquerSession(acces, s);
+      if (!fait) return G.rep(200, { ok: false, attente: true, message: 'Paiement non terminé.' });
+      return G.rep(200, { ok: true, sku: fait.sku, droits: fait.droits });
     }
 
     if (corps.action === 'abonnement') {
@@ -126,4 +148,10 @@ exports.handler = async (event) => {
   }
 };
 exports.formulaire = formulaire;
+exports.stripe = stripe;
+exports.appliquerSession = appliquerSession;
+exports.lireSession = lireSession;
+exports.noterVente = noterVente;
+exports.cleVente = cleVente;
+exports.SKU_ABONNEMENT = SKU_ABONNEMENT;
 exports.expireAbo = expireAbo;

@@ -44,6 +44,22 @@ function decrire(d) {
   return 'Accès retiré : le joueur revient à l\'offre gratuite.';
 }
 
+// ventes sur le site (Stripe), en centimes, remboursements déduits : total, 30 derniers jours, mois en cours, par type
+function resumeVentes(ventes, t) {
+  const J = 86400000, debutMois = new Date(new Date(t).getFullYear(), new Date(t).getMonth(), 1).getTime();
+  const net = (v) => Math.max(0, (Number(v.montant) || 0) - (Number(v.rembourse) || 0));
+  const r = { nombre: 0, total: 0, nombre30: 0, total30: 0, totalMois: 0, abonnements: 0, renouvellements: 0, articles: 0, remboursements: 0, derniere: 0 };
+  for (const v of ventes) {
+    if (!v || !(Number(v.montant) > 0)) continue;
+    r.nombre++; r.total += net(v);
+    if (v.le > t - 30 * J) { r.nombre30++; r.total30 += net(v); }
+    if (v.le >= debutMois) r.totalMois += net(v);
+    if (v.type === 'renouvellement') r.renouvellements++; else if (v.type === 'abonnement') r.abonnements++; else r.articles++;
+    if (Number(v.rembourse) > 0) r.remboursements++;
+    r.derniere = Math.max(r.derniere, Number(v.le) || 0);
+  }
+  return r;
+}
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return G.rep(405, { ok: false });
   let corps;
@@ -103,7 +119,7 @@ exports.handler = async (event) => {
     }
     // tableau de bord de l'éditeur
     if (corps.action === 'tableau') {
-      const [comptes, tous, fiches, joueurs] = await Promise.all([G.listerUtilisateurs(acces), G.listerDocs(acces, 'droits'), G.listerDocs(acces, 'amis').catch(() => []), G.listerDocs(acces, 'joueurs').catch(() => [])]);
+      const [comptes, tous, fiches, joueurs, ventes, achatsPlay] = await Promise.all([G.listerUtilisateurs(acces), G.listerDocs(acces, 'droits'), G.listerDocs(acces, 'amis').catch(() => []), G.listerDocs(acces, 'joueurs').catch(() => []), G.listerDocs(acces, 'ventes').catch(() => []), G.listerDocs(acces, 'achats').catch(() => [])]);
       const t = Date.now(), J = 86400000, auj = G.jourParis();
       const depuis = (champ, n) => comptes.filter((c) => c[champ] > t - n * J).length;
       const d = tous.map((x) => G.normaliserDroits(x));
@@ -114,7 +130,8 @@ exports.handler = async (event) => {
         essaisEpuises: d.filter((x) => x.ligne >= LIGNE_OFFERTES && !x.famille && !(x.coachExpire > t) && !(x.offertExpire > t)).length, partiesEnLigneEssai: d.reduce((a, x) => a + x.ligne, 0),
         acheteurs: d.filter((x) => x.articles.length).length, articles: d.reduce((a, x) => a + x.articles.length, 0),
         pseudos: fiches.filter((f) => f && f.pseudo).length, notifs: fiches.filter((f) => f && Array.isArray(f.jetons) && f.jetons.length).length, rappels: fiches.filter((f) => f && f.rappel === true).length,
-        jourAujourdhui: fiches.filter((f) => f && f.jours && f.jours[auj]).length, donnes, parties, gagnees } });
+        jourAujourdhui: fiches.filter((f) => f && f.jours && f.jours[auj]).length, donnes, parties, gagnees,
+        site: resumeVentes(ventes, t), play: { achats: achatsPlay.length, abonnements: achatsPlay.filter((a) => a.sku === 'coach').length, achats30: achatsPlay.filter((a) => a.le > t - 30 * J).length } } });
     }
     if (corps.action === 'offrir') {
       const cle = cleEmail(corps.email);
@@ -192,3 +209,4 @@ exports.handler = async (event) => {
     return G.rep(502, { ok: false, message: 'Service momentanément indisponible. Réessayez plus tard.' });
   }
 };
+exports.resumeVentes = resumeVentes;

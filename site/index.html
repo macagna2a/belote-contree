@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v114"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v114</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v115"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v115</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2751,7 +2751,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v114';
+const VER='v115';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -4509,8 +4509,19 @@ function afficherTableau(){
       z.innerHTML='<div class="ed-chiffres">'+c(T.comptes,'comptes')+c(T.nouveaux7,'nouveaux (7 j)')+c(T.actifs1,'actifs aujourd\'hui')+c(T.actifs7,'actifs (7 j)')+c(T.actifs30,'actifs (30 j)')
         +c(T.abonnes,'abonnés')+c(T.offerts,'accès offerts')+c(T.famille,'accès famille')+c(T.essaisEpuises,'essais en ligne épuisés, sans abonnement')+c(T.partiesEnLigneEssai,'parties en ligne d\'essai')
         +c(T.acheteurs,'acheteurs de thèmes')+c(T.articles,'articles achetés')+c(T.pseudos,'pseudos')+c(T.notifs,'notifications activées')+c(T.rappels,'rappels du jour')+c(T.jourAujourdhui,'donnes du jour jouées aujourd\'hui')
-        +c(T.donnes,'donnes jouées')+c(T.parties,'parties terminées')+'</div><p class="note">Donnes et parties : joueurs connectés seulement. Abonnés + offerts : '+taux+' % des comptes. Les ventes et revenus exacts sont dans la Play Console.</p>';
+        +c(T.donnes,'donnes jouées')+c(T.parties,'parties terminées')+'</div><p class="note">Donnes et parties : joueurs connectés seulement. Abonnés + offerts : '+taux+' % des comptes.</p>'
+        +blocVentesEd(T);
       return true;}).catch(function(){if(z)z.innerHTML='<p class="note">Serveur injoignable.</p>';return false;});
+}
+// ventes : site (Stripe, montants exacts, remboursements déduits) et Google Play (nombre d'achats rattachés à un compte)
+function blocVentesEd(T){
+  const S=T.site||{},P=T.play||{},c=function(v,l){return '<div class="ed-chiffre"><b>'+v+'</b><span>'+l+'</span></div>';};
+  const eur=function(cts){return ((Number(cts)||0)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});};
+  const date=function(t){return t?new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'—';};
+  return '<h3>Ventes</h3><div class="ed-chiffres">'+c(eur(S.totalMois),'site : ce mois-ci')+c(eur(S.total30),'site : 30 derniers jours')+c(eur(S.total),'site : depuis le début')
+    +c(S.nombre||0,'paiements sur le site')+c(S.abonnements||0,'abonnements souscrits (site)')+c(S.renouvellements||0,'renouvellements (site)')+c(S.articles||0,'thèmes et systèmes (site)')+c(T.abonnesSite||0,'abonnés du site en cours')+c(S.remboursements||0,'remboursements')
+    +c(P.achats||0,'achats Google Play')+c(P.abonnements||0,'abonnements Google Play')+c(P.achats30||0,'achats Google Play (30 j)')+'</div>'
+    +'<p class="note">Site : montants payés, avant frais Stripe (environ 1,5 % + 0,25 € par paiement), remboursements déduits'+(S.derniere?' ; dernier paiement le '+date(S.derniere):'')+'. Google Play : achats rattachés à un compte (hors renouvellements) ; les montants exacts sont dans la Play Console. Pour ta déclaration URSSAF, additionne les deux.</p>';
 }
 function choisirCompteEd(email){const e=document.getElementById('ed-email');if(e){e.value=email||'';e.scrollIntoView({block:'center',behavior:'smooth'});e.focus();}}
 function creerProduitsPlay(essai){
