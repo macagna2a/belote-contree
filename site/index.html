@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v113"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v113</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v114"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v114</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2751,7 +2751,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v113';
+const VER='v114';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -4112,6 +4112,13 @@ function retourPaiement(){
   if(p==='annule'){ouvre('<h2>Paiement annulé</h2><p>Rien n\'a été débité.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">OK</button></div>');return;}
   if(p==='portail'){verifierAboWeb(true);return;}
   const id=q.get('session');if(p!=='ok'||!id)return;
+  if(!compteConnecte()){   // le joueur n'est pas (ou plus) connecté ici : on garde le paiement pour le vérifier après la connexion
+    try{localStorage.setItem('bc.paiementAttente',id);}catch(e){}
+    ouvre('<h2>Paiement reçu</h2><p>Connectez-vous avec le compte qui a payé : l\'achat y sera ajouté aussitôt.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreCompte()">Se connecter</button></div>');return;}
+  confirmerPaiementWeb(id);
+}
+function confirmerPaiementWeb(id){
+  try{localStorage.removeItem('bc.paiementAttente');}catch(e){}
   ouvre('<h2>Paiement</h2><p>Vérification du paiement\u2026</p><div id="pro-msg" class="note"></div>');
   const essai=function(n){return stripeAppel('confirmer',{session:id}).then(function(r){
     if(r&&r.ok){return lireDroitsCompte().then(function(){const abo=r.sku===SKU_COACH;
@@ -4120,8 +4127,9 @@ function retourPaiement(){
     if(r&&r.attente&&n<5)return new Promise(function(ok){setTimeout(ok,2000);}).then(function(){return essai(n+1);});
     majCompteMsg((r&&r.message)||'Le paiement n\'a pas pu être vérifié. S\'il a été débité, écrivez-nous : arverveine@gmail.com');
   });};
-  backendCompte().then(function(b){return b.attendre?b.attendre():null;}).then(function(){return essai(0);}).catch(function(){majCompteMsg('Vérification impossible pour le moment : rouvrez le jeu dans un instant.');});
+  backendCompte().then(function(b){return b.attendre?b.attendre():null;}).then(function(){return essai(0);}).catch(function(){try{localStorage.setItem('bc.paiementAttente',id);}catch(e){}majCompteMsg('Vérification impossible pour le moment : elle sera refaite au prochain lancement.');});
 }
+function paiementEnAttente(){try{const id=localStorage.getItem('bc.paiementAttente');if(id&&compteConnecte()&&!appliAndroid)confirmerPaiementWeb(id);}catch(e){}}
 let aboWebVerifie=false;
 function verifierAboWeb(force){
   const c=PRO.compte;if(!c||!c.stripeAbo||(!force&&aboWebVerifie))return Promise.resolve(false);
@@ -4392,7 +4400,7 @@ function apresConnexion(u){
   return synchroniserCompte().then(function(){
     // le prénom de joueur déjà choisi (ici ou sur un autre appareil) passe avant le nom du compte Google
     if(NOM[0]===DEFAUT_NOMS[0]&&COMPTE.nom){NOM[0]=nomPropre(COMPTE.nom.split(' ')[0],0);net.dernierNom=NOM[0];sauverPrefs();pousserCompte();try{renderAll();}catch(e){}}
-    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo)ouvreChoixPseudo(function(){traiterAmiEnAttente();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();}});});
+    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo)ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();}});});
 }
 function connecterCompte(){
   if(COMPTE.occupe)return Promise.resolve(false);
@@ -4820,7 +4828,7 @@ function sauvegardeValide(s){
 }
 demarrage();
 try{if(!lireInvitation()&&(typeof location==='undefined'||location.hash!=='#jeu'))ouvreAccueil();}catch(e){}
-try{if(typeof location!=='undefined'&&/[?&]paiement=/.test(location.search||''))setTimeout(function(){try{retourPaiement();}catch(e){}},600);}catch(e){}
+try{if(typeof location!=='undefined'&&/[?&]paiement=/.test(location.search||''))setTimeout(function(){try{retourPaiement();}catch(e){}},600);else setTimeout(function(){try{paiementEnAttente();}catch(e){}},2500);}catch(e){}
 try{if(typeof location!=='undefined'&&/[?&]jour=1/.test(location.search||'')&&bienvenueFaite()){try{history.replaceState(null,'',location.pathname);}catch(e){}setTimeout(function(){try{lanceDonneDuJour();}catch(e){}},500);}}catch(e){}
 try{if(typeof location!=='undefined'&&location.hash!=='#jeu'&&bienvenueFaite()&&!/[?&](table|ouverte|ami|jour|paiement)=/.test(location.search||''))setTimeout(function(){try{if(document.getElementById('voile').classList.contains('cache'))proposerCompte();}catch(e){}},1200);}catch(e){}
 try{majBadgePro();}catch(e){}
