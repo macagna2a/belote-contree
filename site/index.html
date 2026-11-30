@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v101"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v101</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v102"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v102</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -1016,7 +1016,7 @@ function ouvreCatalogueSys(){
   ouvre('<h2>Catalogue des systèmes d\u2019annonces</h2><p>Chaque camp annonce selon son système. Choisissez-les dans <b>Partie \u203a Réglages avancés \u203a Annonces</b>. Touchez un système pour le détail.</p>'
     +Object.values(SYSTEMES).map(function(x){const tags=(x.id===nous?' <span class="tag">votre camp</span>':'')+(x.id===eux?' <span class="tag">adversaires</span>':'');
       return '<details class="cat-sys"'+(x.id===nous?' open':'')+'><summary><b>'+esc(x.nom)+'</b>'+tags+'<br><span class="note">'+resumeSysteme(x.id)+'</span></summary>'+memoSysteme(x.id)+'</details>';}).join('')
-    +'<p class="note">Tous les systèmes ont le même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère</b> sur l\u2019adversaire (+10 \u2248 couple V/9, +20 = 4 atouts dont le couple, +30 = maître, +40 = maître + coupe). Une surenchère sert à garder la main : le partenaire n\u2019y répond pas.</p>'
+    +'<p class="note">Tous les systèmes ont le même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère</b> sur l\u2019adversaire (+10 \u2248 couple V/9, +20 = 4 atouts dont le couple, +30 = maître, +40 = maître + coupe). Une surenchère de +10 sert à garder la main : le partenaire n\u2019y répond pas (à partir de +20, il peut répondre).</p>'
     +'<div class="menu-opts"><button class="btn ghost" onclick="ouvreAnnonces()">\u2190 Mémo des annonces</button></div>');
 }
 function majDescSys(){const el=document.getElementById('desc-sys');if(!el)return;const a=(document.getElementById('sys-nous')||{}).value||'maison',b=(document.getElementById('sys-eux')||{}).value||'maison';
@@ -1919,7 +1919,7 @@ function iaDecideEnchereBrut(p){
   const ouvert=state.auction.some(b=>teamOf(b.player)===myTeam&&b.isOpening);
   if(!ouvert&&cur&&myTeam!==cur.team&&sy.surenchere){
     const o2=sy.surenchere(hand,cur,p);
-    if(o2&&bidRank(o2.value)>curRank)return{type:'bid',value:o2.value,suit:o2.suit,kind:o2.kind,isOpening:true,sur:true,meaning:o2.detail};
+    if(o2&&bidRank(o2.value)>curRank)return{type:'bid',value:o2.value,suit:o2.suit,kind:o2.kind,isOpening:true,sur:o2.kind==='cl80',meaning:o2.detail};
   }
   if(!ouvert){const o=sy.opening(hand,p);if(o){if(bidRank(o.value)>curRank)return{type:'bid',value:o.value,suit:o.suit,kind:o.kind,second:o.second,isOpening:true,meaning:o.detail};if(o.kind==='100'||o.kind==='bicolore'){const nv=valeurAuDessus(curRank);if(nv!=null)return{type:'bid',value:nv,suit:o.suit,kind:o.kind,isOpening:true,meaning:o.detail};}}}
   const mes=state.auction.filter(b=>b.player===p),ptn=state.auction.filter(b=>b.player===(p+2)%4);
@@ -2316,7 +2316,7 @@ function coachEnchereTexte(){
   if(state.coef>=2)return contreGele()?'Coach : contré — passez, ou surcontrez si vous êtes très fort.':'Coach : contré — passez, surcontrez si vous êtes très fort, ou annoncez plus haut pour sortir du contre.';
   const partnerOpen=state.auction.find(b=>b.player===2&&b.isOpening),jaiParle=state.auction.some(b=>b.player===0);
   const syN=SYSTEMES[state.sysNous||'maison'];
-  if(partnerOpen&&!jaiParle&&partnerOpen.sur)return 'Coach : Nord a surench\u00e9ri sur l\u2019adversaire pour garder la main \u2014 ce n\u2019est pas une demande : ne r\u00e9pondez pas.';
+  if(partnerOpen&&!jaiParle&&partnerOpen.sur)return 'Coach : Nord a surench\u00e9ri de +10 sur l\u2019adversaire pour garder la main \u2014 ce n\u2019est pas une demande : ne r\u00e9pondez pas.';
   if(partnerOpen&&!jaiParle){const r=partnerOpen.kind==='libre80'?reponseLibre(hand,partnerOpen):syN.response(hand,partnerOpen,0);if(r&&bidRank(r.value)>curRank)return `Coach : ${r.detail} → répondez <b>${bidLabel(r.value,r.suit)}</b>.`;return 'Coach : rien à montrer sur l\'ouverture du partenaire — passez.';}
   const ouvert=state.auction.some(b=>teamOf(b.player)==='NOUS'&&b.isOpening);
   if(!ouvert){const o=syN.opening(hand,0);if(o&&bidRank(o.value)>curRank)return `Coach : ${o.detail} → annoncez <b>${bidLabel(o.value,o.suit)}</b>.`;}
@@ -2338,7 +2338,9 @@ function interpreteAnnonceDe(q,v,s){
   if(!ouvert){if(v==='CAPOT')return{kind:'capot',isOpening:true,meaning:'capot annoncé'};
     const adv=state.bid&&state.bid.team!==eq?state.bid:null;
     if(adv){const inc=bidRank(v)-bidRank(adv.value),bic=sysDe(q).id==='maison'&&v>=110&&v<=130&&inc>=30;
-      if(!bic){const K={10:'cl80',20:'cl90',30:'cl100',40:'cl110'};return{kind:K[Math.min(40,Math.max(10,inc))]||'cl80',isOpening:true,sur:true,meaning:'surench\u00e8re sur l\u2019adversaire (+'+inc+') \u2014 je garde la main, le partenaire ne r\u00e9pond pas'};}}
+      if(!bic){const K={10:'cl80',20:'cl90',30:'cl100',40:'cl110'},D={20:'4 atouts dont V/9',30:'ma\u00eetre \u00e0 l\u2019atout',40:'ma\u00eetre + coupe'};
+        if(inc<=10)return{kind:'cl80',isOpening:true,sur:true,meaning:'surench\u00e8re sur l\u2019adversaire (+10) \u2014 je garde la main, le partenaire ne r\u00e9pond pas'};
+        return{kind:K[Math.min(40,inc)]||'cl110',isOpening:true,meaning:'surench\u00e8re sur l\u2019adversaire (+'+inc+') \u2014 '+(D[Math.min(40,inc)]||'tr\u00e8s fort')+' : le partenaire peut r\u00e9pondre'};}}
     if(sysDe(q).id!=='maison')return{kind:'nat',isOpening:true,meaning:'ouverture — '+sysDe(q).nom};
     if(v>=110&&v<=130){const d=decodeBicolore(v,s);return{kind:'bicolore',isOpening:true,second:d.second,meaning:`bicolore : ${SYM[d.trump]} + ${SYM[d.second]}`};}const map={80:"demande d'atouts",90:'V + 9 + atout + As',100:"maître à l'atout, je cherche les As"};return{kind:String(v),isOpening:true,meaning:map[v]||'annonce haute'};}
   const curB=state.bid;
@@ -2688,7 +2690,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v101';
+const VER='v102';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3679,7 +3681,7 @@ function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 function ouvreAnnonces(){ouvre(`<h2>Annonces <span class="tag">convention partenaire</span></h2>
 <div class="menu-opts"><button class="btn ghost" onclick="ouvreCatalogueSys()">\ud83d\udcda Catalogue des systèmes</button><button class="btn ghost" onclick="ouvreQuiz()">\ud83c\udfaf Quiz d'annonces</button><button class="btn ghost" onclick="ouvreEditeurSys()">\u270e \u00c9diteur de syst\u00e8mes</button></div>
 <p>Systèmes en cours — votre camp : <b>${SYSTEMES[state.sysNous||'maison'].nom}</b> · adversaires : <b>${SYSTEMES[state.sysEux||'maison'].nom}</b> (réglables dans « Partie »).</p>
-${(state.sysNous||'maison')==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. Une surench\u00e8re sert \u00e0 garder la main : le partenaire n\u2019y r\u00e9pond pas.</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo détaillé ci-dessous décrit la <b>Convention maison</b>, pour référence.</p>`)}
+${(state.sysNous||'maison')==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. Une surench\u00e8re de +10 sert \u00e0 garder la main : le partenaire n\u2019y r\u00e9pond pas (\u00e0 partir de +20, il peut r\u00e9pondre).</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo détaillé ci-dessous décrit la <b>Convention maison</b>, pour référence.</p>`)}
 ${(state.sysEux||'maison')!=='maison'&&(state.sysEux||'maison')!==(state.sysNous||'maison')?(MEMO_SYS[state.sysEux]||''):''}
 <h3>Premier tour — demandes</h3><div class="ann-grid">
 <div class="ann-card"><span class="v">80</span><span class="tag">demande</span><div class="dem">V + 2 autres atouts + 1 As d'une autre couleur (ou V + 3 autres atouts, l'atout de plus remplaçant l'As) — ou 9 + 3 autres atouts + 1 As (ou 9 + 4 autres atouts). « Je cherche des atouts. »</div><div class="rep"><b>Réponses :</b> Passe = pas de V ni 9 · +10 = 9 + 1 atout, <i>ou</i> 3 atouts sans le 9 · +20 = 9 + 3 atouts, <i>ou</i> le V, <i>ou</i> force ailleurs (change de partenaire).</div></div>
