@@ -120,7 +120,9 @@ exports.handler = async (event) => {
     }
     return G.rep(400, { ok: false, message: 'Action inconnue.' });
   } catch (e) {
-    return G.rep(502, { ok: false, message: 'Paiement momentanément indisponible. Réessayez plus tard.' });
+    // l'étape aide l'éditeur à diagnostiquer (clé refusée, droits insuffisants…) sans rien révéler de la clé
+    const etape = e.statut === 401 ? 'cle-refusee' : e.statut === 403 ? 'cle-sans-droits' : e.statut ? 'stripe-' + e.statut : 'reseau';
+    return G.rep(502, { ok: false, etape, message: 'Paiement momentanément indisponible. Réessayez plus tard.' });
   }
 };
 exports.formulaire = formulaire;
