@@ -557,11 +557,12 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   .pli-slot,.pli-slot .carte{width:36px;height:52px}
   #plaque{transform:translate(-50%,-50%) scale(.5)}
 }
+  details.cat-sys{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:8px 0}details.cat-sys summary{cursor:pointer}details.cat-sys .note{font-weight:normal}
 </style>
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v97"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v97</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v98"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v98</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -999,6 +1000,27 @@ function sauverSystemes(){
   if(!aStockage)return;
   try{localStorage.setItem('bc.systemes',JSON.stringify(persoSys));}catch(e){}
 }
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+const RESUME_SYS={
+  maison:'Le système de la table : on ouvre en demandant ce qui manque (80 et 90 cherchent les atouts, 100 cherche les As) ; 110 à 130 montrent deux couleurs maîtresses pour viser le capot.',
+  classique:'Le plus répandu : la valeur annoncée mesure la force de la main en levées sûres. Plus on annonce haut, moins il manque de cartes.',
+  das:'80 promet au moins deux As sans être maître à l\u2019atout : on demande l\u2019atout au partenaire. À partir de 100, on est maître et on cherche les As.',
+  petitjeu:'On ouvre dès 80 avec une main moyenne (le Valet ou le 9 et deux atouts) ; le partenaire complète avec la carte qui manque et ses As.',
+  grdg:'Ouverture naturelle ; le partenaire répond en montrant son Valet ou son 9 et ses As, soit regroupés en un total (groupées), soit carte par carte (dégroupées).'
+};
+const MEMO_MAISON='<p class="note"><b>Convention maison :</b> 80 = V + 2 atouts + 1 As (ou 9 + 3 atouts + 1 As) \u2014 « je cherche des atouts » (réponses : +10 = 9 + 1 atout ou 3 atouts sans le 9 · +20 = 9 + 3 atouts, ou le Valet) · 90 = V + 9 + 1 atout + 1 As (réponses : +10 = 2 atouts · +20 = 3 · +30 = 4) · 100 = maître (V + 9 + As + 10), je cherche les As (+10 par As) · 110 / 120 / 130 = bicolore atout + \u2665 / \u2663 / \u2666 (\u2660 si l\u2019atout est déjà la couleur codée), je cherche les As pour le capot. Au 2\u1d49 tour, si V + 9 sont dans le camp : +10 par As, +20 par As + 10.</p>';
+function memoSysteme(id){if(id==='maison')return MEMO_MAISON;const x=SYSTEMES[id];if(x&&x.perso)return '<p class="note"><b>'+esc(x.nom)+' :</b> système créé avec l\u2019éditeur de systèmes. Ouvrez l\u2019éditeur pour en voir le détail.</p>';return MEMO_SYS[id]||'';}
+function resumeSysteme(id){const x=SYSTEMES[id];if(x&&x.perso)return 'Votre système personnel, créé avec l\u2019éditeur.';return RESUME_SYS[id]||'';}
+function ouvreCatalogueSys(){
+  const nous=state.sysNous||'maison',eux=state.sysEux||'maison';
+  ouvre('<h2>Catalogue des systèmes d\u2019annonces</h2><p>Chaque camp annonce selon son système. Choisissez-les dans <b>Partie \u203a Réglages avancés \u203a Annonces</b>. Touchez un système pour le détail.</p>'
+    +Object.values(SYSTEMES).map(function(x){const tags=(x.id===nous?' <span class="tag">votre camp</span>':'')+(x.id===eux?' <span class="tag">adversaires</span>':'');
+      return '<details class="cat-sys"'+(x.id===nous?' open':'')+'><summary><b>'+esc(x.nom)+'</b>'+tags+'<br><span class="note">'+resumeSysteme(x.id)+'</span></summary>'+memoSysteme(x.id)+'</details>';}).join('')
+    +'<p class="note">Tous les systèmes ont le même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère</b> sur l\u2019adversaire (+10 \u2248 couple V/9, +20 = 4 atouts dont le couple, +30 = maître, +40 = maître + coupe).</p>'
+    +'<div class="menu-opts"><button class="btn ghost" onclick="ouvreAnnonces()">\u2190 Mémo des annonces</button></div>');
+}
+function majDescSys(){const el=document.getElementById('desc-sys');if(!el)return;const a=(document.getElementById('sys-nous')||{}).value||'maison',b=(document.getElementById('sys-eux')||{}).value||'maison';
+  el.innerHTML='<b>Votre camp — '+esc((SYSTEMES[a]||{}).nom||'')+' :</b> '+resumeSysteme(a)+(b!==a?'<br><b>Adversaires — '+esc((SYSTEMES[b]||{}).nom||'')+' :</b> '+resumeSysteme(b):'');}
 const MEMO_SYS={get groupees(){return this.grdg;},get degroupees(){return this.grdg;},
   classique:'<p class="note"><b>Classique :</b> 80 \u2248 4 lev\u00e9es \u00b7 90 = 3 atouts dont le couple V/9 \u00b7 100 = ma\u00eetre (4 atouts) \u00b7 110 = ma\u00eetre + une coupe \u00b7 120 = 2 fausses cartes \u00b7 130 = 1 fausse carte. Surench\u00e8re sur l\'adversaire : +10 \u2248 couple, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. R\u00e9ponse du partenaire : +10 par As.</p>',
   das:'<p class="note"><b>80, 2 As :</b> 80 = au moins 2 As, pas ma\u00eetre \u2014 on cherche l\'atout (r\u00e9ponses : +10 le 9, +20 le Valet, +30 les deux, ou changement avec Valet 3\u1d49 / 4 atouts dont le 9) \u00b7 100 = ma\u00eetre 5 plis \u00b7 110 = +As +coupe \u00b7 120 = bicolore fort (r\u00e9ponse si 3 As ou soutien atout) \u00b7 130 = on cherche un pli (r\u00e9ponse = nombre d\'As) \u00b7 90 = tout le reste. R\u00e9ponses aux 100+ : +10 par As, puis 2\u1d49 tour +10 par 10 couvert.</p>',
@@ -2660,7 +2682,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v97';
+const VER='v98';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3592,12 +3614,13 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <details id="menu-avance" ${avanceOuvert()?'open':''} ontoggle="noterAvance(this.open)"><summary>Réglages avancés — annonces, appels, comptage</summary>
 <h3>Annonces</h3>
 <div class="noms-grid">
-<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
-<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
+<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
+<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||'maison')===x.id)?'selected':''}>${x.nom}</option>`).join('')}</select></label>
 <label>Appels — nous<select id="sel-appel" class="inp-nom"><option value="indirect" ${modeAppelNous==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelNous==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Appels — adversaires<select id="sel-appel-eux" class="inp-nom"><option value="indirect" ${modeAppelEux==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelEux==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Groupées/Dégroupées — réponses<select id="sel-grdg" class="inp-nom"><option value="groupees" ${styleGrDg==='groupees'?'selected':''}>Groupées (force)</option><option value="degroupees" ${styleGrDg==='degroupees'?'selected':''}>Dégroupées (longueur)</option></select></label>
 </div>
+<p id="desc-sys" class="note"><b>Votre camp — ${esc((SYSTEMES[state.sysNous||'maison']||{}).nom)} :</b> ${resumeSysteme(state.sysNous||'maison')}${(state.sysEux||'maison')!==(state.sysNous||'maison')?'<br><b>Adversaires — '+esc((SYSTEMES[state.sysEux]||{}).nom)+' :</b> '+resumeSysteme(state.sysEux):''}</p><p class="note"><a href="#" style="color:#e7d3a0" onclick="event.preventDefault();majDescSys();document.getElementById('desc-cat').hidden=!document.getElementById('desc-cat').hidden">Voir tous les systèmes</a></p><div id="desc-cat" hidden>${Object.values(SYSTEMES).map(x=>'<details class="cat-sys"><summary><b>'+esc(x.nom)+'</b><br><span class="note">'+resumeSysteme(x.id)+'</span></summary>'+memoSysteme(x.id)+'</details>').join('')}</div>
 <h3>Calcul</h3>
 <div class="noms-grid">
 <label>Calcul de l'IA<select id="sel-prof" class="inp-nom"><option value="5" ${MCX.profond5?'selected':''}>Approfondi (5 derniers plis)</option><option value="4" ${!MCX.profond5?'selected':''}>Rapide (4 derniers plis)</option></select></label>
@@ -3647,7 +3670,7 @@ function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 <li>Belote <b>+20</b> en plus, sauf quand elle a servi à remplir le contrat (voir plus haut).</li></ul>
 <p class="note">On ne compte pas pareil chez vous ? Le contrat réussi, la chute, la part de la défense et l'effet du contre se règlent dans « Jouer contre l'ordinateur », rubrique Comptage.</p>`);}
 function ouvreAnnonces(){ouvre(`<h2>Annonces <span class="tag">convention partenaire</span></h2>
-<div class="menu-opts"><button class="btn ghost" onclick="ouvreQuiz()">\ud83c\udfaf Quiz d'annonces</button><button class="btn ghost" onclick="ouvreEditeurSys()">\u270e \u00c9diteur de syst\u00e8mes</button></div>
+<div class="menu-opts"><button class="btn ghost" onclick="ouvreCatalogueSys()">\ud83d\udcda Catalogue des systèmes</button><button class="btn ghost" onclick="ouvreQuiz()">\ud83c\udfaf Quiz d'annonces</button><button class="btn ghost" onclick="ouvreEditeurSys()">\u270e \u00c9diteur de syst\u00e8mes</button></div>
 <p>Systèmes en cours — votre camp : <b>${SYSTEMES[state.sysNous||'maison'].nom}</b> · adversaires : <b>${SYSTEMES[state.sysEux||'maison'].nom}</b> (réglables dans « Partie »).</p>
 ${(state.sysNous||'maison')==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe.</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo détaillé ci-dessous décrit la <b>Convention maison</b>, pour référence.</p>`)}
 ${(state.sysEux||'maison')!=='maison'&&(state.sysEux||'maison')!==(state.sysNous||'maison')?(MEMO_SYS[state.sysEux]||''):''}
