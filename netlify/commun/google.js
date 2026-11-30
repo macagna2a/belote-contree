@@ -111,6 +111,17 @@ async function listerDocs(acces, col) {
   }
   return out;
 }
+// nom et adresse de quelques comptes, d'après leur identifiant : { uid: { nom, email } }
+async function infosUtilisateurs(acces, uids) {
+  const out = {}; const liste = uids.filter((u) => typeof u === 'string' && u);
+  for (let i = 0; i < liste.length; i += 100) {
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:lookup', { method: 'POST', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: liste.slice(i, i + 100) }) });
+    if (!r.ok) continue;
+    const j = await r.json();
+    for (const u of j.users || []) out[u.localId] = { nom: u.displayName || ((u.providerUserInfo || []).find((p) => p && p.displayName) || {}).displayName || '', email: u.email || ((u.providerUserInfo || []).find((p) => p && p.email) || {}).email || '' };
+  }
+  return out;
+}
 // tous les comptes joueurs (adresse, dates de création et de dernière connexion)
 async function listerUtilisateurs(acces) {
   const out = []; let page = '';
@@ -151,4 +162,4 @@ function normaliserDroits(d) {
   return v;
 }
 
-module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, listerDocs, listerUtilisateurs, normaliserDroits, enc, dec };
+module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, infosUtilisateurs, listerDocs, listerUtilisateurs, normaliserDroits, enc, dec };

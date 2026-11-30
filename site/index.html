@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v105"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v105</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v106"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v106</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2706,7 +2706,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v105';
+const VER='v106';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3536,12 +3536,12 @@ function ouvreAmis(pourInviter){
   const table=net.mode==='hote'?net.code:null;
   const dessiner=function(msg){
     const l=AMIS.liste.length?('<ul class="liste-amis">'+AMIS.liste.map(function(a){
-      return '<li><b>'+nomPropreAmi(a.prenom)+'</b> '+(table?'<button class="btn mini primaire" onclick="inviterAmi(\''+a.uid+'\',this)">Inviter</button> ':'')+'<button class="btn mini ghost" onclick="retirerAmi(\''+a.uid+'\')">Retirer</button></li>';}).join('')+'</ul>')
-      :'<p class="note">Pas encore d\'ami. Donnez-leur votre code, ou ajoutez le leur ci-dessus.</p>';
+      return '<li><b>'+nomPropreAmi(a.prenom)+'</b>'+(a.info?' <span class="note">'+esc(texteSur(a.info,40))+'</span>':'')+' '+(table?'<button class="btn mini primaire" onclick="inviterAmi(\''+a.uid+'\',this)">Inviter</button> ':'')+'<button class="btn mini ghost" onclick="retirerAmi(\''+a.uid+'\')">Retirer</button></li>';}).join('')+'</ul>')
+      :'<p class="note">Pas encore d\'ami. Ajoutez-les avec leur adresse e-mail ou leur code, ou partagez votre code.</p>';
     const notif=FCM_VAPID?('<h3>Notifications</h3><p class="note">'+(notifActives()?'Ce t\u00e9l\u00e9phone re\u00e7oit les invitations de vos amis.':'Recevez une notification quand un ami vous invite, m\u00eame quand le jeu est ferm\u00e9.')+'</p>'+(notifActives()?'':'<div class="menu-opts"><button class="btn ghost" id="btn-notif" onclick="activerNotifs()">Activer les notifications</button></div>')):'';
     ouvre('<h2>Mes amis</h2>'+(table?'<p>Touchez <b>Inviter</b> : votre ami re\u00e7oit l\'invitation \u00e0 votre table <b>'+texteSur(table,12)+'</b>.</p>':'')+
       '<p>Votre code ami : <b class="code-table" id="mon-code-ami">'+(AMIS.code||'\u2026')+'</b></p><div class="menu-opts"><button class="btn ghost" onclick="partagerCodeAmi()"'+(AMIS.code?'':' disabled')+'>Partager mon code</button></div>'+
-      '<h3>Ajouter un ami</h3><label class="lbl-inp">Son code ami<input id="inp-code-ami" class="inp-nom" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="6 lettres ou chiffres"></label><div class="menu-opts"><button class="btn primaire" id="btn-ajout-ami" onclick="ajouterAmi()">Ajouter</button></div>'+
+      '<h3>Ajouter un ami</h3><label class="lbl-inp">Son adresse e-mail ou son code ami<input id="inp-code-ami" class="inp-nom" maxlength="120" type="email" inputmode="email" autocapitalize="off" autocomplete="off" placeholder="prenom@gmail.com ou ABC123"></label><p class="note">L\'adresse est celle avec laquelle votre ami se connecte au jeu.</p><div class="menu-opts"><button class="btn primaire" id="btn-ajout-ami" onclick="ajouterAmi()">Ajouter</button></div>'+
       '<div id="pro-msg" class="note">'+(msg||'')+'</div><h3>Mes amis ('+AMIS.liste.length+')</h3>'+l+notif+
       '<div class="menu-opts"><button class="btn ghost" onclick="'+(table?'ferme();ouvreEnLigne()':'ferme()')+'">Fermer</button></div>');
   };
@@ -3549,10 +3549,12 @@ function ouvreAmis(pourInviter){
   rafraichirAmis(true).then(function(ok){if(document.getElementById('inp-code-ami')&&!document.getElementById('inp-code-ami').value)dessiner(ok?'':'Liste indisponible : v\u00e9rifiez le r\u00e9seau.');});
 }
 function ajouterAmi(code){
-  const c=String(code||(document.getElementById('inp-code-ami')||{}).value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(c.length!==6){majCompteMsg('Un code ami compte 6 caract\u00e8res.');return Promise.resolve(false);}
+  const brut=String(code||(document.getElementById('inp-code-ami')||{}).value||'').trim();
+  let demande;
+  if(brut.indexOf('@')>=0){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(brut)){majCompteMsg('Adresse e-mail invalide.');return Promise.resolve(false);}demande={email:brut.toLowerCase()};}
+  else{const c=brut.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){majCompteMsg('Saisissez l\u2019adresse e-mail de votre ami, ou son code ami (6 caract\u00e8res).');return Promise.resolve(false);}demande={code:c};}
   majCompteMsg('Ajout\u2026');
-  return amisAppel('ajouter',{code:c}).then(function(j){
+  return amisAppel('ajouter',demande).then(function(j){
     if(!j||!j.ok){majCompteMsg((j&&j.message)||'Ajout impossible.');return false;}
     AMIS.liste=j.amis||AMIS.liste;if(AMIS.dessiner&&document.getElementById('inp-code-ami'))AMIS.dessiner(nomPropreAmi(j.ajoute)+' fait maintenant partie de vos amis.');return true;
   }).catch(function(){majCompteMsg('Ajout impossible : v\u00e9rifiez le r\u00e9seau.');return false;});

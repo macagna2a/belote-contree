@@ -17,8 +17,12 @@ const G = require('../commun/google.js');
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';     // sans 0/O, 1/I/L : lisible à voix haute
 const MAX_AMIS = 100, MAX_JETONS = 5, MAX_INVIT = 10, VALIDITE_INVIT = 2 * 3600000, MAX_ENVOIS_HEURE = 30;
 const propre = (s, n) => String(s || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
+const MAX_RECHERCHES_HEURE = 20;
+const cleEmail = (e) => { const v = String(e || '').trim().toLowerCase(); return /^[^\s@\/]{1,64}@[^\s@\/]{1,190}\.[a-z]{2,}$/.test(v) ? v : ''; };
+// adresse à demi masquée pour reconnaître un ami sans l'exposer : « seb…@gmail.com »
+const masquer = (e) => { const m = /^([^@]{1,3})[^@]*(@.+)$/.exec(String(e || '')); return m ? m[1] + '\u2026' + m[2] : ''; };
 
-function vide() { return { code: '', prenom: '', liste: [], jetons: [], invitations: [], envois: [] }; }
+function vide() { return { code: '', prenom: '', liste: [], jetons: [], invitations: [], envois: [], recherches: [] }; }
 function normal(d) {
   const v = vide(); if (!d || typeof d !== 'object') return v;
   v.code = typeof d.code === 'string' ? d.code : '';
@@ -28,6 +32,7 @@ function normal(d) {
   const t = Date.now();
   v.invitations = Array.isArray(d.invitations) ? d.invitations.filter((x) => x && typeof x === 'object' && t - (+x.le || 0) < VALIDITE_INVIT).slice(-MAX_INVIT) : [];
   v.envois = Array.isArray(d.envois) ? d.envois.filter((x) => t - (+x || 0) < 3600000) : [];
+  v.recherches = Array.isArray(d.recherches) ? d.recherches.filter((x) => t - (+x || 0) < 3600000) : [];
   return v;
 }
 async function nouveauCode(acces, uid) {
@@ -68,7 +73,12 @@ exports.handler = async (event) => {
     const acces = await G.jetonFirebase(), moi = joueur.uid;
     const lire = async (uid) => normal(await G.lireDoc(acces, 'amis', uid));
     const ecrire = (uid, d) => G.ecrireDoc(acces, 'amis', uid, d);
-    const fiche = async (d) => Promise.all(d.liste.map(async (uid) => { const a = await lire(uid); return { uid, prenom: a.prenom || 'Joueur' }; }));
+    const fiche = async (d) => {
+      const fiches = await Promise.all(d.liste.map(async (uid) => ({ uid, a: await lire(uid) })));
+      let infos = {}; try { infos = await G.infosUtilisateurs(acces, d.liste); } catch (e) { infos = {}; }
+      return fiches.map(({ uid, a }) => { const i = infos[uid] || {}; const nom = a.prenom || propre(String(i.nom || '').split(' ')[0], 14) || (i.email ? propre(i.email.split('@')[0], 14) : '') || 'Joueur';
+        return { uid, prenom: nom, info: masquer(i.email) }; });
+    };
     let m = await lire(moi);
     if (corps.prenom) m.prenom = propre(corps.prenom, 14);
     if (!m.code) { m.code = await nouveauCode(acces, moi); await ecrire(moi, m); }
@@ -78,16 +88,28 @@ exports.handler = async (event) => {
       return G.rep(200, { ok: true, code: m.code, amis: await fiche(m), invitations: m.invitations });
     }
     if (corps.action === 'ajouter') {
-      const code = String(corps.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-      const lien = code.length === 6 ? await G.lireDoc(acces, 'codesAmi', code) : null;
-      if (!lien || !lien.uid) return G.rep(200, { ok: false, message: 'Code ami inconnu.' });
-      if (lien.uid === moi) return G.rep(200, { ok: false, message: 'C\'est votre propre code.' });
+      let lien = null;
+      if (corps.email) {                                  // par l'adresse e-mail de son compte joueur
+        const e = cleEmail(corps.email);
+        if (!e) return G.rep(200, { ok: false, message: 'Adresse e-mail invalide.' });
+        if (m.recherches.length >= MAX_RECHERCHES_HEURE) return G.rep(200, { ok: false, message: 'Trop de recherches : réessayez dans une heure.' });
+        m.recherches.push(Date.now()); await ecrire(moi, m);
+        const u = await G.trouverUtilisateur(acces, e);
+        if (!u) return G.rep(200, { ok: false, message: 'Aucun joueur n\'a encore de compte avec cette adresse. Demandez-lui de se connecter une première fois au jeu, ou envoyez-lui votre code.' });
+        lien = { uid: u.uid };
+      } else {
+        const code = String(corps.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        lien = code.length === 6 ? await G.lireDoc(acces, 'codesAmi', code) : null;
+        if (!lien || !lien.uid) return G.rep(200, { ok: false, message: 'Code ami inconnu.' });
+      }
+      if (lien.uid === moi) return G.rep(200, { ok: false, message: corps.email ? 'C\'est votre propre adresse.' : 'C\'est votre propre code.' });
       const lui = await lire(lien.uid);
       if (m.liste.length >= MAX_AMIS || lui.liste.length >= MAX_AMIS) return G.rep(200, { ok: false, message: 'Liste d\'amis pleine.' });
       if (!m.liste.includes(lien.uid)) m.liste.push(lien.uid);
       if (!lui.liste.includes(moi)) { lui.liste.push(moi); await ecrire(lien.uid, lui); }
       await ecrire(moi, m);
-      return G.rep(200, { ok: true, ajoute: lui.prenom || 'Joueur', amis: await fiche(m) });
+      const amis = await fiche(m);
+      return G.rep(200, { ok: true, ajoute: (amis.find((x) => x.uid === lien.uid) || {}).prenom || lui.prenom || 'Joueur', amis });
     }
     if (corps.action === 'retirer') {
       const uid = String(corps.uid || '');
