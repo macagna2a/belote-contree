@@ -28,6 +28,22 @@ function empreinte(str) {
 }
 const maxPour = (c) => { const v = parseInt(process.env['CODE_MAX_' + c.nom], 10); return v > 0 ? v : c.max; };
 
+const cleEmail = (e) => { const v = String(e || '').trim().toLowerCase(); return /^[^\s@\/]{1,64}@[^\s@\/]{1,190}\.[a-z]{2,}$/.test(v) ? v : ''; };
+// accès offert par l'éditeur : accès complet sans limite, N mois (ajoutés à l'offre en cours), ou retrait
+function appliquerCadeau(droits, cad) {
+  const t = Date.now();
+  if (cad.type === 'famille') droits.famille = true;
+  else if (cad.type === 'retirer') { droits.famille = false; droits.offertExpire = 0; }
+  else droits.offertExpire = Math.max(t, droits.offertExpire || 0) + Math.max(1, Math.min(24, Number(cad.mois) || 0)) * 30 * JOUR;
+  droits.codes.EDITEUR = t;
+  return droits;
+}
+function decrire(d) {
+  if (d.famille) return 'Accès complet sans limite de durée activé.';
+  if (d.offertExpire > Date.now()) return 'Accès offert jusqu\'au ' + new Date(d.offertExpire).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) + '.';
+  return 'Accès retiré : le joueur revient à l\'offre gratuite.';
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return G.rep(405, { ok: false });
   let corps;
@@ -43,6 +59,42 @@ exports.handler = async (event) => {
     const joueur = await G.verifierJoueur(corps.idToken);
     if (!joueur) return G.rep(401, { ok: false, message: 'Connexion expirée : reconnectez-vous.' });
     const acces = await G.jetonFirebase();
+
+    // cadeau en attente pour l'adresse de ce joueur (accès offert par l'éditeur avant sa première connexion)
+    if (corps.action === 'cadeau') {
+      const cle = cleEmail(joueur.email);
+      if (!cle || !joueur.emailVerifie) return G.rep(200, { ok: true, applique: false });
+      const cad = await G.lireDoc(acces, 'cadeaux', cle);
+      if (!cad) return G.rep(200, { ok: true, applique: false });
+      const droits = appliquerCadeau(G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid)), cad);
+      await G.ecrireDoc(acces, 'droits', joueur.uid, droits);
+      await G.supprimerDoc(acces, 'cadeaux', cle);
+      return G.rep(200, { ok: true, applique: true, droits });
+    }
+
+    // l'éditeur offre (ou retire) un accès à un joueur désigné par son adresse e-mail
+    if (corps.action === 'offrir') {
+      const moi = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
+      const editeurs = String(process.env.EDITEURS || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+      const autorise = editeurs.length ? (joueur.emailVerifie && editeurs.includes(cleEmail(joueur.email))) : moi.famille;
+      if (!autorise) return G.rep(403, { ok: false, message: 'Réservé à l\'éditeur.' });
+      const cle = cleEmail(corps.email);
+      if (!cle) return G.rep(200, { ok: false, message: 'Adresse e-mail invalide.' });
+      const type = ['famille', 'retirer', 'mois'].includes(corps.type) ? corps.type : '';
+      const mois = Math.max(1, Math.min(24, parseInt(corps.mois, 10) || 0));
+      if (!type) return G.rep(200, { ok: false, message: 'Choix invalide.' });
+      const cad = { type, mois: type === 'mois' ? mois : 0, le: Date.now() };
+      const u = await G.trouverUtilisateur(acces, cle);
+      if (u) {
+        const droits = appliquerCadeau(G.normaliserDroits(await G.lireDoc(acces, 'droits', u.uid)), cad);
+        await G.ecrireDoc(acces, 'droits', u.uid, droits);
+        await G.supprimerDoc(acces, 'cadeaux', cle);
+        return G.rep(200, { ok: true, enAttente: false, message: decrire(droits) });
+      }
+      if (type === 'retirer') { await G.supprimerDoc(acces, 'cadeaux', cle); return G.rep(200, { ok: true, enAttente: false, message: 'Aucun compte avec cette adresse : rien à retirer (cadeau en attente annulé s\'il y en avait un).' }); }
+      await G.ecrireDoc(acces, 'cadeaux', cle, cad);
+      return G.rep(200, { ok: true, enAttente: true, message: 'Pas encore de compte avec cette adresse : l\'accès lui sera donné à sa première connexion avec cette adresse.' });
+    }
 
     if (corps.action === 'code') {
       const saisi = String(corps.code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
@@ -91,6 +143,7 @@ exports.handler = async (event) => {
       }
       await G.supprimerDoc(acces, 'joueurs', joueur.uid);
       await G.supprimerDoc(acces, 'droits', joueur.uid);
+      const ce = cleEmail(joueur.email); if (ce) await G.supprimerDoc(acces, 'cadeaux', ce);
       await G.supprimerUtilisateur(acces, joueur.uid);
       return G.rep(200, { ok: true });
     }

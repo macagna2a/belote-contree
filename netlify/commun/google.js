@@ -56,7 +56,7 @@ async function verifierJoueur(idToken) {
   if (charge.aud !== PROJET || charge.iss !== 'https://securetoken.google.com/' + PROJET) return null;
   if (!(charge.exp > t) || !(charge.iat <= t + 300) || !(charge.auth_time <= t + 300)) return null;
   if (typeof charge.sub !== 'string' || !charge.sub || charge.sub.length > 128 || /[^A-Za-z0-9_-]/.test(charge.sub)) return null;
-  return { uid: charge.sub, email: typeof charge.email === 'string' ? charge.email : '', nom: typeof charge.name === 'string' ? charge.name : '' };
+  return { uid: charge.sub, email: typeof charge.email === 'string' ? charge.email : '', emailVerifie: charge.email_verified === true, nom: typeof charge.name === 'string' ? charge.name : '' };
 }
 
 /* ---- Firestore (REST) ---- */
@@ -99,6 +99,16 @@ async function supprimerUtilisateur(acces, uid) {
   const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:delete', { method: 'POST', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: uid }) });
   if (!r.ok) throw new Error('utilisateur');
 }
+// compte joueur correspondant à une adresse e-mail (null s'il n'existe pas encore)
+async function trouverUtilisateur(acces, email) {
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(PROJET) + '/accounts:lookup', { method: 'POST', headers: { Authorization: 'Bearer ' + acces, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: [email] }) });
+  if (!r.ok) throw new Error('recherche');
+  const j = await r.json();
+  const u = (j.users || []).filter((x) => x && x.localId);
+  if (!u.length) return null;
+  u.sort((a, b) => (b.emailVerified === true) - (a.emailVerified === true));
+  return { uid: u[0].localId, verifie: u[0].emailVerified === true };
+}
 // droits d'un joueur, toujours sous la même forme
 const droitsVides = () => ({ famille: false, offertExpire: 0, coachExpire: 0, articles: [], codes: {}, ligne: 0, ligneCle: '' });
 function normaliserDroits(d) {
@@ -113,4 +123,4 @@ function normaliserDroits(d) {
   return v;
 }
 
-module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, normaliserDroits, enc, dec };
+module.exports = { PROJET, rep, jetonService, firebaseConfigure, jetonFirebase, verifierJoueur, lireDoc, ecrireDoc, supprimerDoc, supprimerUtilisateur, trouverUtilisateur, normaliserDroits, enc, dec };

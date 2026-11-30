@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v100"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v100</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v101"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v101</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2688,7 +2688,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v100';
+const VER='v101';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -4118,9 +4118,15 @@ function appliquerDroitsCompte(d){
   try{if(PRO.compte){const r=Math.max(0,PARTIES_LIGNE_OFFERTES-PRO.compte.ligne);if(r<PRO.essaisLigne){PRO.essaisLigne=r;sauverPro();}}}catch(e){}   // l'essai en ligne suit le compte
   try{majBadgePro();appliquerTheme();if(state){if(!coachAutorise()){state.coach=false;state.appr=false;}renderAll();majBoutonsAide();}}catch(e){}
 }
+let cadeauVerifie=false;
+function verifierCadeau(){
+  if(cadeauVerifie||!compteConnecte())return Promise.resolve(false);cadeauVerifie=true;
+  return jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'cadeau',idToken:t})});})
+    .then(function(r){return r.json();}).then(function(r){return !!(r&&r.applique);}).catch(function(){return false;});
+}
 function lireDroitsCompte(){
   if(!compteConnecte())return Promise.resolve(null);
-  return backendCompte().then(function(b){return b.lire('droits',COMPTE.uid);}).then(function(d){appliquerDroitsCompte(d);return PRO.compte;}).catch(function(){return PRO.compte;});
+  return verifierCadeau().then(function(){return backendCompte();}).then(function(b){return b.lire('droits',COMPTE.uid);}).then(function(d){appliquerDroitsCompte(d);return PRO.compte;}).catch(function(){return PRO.compte;});
 }
 // ce que le joueur emporte d'un appareil à l'autre
 function progressionLocale(){
@@ -4183,7 +4189,7 @@ function connecterCompte(){
     majCompteMsg(/popup-closed|cancelled|annule/.test(c+(e&&e.message||''))?'Connexion annulée.':(/popup-blocked/.test(c)?'Votre navigateur a bloqué la fenêtre de connexion : autorisez les fenêtres pour ce site, puis réessayez.':(/network|Failed to fetch|import/i.test(c+(e&&e.message||''))?'Connexion impossible : vérifiez le réseau.':'Connexion impossible pour le moment.')));
     return false;});
 }
-function oublierCompte(){COMPTE.uid=null;COMPTE.nom='';COMPTE.email='';PRO.compte=null;sauverCompteLocal();
+function oublierCompte(){cadeauVerifie=false;COMPTE.uid=null;COMPTE.nom='';COMPTE.email='';PRO.compte=null;sauverCompteLocal();
   try{majBadgePro();appliquerTheme();if(state){if(!coachAutorise()){state.coach=false;state.appr=false;}renderAll();majBoutonsAide();}}catch(e){}}
 function deconnecterCompte(){
   return backendCompte().then(function(b){return b.deconnecter();}).catch(function(){}).then(function(){oublierCompte();ouvreCompte();try{if(!document.getElementById('accueil').classList.contains('cache')){ouvreAccueil();ouvreCompte();}}catch(e){}});
@@ -4224,7 +4230,23 @@ function validerCodeCompte(code){
 function majCompteMsg(t){try{const m=document.getElementById('pro-msg');if(m)m.textContent=t;}catch(e){}}
 // outils de l'éditeur (adresse du jeu terminée par #editeur, compte à accès complet) : création des produits dans Google Play
 function ouvreOutilsEditeur(){
-  ouvre('<h2>Outils de l\'éditeur</h2><p>Création des '+CATALOGUE.length+' thèmes dans Google Play (1,99 € la pièce, 4,99 € le pack). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
+  ouvre('<h2>Outils de l\'éditeur</h2>'
+    +'<h3>Offrir un accès à un joueur</h3><p class="note">Saisissez l\'adresse e-mail de son compte joueur (Google ou lien e-mail). S\'il n\'a pas encore de compte, l\'accès lui sera donné à sa première connexion avec cette adresse.</p>'
+    +'<div class="noms-grid"><label>Adresse e-mail<input id="ed-email" class="inp-nom" type="email" autocomplete="off" placeholder="prenom@gmail.com"></label>'
+    +'<label>Accès<select id="ed-type" class="inp-nom"><option value="3">3 mois offerts</option><option value="6">6 mois offerts</option><option value="12">12 mois offerts</option><option value="famille">Accès complet sans limite (famille)</option><option value="retirer">Retirer l\'accès offert</option></select></label></div>'
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-ed-offrir" onclick="offrirAcces()">Valider</button></div><p id="ed-offre" class="note"></p>'
+    +'<h3>Produits Google Play</h3><p>Création des '+CATALOGUE.length+' thèmes dans Google Play (1,99 € la pièce, 4,99 € le pack). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
+}
+function offrirAcces(){
+  const m=document.getElementById('ed-offre'),em=String((document.getElementById('ed-email')||{}).value||'').trim(),v=(document.getElementById('ed-type')||{}).value||'3';
+  const dire=function(t){if(m)m.textContent=t;};
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){dire('Adresse e-mail invalide.');return Promise.resolve(false);}
+  if(COMPTE.occupe)return Promise.resolve(false);COMPTE.occupe=true;dire('Envoi…');
+  const corps={action:'offrir',email:em,type:(v==='famille'||v==='retirer')?v:'mois',mois:parseInt(v,10)||0};
+  return jetonCompte().then(function(t){corps.idToken=t;return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corps)});})
+    .then(function(r){return r.json().catch(function(){return null;});})
+    .then(function(r){COMPTE.occupe=false;dire(r&&r.message?((r.ok?'\u2713 ':'')+em+' : '+r.message):'Échec : réessayez.');return !!(r&&r.ok);})
+    .catch(function(){COMPTE.occupe=false;dire('Serveur injoignable.');return false;});
 }
 function creerProduitsPlay(essai){
   const j=document.getElementById('ed-journal'),dire=function(t){if(j){j.textContent+=t+'\n';j.scrollTop=j.scrollHeight;}};
@@ -4255,7 +4277,7 @@ function ouvreCompte(){
     ouvre('<h2>Mon compte</h2><p>Connecté : <b>'+texteSur(COMPTE.nom||COMPTE.email,40)+'</b><br><span class="note-l">'+texteSur(COMPTE.email,80)+'</span></p><p>'+droits()+'</p>'+
       '<p class="note">Votre progression et vos droits vous suivent sur tous les appareils où vous vous connectez.</p><div id="pro-msg" class="note"></div>'+
       '<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button><button class="btn ghost" id="btn-deco" onclick="deconnecterCompte()">Se déconnecter</button></div>'+
-      '<p class="compte-bas"><a onclick="supprimerCompte()">Supprimer mon compte</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>'+((PRO.compte&&PRO.compte.famille&&/editeur/.test(location.hash||''))?' · <a id="lien-editeur" onclick="ouvreOutilsEditeur()">Outils de l\'éditeur</a>':'')+'</p>');
+      '<p class="compte-bas"><a onclick="supprimerCompte()">Supprimer mon compte</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>'+((PRO.compte&&PRO.compte.famille)?' · <a id="lien-editeur" onclick="ouvreOutilsEditeur()">Outils de l\'éditeur</a>':'')+'</p>');
   }else{
     ouvre('<h2>Compte joueur</h2><p>Le compte est <b>facultatif</b> contre l\'ordinateur ; il est demandé pour jouer en ligne.</p><ul><li>Retrouvez votre progression sur tous vos appareils</li><li>Retrouvez vos achats et vos codes sur le site comme dans l\'application</li></ul>'+
       '<p class="note">La connexion se fait avec votre compte Google, ou par un lien reçu par e-mail. Le jeu n\'en reçoit que votre nom et votre adresse e-mail.</p><div id="pro-msg" class="note"></div>'+
