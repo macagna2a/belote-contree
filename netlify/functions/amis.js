@@ -11,18 +11,22 @@
      jeton    { jeton }                  → enregistre ce téléphone pour les notifications (jeton Firebase Cloud Messaging)
      inviter  { uid, table, ouverte }    → invite un ami à sa table
      vu       {}                         → efface les invitations reçues
+     annuaire { cherche? }               → les joueurs qui ont un pseudo (sauf ceux qui ont choisi d'être masqués)
+     demander { pseudo }                 → demande d'ami (l'autre l'accepte ou la refuse)
+     repondre { uid, accepter }          → accepte ou refuse une demande reçue
+     visible  { visible }                → apparaître ou non dans la liste des joueurs
    Variables : FIREBASE_SA_EMAIL, FIREBASE_SA_KEY (le même compte de service que les comptes joueurs). */
 const G = require('../commun/google.js');
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';     // sans 0/O, 1/I/L : lisible à voix haute
 const MAX_AMIS = 100, MAX_JETONS = 5, MAX_INVIT = 10, VALIDITE_INVIT = 2 * 3600000, MAX_ENVOIS_HEURE = 30;
 const propre = (s, n) => String(s || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
-const MAX_RECHERCHES_HEURE = 20;
+const MAX_RECHERCHES_HEURE = 20, MAX_DEMANDES = 30, MAX_ANNUAIRE = 200;
 const cleEmail = (e) => { const v = String(e || '').trim().toLowerCase(); return /^[^\s@\/]{1,64}@[^\s@\/]{1,190}\.[a-z]{2,}$/.test(v) ? v : ''; };
 // adresse à demi masquée pour reconnaître un ami sans l'exposer : « seb…@gmail.com »
 const masquer = (e) => { const m = /^([^@]{1,3})[^@]*(@.+)$/.exec(String(e || '')); return m ? m[1] + '\u2026' + m[2] : ''; };
 
-function vide() { return { code: '', prenom: '', pseudo: '', rappel: false, jours: {}, liste: [], jetons: [], invitations: [], envois: [], recherches: [] }; }
+function vide() { return { code: '', prenom: '', pseudo: '', rappel: false, jours: {}, liste: [], jetons: [], invitations: [], envois: [], recherches: [], demandes: [], envoyees: [] }; }
 function normal(d) {
   const v = vide(); if (!d || typeof d !== 'object') return v;
   v.code = typeof d.code === 'string' ? d.code : '';
@@ -38,6 +42,9 @@ function normal(d) {
   v.invitations = Array.isArray(d.invitations) ? d.invitations.filter((x) => x && typeof x === 'object' && t - (+x.le || 0) < VALIDITE_INVIT).slice(-MAX_INVIT) : [];
   v.envois = Array.isArray(d.envois) ? d.envois.filter((x) => t - (+x || 0) < 3600000) : [];
   v.recherches = Array.isArray(d.recherches) ? d.recherches.filter((x) => t - (+x || 0) < 3600000) : [];
+  // demandes d'ami reçues (à accepter ou refuser) et envoyées (en attente)
+  v.demandes = Array.isArray(d.demandes) ? d.demandes.filter((x) => x && typeof x === 'object' && typeof x.de === 'string').map((x) => ({ de: x.de, nom: propre(x.nom, 14), le: +x.le || 0 })).slice(-MAX_DEMANDES) : [];
+  v.envoyees = Array.isArray(d.envoyees) ? d.envoyees.filter((x) => typeof x === 'string').slice(-MAX_AMIS) : [];
   return v;
 }
 async function nouveauCode(acces, uid) {
@@ -87,12 +94,39 @@ exports.handler = async (event) => {
         return { uid, prenom: nom, info: masquer(i.email) }; });
     };
     let m = await lire(moi);
+    // demande d'ami : si l'autre m'a déjà demandé, on devient amis tout de suite
+    const devenirAmis = async (uid, lui) => {
+      if (!m.liste.includes(uid)) m.liste.push(uid);
+      if (!lui.liste.includes(moi)) lui.liste.push(moi);
+      m.demandes = m.demandes.filter((x) => x.de !== uid); m.envoyees = m.envoyees.filter((x) => x !== uid);
+      lui.demandes = lui.demandes.filter((x) => x.de !== moi); lui.envoyees = lui.envoyees.filter((x) => x !== moi);
+      await ecrire(uid, lui); await ecrire(moi, m);
+    };
+    const demander = async (uid) => {
+      const lui = await lire(uid);
+      const nomLui = lui.pseudo || lui.prenom || 'Joueur';
+      if (m.liste.includes(uid) && lui.liste.includes(moi)) return G.rep(200, { ok: true, deja: true, nom: nomLui, amis: await fiche(m) });
+      if (m.liste.length >= MAX_AMIS || lui.liste.length >= MAX_AMIS) return G.rep(200, { ok: false, message: 'Liste d\'amis pleine.' });
+      if (m.demandes.some((x) => x.de === uid)) { await devenirAmis(uid, lui); return G.rep(200, { ok: true, accepte: true, nom: nomLui, amis: await fiche(m) }); }
+      if (m.envoyees.includes(uid) && lui.demandes.some((x) => x.de === moi)) return G.rep(200, { ok: true, envoyee: true, nom: nomLui });
+      if (m.envois.length >= MAX_ENVOIS_HEURE) return G.rep(200, { ok: false, message: 'Trop de demandes envoyées : réessayez dans une heure.' });
+      if (lui.demandes.length >= MAX_DEMANDES) return G.rep(200, { ok: false, message: 'Ce joueur a trop de demandes en attente.' });
+      const qui = m.pseudo || m.prenom || 'Un joueur';
+      lui.demandes = lui.demandes.filter((x) => x.de !== moi).concat([{ de: moi, nom: qui, le: Date.now() }]).slice(-MAX_DEMANDES);
+      const n = await envoyerNotif(lui.jetons, 'Belote Contrée', qui + ' vous demande en ami. Touchez pour répondre.', 'https://belote-verveine.netlify.app/?amis=1');
+      if (n.morts.length) lui.jetons = lui.jetons.filter((x) => !n.morts.includes(x));
+      await ecrire(uid, lui);
+      if (!m.envoyees.includes(uid)) m.envoyees.push(uid);
+      m.envois.push(Date.now()); await ecrire(moi, m);
+      return G.rep(200, { ok: true, envoyee: true, nom: nomLui });
+    };
     if (corps.prenom) m.prenom = propre(corps.prenom, 14);
     if (!m.code) { m.code = await nouveauCode(acces, moi); await ecrire(moi, m); }
 
     if (corps.action === 'etat') {
       if (corps.prenom) await ecrire(moi, m);
-      return G.rep(200, { ok: true, code: m.code, pseudo: m.pseudo, rappel: m.rappel, amis: await fiche(m), invitations: m.invitations });
+      let visible = true; if (m.pseudo) { const pd = await G.lireDoc(acces, 'pseudos', G.clePseudo(m.pseudo)).catch(() => null); visible = !(pd && pd.cache === true); }
+      return G.rep(200, { ok: true, code: m.code, pseudo: m.pseudo, rappel: m.rappel, amis: await fiche(m), invitations: m.invitations, demandes: m.demandes, visible });
     }
     // résultat de la donne du jour (le premier essai seulement), pour le classement entre amis
     if (corps.action === 'jour') {
@@ -123,9 +157,10 @@ exports.handler = async (event) => {
       if (v.cle !== ancien) {
         const pris = await G.lireDoc(acces, 'pseudos', v.cle);
         if (pris && pris.uid !== moi) return G.rep(200, { ok: false, message: 'Ce pseudo est déjà pris : choisissez-en un autre.' });
-        if (!pris && !(await G.creerDoc(acces, 'pseudos', v.cle, { uid: moi, pseudo: v.pseudo }))) return G.rep(200, { ok: false, message: 'Ce pseudo est déjà pris : choisissez-en un autre.' });
+        const vieux = ancien ? await G.lireDoc(acces, 'pseudos', ancien).catch(() => null) : null, cache = !!(vieux && vieux.cache === true);
+        if (!pris && !(await G.creerDoc(acces, 'pseudos', v.cle, { uid: moi, pseudo: v.pseudo, cache }))) return G.rep(200, { ok: false, message: 'Ce pseudo est déjà pris : choisissez-en un autre.' });
         if (ancien) await G.supprimerDoc(acces, 'pseudos', ancien);
-      } else await G.ecrireDoc(acces, 'pseudos', v.cle, { uid: moi, pseudo: v.pseudo });
+      } else { const pd = await G.lireDoc(acces, 'pseudos', v.cle).catch(() => null); await G.ecrireDoc(acces, 'pseudos', v.cle, { uid: moi, pseudo: v.pseudo, cache: !!(pd && pd.cache === true) }); }
       m.pseudo = v.pseudo; await ecrire(moi, m);
       return G.rep(200, { ok: true, pseudo: m.pseudo });
     }
@@ -148,10 +183,12 @@ exports.handler = async (event) => {
         else {
           const code = terme.toUpperCase().replace(/[^A-Z0-9]/g, '');
           lien = code.length === 6 ? await G.lireDoc(acces, 'codesAmi', code) : null;
+          if (lien) lien = { uid: lien.uid, parCode: true };
         }
         if (!lien || !lien.uid) return G.rep(200, { ok: false, message: corps.pseudo ? 'Aucun joueur avec ce pseudo ou ce code.' : 'Code ami inconnu.' });
       }
       if (lien.uid === moi) return G.rep(200, { ok: false, message: corps.email ? 'C\'est votre propre adresse.' : corps.pseudo ? 'C\'est vous !' : 'C\'est votre propre code.' });
+      if (!lien.parCode) return demander(lien.uid);
       const lui = await lire(lien.uid);
       if (m.liste.length >= MAX_AMIS || lui.liste.length >= MAX_AMIS) return G.rep(200, { ok: false, message: 'Liste d\'amis pleine.' });
       if (!m.liste.includes(lien.uid)) m.liste.push(lien.uid);
@@ -162,7 +199,7 @@ exports.handler = async (event) => {
     }
     if (corps.action === 'retirer') {
       const uid = String(corps.uid || '');
-      m.liste = m.liste.filter((x) => x !== uid); await ecrire(moi, m);
+      m.liste = m.liste.filter((x) => x !== uid); m.envoyees = m.envoyees.filter((x) => x !== uid); await ecrire(moi, m);
       if (uid && /^[A-Za-z0-9_-]{1,128}$/.test(uid)) { const lui = await lire(uid); if (lui.liste.includes(moi)) { lui.liste = lui.liste.filter((x) => x !== moi); await ecrire(uid, lui); } }
       return G.rep(200, { ok: true, amis: await fiche(m) });
     }
@@ -171,6 +208,43 @@ exports.handler = async (event) => {
       if (!/^[A-Za-z0-9_:\-]{20,4096}$/.test(j)) return G.rep(400, { ok: false });
       m.jetons = m.jetons.filter((x) => x !== j).concat([j]).slice(-MAX_JETONS); await ecrire(moi, m);
       return G.rep(200, { ok: true });
+    }
+    if (corps.action === 'annuaire') {
+      let tous = []; try { tous = await G.listerDocs(acces, 'pseudos'); } catch (e) { return G.rep(200, { ok: false, message: 'Liste indisponible.' }); }
+      const terme = G.clePseudo(String(corps.cherche || '').slice(0, 20));
+      const lignes = tous.filter((d) => d && d.uid && d.uid !== moi && typeof d.pseudo === 'string' && d.cache !== true && (!terme || String(d.id || '').includes(terme)))
+        .map((d) => ({ pseudo: propre(d.pseudo, 14), etat: m.liste.includes(d.uid) ? 'ami' : m.demandes.some((x) => x.de === d.uid) ? 'recue' : m.envoyees.includes(d.uid) ? 'envoyee' : '' }))
+        .sort((a, b) => a.pseudo.localeCompare(b.pseudo, 'fr', { sensitivity: 'base' }));
+      return G.rep(200, { ok: true, total: lignes.length, joueurs: lignes.slice(0, MAX_ANNUAIRE) });
+    }
+    if (corps.action === 'demander') {
+      const cle = G.clePseudo(String(corps.pseudo || '').slice(0, 40));
+      const p = cle.length >= 3 ? await G.lireDoc(acces, 'pseudos', cle) : null;
+      if (!p || !p.uid) return G.rep(200, { ok: false, message: 'Aucun joueur avec ce pseudo.' });
+      if (p.uid === moi) return G.rep(200, { ok: false, message: 'C\'est vous !' });
+      return demander(p.uid);
+    }
+    if (corps.action === 'repondre') {
+      const uid = String(corps.uid || '');
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || !m.demandes.some((x) => x.de === uid)) return G.rep(200, { ok: false, message: 'Demande introuvable.' });
+      const brut = await G.lireDoc(acces, 'amis', uid);
+      if (!brut) { m.demandes = m.demandes.filter((x) => x.de !== uid); await ecrire(moi, m); return G.rep(200, { ok: false, message: 'Ce joueur a supprimé son compte.', amis: await fiche(m), demandes: m.demandes }); }
+      const lui = normal(brut);
+      if (corps.accepter === true) {
+        if (m.liste.length >= MAX_AMIS || lui.liste.length >= MAX_AMIS) return G.rep(200, { ok: false, message: 'Liste d\'amis pleine.' });
+        await devenirAmis(uid, lui);
+      } else {
+        m.demandes = m.demandes.filter((x) => x.de !== uid); await ecrire(moi, m);
+        if (lui.envoyees.includes(moi)) { lui.envoyees = lui.envoyees.filter((x) => x !== moi); await ecrire(uid, lui); }
+      }
+      return G.rep(200, { ok: true, amis: await fiche(m), demandes: m.demandes });
+    }
+    if (corps.action === 'visible') {
+      if (!m.pseudo) return G.rep(200, { ok: false, message: 'Choisissez d\'abord un pseudo.' });
+      const cle = G.clePseudo(m.pseudo), pd = await G.lireDoc(acces, 'pseudos', cle);
+      if (!pd || pd.uid !== moi) return G.rep(200, { ok: false });
+      await G.ecrireDoc(acces, 'pseudos', cle, { uid: moi, pseudo: m.pseudo, cache: corps.visible !== true });
+      return G.rep(200, { ok: true, visible: corps.visible === true });
     }
     if (corps.action === 'vu') { m.invitations = []; await ecrire(moi, m); return G.rep(200, { ok: true }); }
     if (corps.action === 'inviter') {

@@ -591,13 +591,14 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   #barre .btn{min-height:36px;padding:6px 14px;font-size:12.5px}
   #barre .mini{min-width:40px;height:36px;font-size:13px}
 }
+.lbl-case{display:flex;gap:10px;align-items:center;margin:6px 0 10px;font-size:14px;cursor:pointer}.lbl-case input{width:18px;height:18px;flex:0 0 auto}
 .lobby-choix{display:grid;gap:10px;margin:10px 0}.lobby-choix .acc-carte{width:100%}.lobby-code{cursor:default}.lobby-code-l{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.lobby-code-l .inp-nom{flex:1 1 120px;min-width:0;width:auto;margin:0}.lobby-code-l .btn{flex:0 0 auto}
 .coach-table{margin:10px 0 4px}.coach-table .btn{margin-left:6px}
 </style>
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v133"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v133</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v134"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v134</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2884,7 +2885,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v133';
+const VER='v134';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3640,7 +3641,7 @@ function ouvreAccueil(garderFenetre){
   h+='<div class="acc-groupe">Et aussi</div><div class="acc-duo">'+
      carte('fermeAccueil();ouvreBoutique()','\u2666','Boutique','Th\u00e8mes, tapis, cartes, abonnement')+
      carte('fermeAccueil();ouvreRegles()','\u2663','R\u00e8gles','Le jeu et le d\u00e9compte')+'</div><div class="acc-duo">'+
-     carte('fermeAccueil();ouvreAmis()','\u263a','Mes amis','Les ajouter, les inviter \u00e0 jouer')+
+     carte('fermeAccueil();ouvreAmis()','\u263a','Mes amis',(AMIS.demandes&&AMIS.demandes.length)?('<b>'+pluriel(AMIS.demandes.length,'demande')+' d\u2019ami \u00e0 accepter</b>'):'Les ajouter, les inviter \u00e0 jouer')+
      carte("window.open('guide.html','_blank')",'\u2754','Mode d\'emploi','Pas \u00e0 pas, avec la FAQ')+'</div>';
   let prog='';
   try{const st=JSON.parse(localStorage.getItem('bc.stats')||'{}');
@@ -3915,7 +3916,7 @@ function ouvreDernierPli(){
    l'ouverture du jeu) et, si l'ami a accepté les notifications, l'envoie sur son téléphone. */
 const URL_AMIS='/.netlify/functions/amis';
 const FCM_VAPID='BMsA-B46qr0RMhUgNhrPEtlxMR8vPEjplU_R7dJZrDy_oeqPh6YccjZGivM_wmtG8FdiT0PdVWDW6qrwWx7MHIc';            // clé publique « Web Push » du projet Firebase (Paramètres du projet > Cloud Messaging) : vide = notifications désactivées
-const AMIS={code:'',pseudo:(function(){try{return texteSur(localStorage.getItem('bc.pseudo')||'',14);}catch(e){return '';}})(),liste:[],invitations:[],maj:0,charge:false,ignorees:{}};
+const AMIS={demandes:[],visible:true,annuaire:null,cherche:'',code:'',pseudo:(function(){try{return texteSur(localStorage.getItem('bc.pseudo')||'',14);}catch(e){return '';}})(),liste:[],invitations:[],maj:0,charge:false,ignorees:{}};
 function memoPseudo(){try{if(AMIS.pseudo)localStorage.setItem('bc.pseudo',AMIS.pseudo);else localStorage.removeItem('bc.pseudo');}catch(e){}}
 // pseudo unique des parties en ligne (choisi à la première connexion) : c'est aussi par lui qu'on trouve un ami
 function pseudoEnLigne(){return (compteConnecte()&&AMIS.pseudo)?AMIS.pseudo:'';}
@@ -3952,7 +3953,7 @@ function rafraichirAmis(force){
   if(!force&&Date.now()-AMIS.maj<60000)return Promise.resolve(false);
   AMIS.maj=Date.now();
   return amisAppel('etat').then(function(j){if(!j||!j.ok)return false;
-    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';memoPseudo();try{if(net.invitation&&!net.mode)majLobby();}catch(e){}AMIS.rappel=j.rappel===true;AMIS.liste=Array.isArray(j.amis)?j.amis:[];
+    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';memoPseudo();try{if(net.invitation&&!net.mode)majLobby();}catch(e){}AMIS.rappel=j.rappel===true;AMIS.liste=Array.isArray(j.amis)?j.amis:[];AMIS.demandes=Array.isArray(j.demandes)?j.demandes:[];AMIS.visible=j.visible!==false;
     AMIS.invitations=(Array.isArray(j.invitations)?j.invitations:[]).filter(function(i){return i&&i.table&&!AMIS.ignorees[i.de+'|'+i.le];});AMIS.charge=true;
     if(JSON.stringify(AMIS.invitations)!==avant){try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}}
     return true;}).catch(function(){return false;});
@@ -3978,17 +3979,79 @@ function ouvreAmis(pourInviter){
     const l=AMIS.liste.length?('<ul class="liste-amis">'+AMIS.liste.map(function(a){
       return '<li><b>'+nomPropreAmi(a.prenom)+'</b>'+(a.info?' <span class="note">'+esc(texteSur(a.info,40))+'</span>':'')+' '+(table?'<button class="btn mini primaire" onclick="inviterAmi(\''+a.uid+'\',this)">Inviter</button> ':'')+'<button class="btn mini ghost" onclick="retirerAmi(\''+a.uid+'\')">Retirer</button></li>';}).join('')+'</ul>')
       :'<p class="note">Pas encore d\'ami. Ajoutez-les avec leur pseudo, leur adresse e-mail ou leur code.</p>';
-    const notif=FCM_VAPID?('<h3>Notifications</h3><p class="note">'+(notifActives()?'Ce t\u00e9l\u00e9phone re\u00e7oit les invitations de vos amis.':'Recevez une notification quand un ami vous invite, m\u00eame quand le jeu est ferm\u00e9.')+'</p>'+(notifActives()?'':'<div class="menu-opts"><button class="btn ghost" id="btn-notif" onclick="activerNotifs()">Activer les notifications</button></div>')+(AMIS.rappel?'<p class="note">\ud83d\udd14 Rappel de la donne du jour activé. <a onclick="reglerRappel(false)">Désactiver</a></p>':'<div class="menu-opts"><button class="btn ghost" onclick="reglerRappel(true)">\ud83d\udd14 Me rappeler chaque soir la donne du jour</button></div>')):'';
+    const notif=FCM_VAPID?('<h3>Notifications</h3>'+blocNotifs()+(AMIS.rappel?'<p class="note">\ud83d\udd14 Rappel de la donne du jour activé. <a onclick="reglerRappel(false)">Désactiver</a></p>':'<div class="menu-opts"><button class="btn ghost" onclick="reglerRappel(true)">\ud83d\udd14 Me rappeler chaque soir la donne du jour</button></div>')):'';
     ouvre('<h2>Mes amis</h2>'+(table?'<p>Touchez <b>Inviter</b> : votre ami re\u00e7oit l\'invitation \u00e0 votre table <b>'+texteSur(table,12)+'</b>.</p>':'')+
       (AMIS.pseudo?'<p>Votre pseudo : <b>'+esc(AMIS.pseudo)+'</b> <a onclick="ouvreChoixPseudo(null,true)">modifier</a></p>':'<p><a onclick="ouvreChoixPseudo(ouvreAmis)">Choisir mon pseudo</a> pour que vos amis vous trouvent.</p>')+
       '<p>Votre code ami : <b class="code-table" id="mon-code-ami">'+(AMIS.code||'\u2026')+'</b></p><div class="menu-opts"><button class="btn ghost" onclick="partagerCodeAmi()"'+(AMIS.code?'':' disabled')+'>Partager mon code</button></div>'+
-      '<h3>Ajouter un ami</h3><label class="lbl-inp">Son pseudo, son adresse e-mail ou son code ami<input id="inp-code-ami" class="inp-nom" maxlength="120" autocapitalize="off" autocomplete="off" placeholder="pseudo, adresse ou code"></label><p class="note">L\'adresse est celle avec laquelle votre ami se connecte au jeu.</p><div class="menu-opts"><button class="btn primaire" id="btn-ajout-ami" onclick="ajouterAmi()">Ajouter</button></div>'+
-      '<div id="pro-msg" class="note">'+(msg||'')+'</div><h3>Mes amis ('+AMIS.liste.length+')</h3>'+l+notif+
+      blocDemandes()+
+      '<h3>Ajouter un ami</h3><label class="lbl-inp">Son pseudo, son adresse e-mail ou son code ami<input id="inp-code-ami" class="inp-nom" maxlength="120" autocapitalize="off" autocomplete="off" placeholder="pseudo, adresse ou code"></label><p class="note">Avec un pseudo ou une adresse, votre ami re\u00e7oit une demande \u00e0 accepter ; avec son code ami, il est ajout\u00e9 tout de suite.</p><div class="menu-opts"><button class="btn primaire" id="btn-ajout-ami" onclick="ajouterAmi()">Ajouter</button></div>'+
+      '<div id="pro-msg" class="note">'+(msg||'')+'</div><h3>Mes amis ('+AMIS.liste.length+')</h3>'+l+blocAnnuaire()+notif+
       '<div class="menu-opts"><button class="btn ghost" onclick="'+(table?'ferme();ouvreEnLigne()':'ferme()')+'">Fermer</button></div>');
   };
   AMIS.dessiner=dessiner;dessiner(AMIS.charge?'':'Chargement\u2026');
   rafraichirAmis(true).then(function(ok){if(document.getElementById('inp-code-ami')&&!document.getElementById('inp-code-ami').value)dessiner(ok?'':'Liste indisponible : v\u00e9rifiez le r\u00e9seau.');});
 }
+// demandes d'ami reçues : accepter ou refuser
+function blocDemandes(){
+  const d=AMIS.demandes||[];if(!d.length)return '';
+  return '<h3>Demandes d\u2019ami ('+d.length+')</h3><ul class="liste-amis">'+d.map(function(x){const u=String(x.de||'').replace(/[^A-Za-z0-9_-]/g,'');
+    return '<li><b>'+nomPropreAmi(x.nom)+'</b> <button class="btn mini primaire" onclick="repondreDemande(\''+u+'\',true)">Accepter</button> <button class="btn mini ghost" onclick="repondreDemande(\''+u+'\',false)">Refuser</button></li>';}).join('')+'</ul>';
+}
+function repondreDemande(uid,accepter){
+  return amisAppel('repondre',{uid:uid,accepter:!!accepter}).then(function(j){
+    if(j&&Array.isArray(j.demandes))AMIS.demandes=j.demandes;else AMIS.demandes=(AMIS.demandes||[]).filter(function(x){return x.de!==uid;});
+    if(j&&Array.isArray(j.amis))AMIS.liste=j.amis;
+    if(AMIS.annuaire)AMIS.annuaire=null;
+    if(AMIS.dessiner)AMIS.dessiner(j&&j.ok?(accepter?'Demande accept\u00e9e : vous \u00eates maintenant amis.':'Demande refus\u00e9e.'):((j&&j.message)||'Op\u00e9ration impossible.'));
+  }).catch(function(){majCompteMsg('Op\u00e9ration impossible : v\u00e9rifiez le r\u00e9seau.');});
+}
+// liste de tous les joueurs (ceux qui ont un pseudo et ne l'ont pas masqué)
+function blocAnnuaire(){
+  let h='<h3>Tous les joueurs</h3>';
+  h+=AMIS.pseudo?('<label class="lbl-case"><input type="checkbox" id="chk-visible"'+(AMIS.visible!==false?' checked':'')+' onchange="reglerVisible(this.checked)"> Appara\u00eetre dans cette liste pour les autres joueurs</label>'):'<p class="note">Choisissez un pseudo pour appara\u00eetre dans la liste.</p>';
+  if(!AMIS.annuaire)return h+'<div class="menu-opts"><button class="btn ghost" id="btn-annuaire" onclick="chargerAnnuaire()">Voir la liste des joueurs</button></div>';
+  const lignes=AMIS.annuaire.joueurs||[];
+  h+='<label class="lbl-inp">Chercher un joueur<input id="inp-annuaire" class="inp-nom" maxlength="20" autocomplete="off" autocapitalize="off" value="'+esc(AMIS.cherche||'')+'" onkeydown="if(event.key===\'Enter\')chargerAnnuaire(this.value)"></label><div class="menu-opts"><button class="btn ghost" onclick="chargerAnnuaire(document.getElementById(\'inp-annuaire\').value)">Chercher</button></div>';
+  if(!lignes.length)return h+'<p class="note">'+(AMIS.cherche?'Aucun joueur trouv\u00e9.':'Pas encore d\u2019autre joueur dans la liste.')+'</p>';
+  h+='<ul class="liste-amis" id="liste-joueurs">'+lignes.map(function(x,i){const lib={ami:'Ami \u2713',envoyee:'Demande envoy\u00e9e',recue:'Accepter'}[x.etat]||'Demander en ami';
+    const actif=x.etat===''||x.etat==='recue';
+    return '<li><b>'+nomPropreAmi(x.pseudo)+'</b> <button class="btn mini '+(actif?'primaire':'ghost')+'"'+(actif?' onclick="demanderJoueur('+i+',this)"':' disabled')+'>'+lib+'</button></li>';}).join('')+'</ul>';
+  if(AMIS.annuaire.total>lignes.length)h+='<p class="note">'+AMIS.annuaire.total+' joueurs : affinez la recherche pour voir les autres.</p>';
+  return h;
+}
+function chargerAnnuaire(cherche){
+  AMIS.cherche=String(cherche==null?(AMIS.cherche||''):cherche).trim().slice(0,20);
+  majCompteMsg('Chargement de la liste\u2026');
+  return amisAppel('annuaire',{cherche:AMIS.cherche}).then(function(j){
+    if(!j||!j.ok){majCompteMsg((j&&j.message)||'Liste indisponible.');return false;}
+    AMIS.annuaire={joueurs:j.joueurs||[],total:j.total||0};if(AMIS.dessiner)AMIS.dessiner('');
+    try{const e=document.getElementById('liste-joueurs')||document.getElementById('inp-annuaire');if(e)e.scrollIntoView({block:'nearest'});}catch(e){}
+    return true;}).catch(function(){majCompteMsg('Liste indisponible : v\u00e9rifiez le r\u00e9seau.');return false;});
+}
+function demanderJoueur(i,bouton){
+  const x=AMIS.annuaire&&AMIS.annuaire.joueurs[i];if(!x)return Promise.resolve(false);
+  try{bouton.disabled=true;bouton.textContent='Envoi\u2026';}catch(e){}
+  return amisAppel('demander',{pseudo:x.pseudo}).then(function(j){
+    if(!j||!j.ok){try{bouton.disabled=false;bouton.textContent='R\u00e9essayer';}catch(e){}majCompteMsg((j&&j.message)||'Demande impossible.');return false;}
+    x.etat=(j.accepte||j.deja)?'ami':'envoyee';if(Array.isArray(j.amis))AMIS.liste=j.amis;
+    if(j.accepte)AMIS.demandes=(AMIS.demandes||[]).filter(function(d){return nomPropreAmi(d.nom)!==nomPropreAmi(x.pseudo);});
+    if(AMIS.dessiner)AMIS.dessiner(j.accepte?(nomPropreAmi(x.pseudo)+' vous avait d\u00e9j\u00e0 demand\u00e9 : vous \u00eates maintenant amis.'):('Demande envoy\u00e9e \u00e0 '+nomPropreAmi(x.pseudo)+' : il doit l\u2019accepter.'));
+    return true;}).catch(function(){try{bouton.disabled=false;bouton.textContent='R\u00e9essayer';}catch(e){}majCompteMsg('Demande impossible : v\u00e9rifiez le r\u00e9seau.');return false;});
+}
+function reglerVisible(v){
+  return amisAppel('visible',{visible:!!v}).then(function(j){if(j&&j.ok){AMIS.visible=j.visible;majCompteMsg(j.visible?'Vous apparaissez dans la liste des joueurs.':'Vous n\u2019apparaissez plus dans la liste des joueurs.');}else majCompteMsg((j&&j.message)||'R\u00e9glage impossible.');}).catch(function(){majCompteMsg('R\u00e9glage impossible : v\u00e9rifiez le r\u00e9seau.');});
+}
+// notifications : bouton, ou explication quand elles sont bloquées (ordinateur, téléphone, iPhone)
+function blocNotifs(){
+  const quoi=appliAndroid?'Ce t\u00e9l\u00e9phone':'Cet appareil';
+  if(notifActives())return '<p class="note">'+quoi+' re\u00e7oit les invitations et les demandes d\u2019ami.</p>';
+  if(typeof Notification==='undefined'||typeof navigator==='undefined'||!('serviceWorker' in navigator))
+    return '<p class="note">Ce navigateur ne permet pas les notifications. Sur iPhone, ajoutez d\u2019abord le jeu \u00e0 l\u2019\u00e9cran d\u2019accueil (Partager \u2192 \u00ab Sur l\u2019\u00e9cran d\u2019accueil \u00bb), puis ouvrez-le depuis l\u2019ic\u00f4ne.</p>';
+  if(Notification.permission==='denied')
+    return '<p class="note" id="notif-bloquees">Les notifications sont <b>bloqu\u00e9es</b> pour le jeu. '+(appliAndroid?'Pour les autoriser : R\u00e9glages du t\u00e9l\u00e9phone \u2192 Applications \u2192 Belote Contr\u00e9e \u2192 Notifications \u2192 Autoriser.':'Pour les autoriser : touchez le cadenas (ou l\u2019ic\u00f4ne de r\u00e9glages) \u00e0 gauche de l\u2019adresse du site \u2192 Notifications \u2192 Autoriser, puis rechargez la page.')+'</p><div class="menu-opts"><button class="btn ghost" id="btn-notif" onclick="activerNotifs()">J\u2019ai autoris\u00e9, r\u00e9essayer</button></div><p class="note" id="notif-msg"></p>';
+  return '<p class="note">Recevez une notification quand un ami vous invite ou vous demande en ami, m\u00eame quand le jeu est ferm\u00e9.</p><div class="menu-opts"><button class="btn ghost" id="btn-notif" onclick="activerNotifs()">Activer les notifications</button></div><p class="note" id="notif-msg"></p>';
+}
+function msgNotif(t){try{const e=document.getElementById('notif-msg');if(e){e.textContent=t;return;}}catch(x){}majCompteMsg(t);}
 function ajouterAmi(code){
   const brut=String(code||(document.getElementById('inp-code-ami')||{}).value||'').trim();
   let demande;
@@ -3997,7 +4060,9 @@ function ajouterAmi(code){
   majCompteMsg('Ajout\u2026');
   return amisAppel('ajouter',demande).then(function(j){
     if(!j||!j.ok){majCompteMsg((j&&j.message)||'Ajout impossible.');return false;}
-    AMIS.liste=j.amis||AMIS.liste;if(AMIS.dessiner&&document.getElementById('inp-code-ami'))AMIS.dessiner(nomPropreAmi(j.ajoute)+' fait maintenant partie de vos amis.');return true;
+    AMIS.liste=j.amis||AMIS.liste;AMIS.annuaire=null;
+    const nom=nomPropreAmi(j.ajoute||j.nom);
+    if(AMIS.dessiner&&document.getElementById('inp-code-ami'))AMIS.dessiner(j.envoyee?('Demande envoy\u00e9e \u00e0 '+nom+' : il doit l\u2019accepter.'):(j.deja?(nom+' est d\u00e9j\u00e0 votre ami.'):(nom+' fait maintenant partie de vos amis.')));return true;
   }).catch(function(){majCompteMsg('Ajout impossible : v\u00e9rifiez le r\u00e9seau.');return false;});
 }
 function retirerAmi(uid){
@@ -4019,17 +4084,18 @@ function notifsAuto(){
 }
 function activerNotifs(){
   if(!FCM_VAPID)return Promise.resolve(false);
-  if(typeof Notification==='undefined'||!('serviceWorker' in navigator)){majCompteMsg('Ce navigateur ne permet pas les notifications. Sur iPhone, ajoutez d\'abord le jeu \u00e0 l\'\u00e9cran d\'accueil.');return Promise.resolve(false);}
-  majCompteMsg('Activation\u2026');
+  if(typeof Notification==='undefined'||!('serviceWorker' in navigator)){msgNotif('Ce navigateur ne permet pas les notifications. Sur iPhone, ajoutez d\'abord le jeu \u00e0 l\'\u00e9cran d\'accueil.');return Promise.resolve(false);}
+  msgNotif('Activation\u2026');
   return Notification.requestPermission().then(function(perm){
-    if(perm!=='granted'){majCompteMsg('Notifications refus\u00e9es. Vous pourrez les autoriser dans les r\u00e9glages du t\u00e9l\u00e9phone.');return false;}
+    if(perm!=='granted'){if(AMIS.dessiner&&document.getElementById('inp-code-ami'))AMIS.dessiner('');msgNotif(perm==='denied'?'Notifications bloqu\u00e9es : suivez les indications ci-dessus pour les autoriser.':'Notifications non activ\u00e9es.');return false;}
     return navigator.serviceWorker.ready.then(function(reg){return backendCompte().then(function(b){if(!b.jetonNotif)throw new Error('indisponible');return b.jetonNotif(FCM_VAPID,reg);});})
       .then(function(jeton){return amisAppel('jeton',{jeton:jeton});})
       .then(function(j){if(!j||!j.ok)throw new Error('serveur');try{localStorage.setItem('bc.notif','1');}catch(e){}if(AMIS.dessiner)AMIS.dessiner('Notifications activ\u00e9es sur ce t\u00e9l\u00e9phone.');return true;});
-  }).catch(function(){majCompteMsg('Activation impossible pour le moment. R\u00e9essayez plus tard.');return false;});
+  }).catch(function(e){msgNotif('Activation impossible pour le moment'+(e&&e.message&&/indisponible|non pris/.test(e.message)?' : ce navigateur ne g\u00e8re pas les notifications du jeu.':'. R\u00e9essayez plus tard.'));return false;});
 }
 // lien « ?ami=CODE » : on ajoute l'ami dès que le joueur est connecté
 function lireLienAmi(){
+  try{if(/[?&]amis=1/.test(location.search||'')){try{history.replaceState(null,'',location.pathname);}catch(e){}setTimeout(function(){try{if(compteConnecte()){fermeAccueil();ouvreAmis();}}catch(e){}},1500);}}catch(e){}
   try{const q=new URLSearchParams(location.search),c=String(q.get('ami')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(c.length!==6)return;try{history.replaceState(null,'',location.pathname);}catch(e){}
     localStorage.setItem('bc.amiEnAttente',c);}catch(e){}
