@@ -187,6 +187,12 @@ exports.handler = async (event) => {
     }
 
     if (corps.action === 'supprimer') {
+      // abonnement payé sur le site : résilié d'abord (sinon il continuerait d'être prélevé sans compte pour en profiter)
+      const dr = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
+      if (dr.stripeAbo && dr.stripeExpire > Date.now() && process.env.STRIPE_SECRET_KEY) {
+        try { await require('./stripe.js').stripe('DELETE', 'subscriptions/' + dr.stripeAbo); }
+        catch (e) { if (e.statut !== 404) return G.rep(200, { ok: false, message: 'Impossible de résilier votre abonnement pour le moment : réessayez dans quelques minutes.' }); }
+      }
       // amis : on retire le joueur des listes de ses amis, puis son code et sa fiche
       const am = await G.lireDoc(acces, 'amis', joueur.uid);
       if (am) {

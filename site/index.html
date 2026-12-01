@@ -458,7 +458,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 
 /* ===== MOBILE : barre opaque et compacte (prioritaire) ===== */
 @media(max-width:900px){
-  #barre{background:rgba(20,13,8,.97);border-top:1px solid rgba(198,161,91,.28);box-shadow:0 -10px 26px rgba(0,0,0,.5)}
+  #barre{background:rgb(20,13,8);border-top:1px solid rgba(198,161,91,.28);box-shadow:0 -10px 26px rgba(0,0,0,.5)}
 }
 @media(max-width:600px){
   #plaque{transform:translate(-50%,-50%) scale(.75)}
@@ -562,7 +562,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v115"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v115</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v116"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v116</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2081,6 +2081,8 @@ function nouvellePartie(target){
   state={pid:pid,scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||SYS_DEFAUT):SYS_DEFAUT,sysEux:state?(state.sysEux||SYS_DEFAUT):SYS_DEFAUT,risque:(state&&state.risque)||'normal',histoDonnes:[]};borneSys();if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
 function donne(){
   epoch++;busy=false;
+  // essai du Coach épuisé : le Coach et l'Apprentissage s'arrêtent à la donne suivante (le jeu, lui, continue normalement)
+  if((state.coach||state.appr)&&!coachAutorise()&&!net.mode){state.coach=false;state.appr=false;state.finEssaiVue=true;try{majBoutonsAide();}catch(e){}setTimeout(function(){try{if(!document.getElementById('voile').classList.contains('cache'))return;ouvreDeblocage('Coach');}catch(e){}},900);}
   // donne du jour : mêmes mains pour tous ; si tout le monde passe, la redonne suivante est elle aussi la même pour tous
   const deck=state.jour?melangeGraine(newDeck(),graineJour(state.jour)+(state.jourTirage=(state.jourTirage||0)+1)-1):shuffle(newDeck());state.hands=[[],[],[],[]];
   const order=[];for(let k=0;k<4;k++)order.push((state.dealer+1+k)%4);
@@ -2751,7 +2753,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v115';
+const VER='v116';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3345,7 +3347,7 @@ function majLobby(){
     z.innerHTML=`<p>Connecté à la table ${net.ouverte?'ouverte n° ':''}<b class="code-table">${net.code}</b> — vous êtes assis, la partie est pilotée par l'hôte.</p><button class="btn ghost" onclick="quitterTable()">Quitter la table</button>`;
   }else if(net.invitation){
     z.innerHTML=`<p>Vous \u00eates invit\u00e9 \u00e0 la table <b class="code-table">${net.invitation.code||('ouverte n\u00b0 '+net.invitation.ouverte)}</b>.</p>
-    <label class="lbl-inp">Votre pr\u00e9nom<input id="inp-nom-invit" class="inp-nom" maxlength="14" value="${pseudoEnLigne()||net.dernierNom||''}"${pseudoEnLigne()?' readonly title="Votre pseudo"':''}></label>
+    <label class="lbl-inp">${pseudoEnLigne()?'Votre pseudo':'Votre pr\u00e9nom'}<input id="inp-nom-invit" class="inp-nom" maxlength="14" value="${pseudoEnLigne()||net.dernierNom||''}"${pseudoEnLigne()?' readonly title="Votre pseudo"':''}></label>
     <div class="menu-opts"><button class="btn primaire" onclick="rejoindreInvitation()">Rejoindre la table</button><button class="btn ghost" onclick="net.invitation=null;majLobby()">Annuler</button></div>
     ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}`;
   }else{
@@ -3382,13 +3384,13 @@ function bienvenueFaite(){try{return localStorage.getItem('bc.bienvenue')==='1'|
 let bvEtape=0,bvNiveau='habitue';
 function ouvreBienvenue(etape){
   const a=document.getElementById('accueil');if(!a)return;
-  if(etape===0){const i=document.getElementById('bv-nom');bvNom=i?i.value:bvNom;}
+  {const i=document.getElementById('bv-nom');if(i)bvNom=i.value;}   // le prénom saisi est gardé quelle que soit l'étape suivante
   bvEtape=(etape==null?0:etape);
   const niv=function(cle,titre,texte){return '<button class="acc-carte bv-niv'+(bvNiveau===cle?' sel':'')+'" onclick="bvChoixNiveau(\''+cle+'\')"><span class="acc-txt"><b>'+titre+'</b><i>'+texte+'</i></span></button>';};
   const points='<div class="bv-points">'+[0,1,2,3].map(function(i){return '<span class="'+(i===bvEtape?'on':'')+'"></span>';}).join('')+'</div>';
   let h='<div class="acc-boite bv"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div>';
   if(bvEtape===0){
-    h+='<p class="acc-sous">Bienvenue ! Deux questions pour r\u00e9gler le jeu.</p>'+
+    h+='<p class="acc-sous">Bienvenue ! Votre pr\u00e9nom et votre niveau, puis trois conseils pour bien d\u00e9marrer.</p>'+
       '<label class="lbl-inp">Votre pr\u00e9nom<input id="bv-nom" class="inp-nom" maxlength="14" placeholder="Affich\u00e9 \u00e0 la table et en ligne" value="'+texteSur(bvNom||'',14)+'"></label>'+
       '<div class="acc-groupe">Votre niveau</div>'+
       niv('debutant','Je d\u00e9couvre la contr\u00e9e','Adversaires indulgents, pour apprendre sans pression')+
@@ -3426,10 +3428,10 @@ function proposerCompte(){
     +'<p class="note">Contre l\'ordinateur, le compte reste facultatif.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" id="btn-plus-tard" onclick="ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
 }
-function ouvreAccueil(){
+function ouvreAccueil(garderFenetre){
   try{rafraichirAmis();}catch(e){}
   const a=document.getElementById('accueil');if(!a)return;
-  try{ferme();}catch(e){}
+  if(!garderFenetre)try{ferme();}catch(e){}
   if(!bienvenueFaite()){ouvreBienvenue(0);return;}
   const enTable=!!net.mode,entamee=partieEntamee()&&!state.jour;
   const carte=function(action,icone,titre,texte,cls){return '<button class="acc-carte '+(cls||'')+'" onclick="'+action+'"><span class="acc-ico">'+icone+'</span><span class="acc-txt"><b>'+titre+'</b><i>'+texte+'</i></span></button>';};
@@ -3609,7 +3611,8 @@ function ouvreDernierPli(){
    l'ouverture du jeu) et, si l'ami a accepté les notifications, l'envoie sur son téléphone. */
 const URL_AMIS='/.netlify/functions/amis';
 const FCM_VAPID='BMsA-B46qr0RMhUgNhrPEtlxMR8vPEjplU_R7dJZrDy_oeqPh6YccjZGivM_wmtG8FdiT0PdVWDW6qrwWx7MHIc';            // clé publique « Web Push » du projet Firebase (Paramètres du projet > Cloud Messaging) : vide = notifications désactivées
-const AMIS={code:'',pseudo:'',liste:[],invitations:[],maj:0,charge:false,ignorees:{}};
+const AMIS={code:'',pseudo:(function(){try{return texteSur(localStorage.getItem('bc.pseudo')||'',14);}catch(e){return '';}})(),liste:[],invitations:[],maj:0,charge:false,ignorees:{}};
+function memoPseudo(){try{if(AMIS.pseudo)localStorage.setItem('bc.pseudo',AMIS.pseudo);else localStorage.removeItem('bc.pseudo');}catch(e){}}
 // pseudo unique des parties en ligne (choisi à la première connexion) : c'est aussi par lui qu'on trouve un ami
 function pseudoEnLigne(){return (compteConnecte()&&AMIS.pseudo)?AMIS.pseudo:'';}
 function ouvreChoixPseudo(suite,modifier){
@@ -3625,7 +3628,7 @@ function validerPseudo(){
   majCompteMsg('Vérification…');
   return amisAppel('pseudo',{pseudo:v}).then(function(j){
     if(!j||!j.ok){majCompteMsg((j&&j.message)||'Pseudo refusé.');return false;}
-    AMIS.pseudo=j.pseudo;NOM[0]=nomPropre(j.pseudo,0);net.dernierNom=NOM[0];sauverPrefs();try{pousserCompte();}catch(e){}
+    AMIS.pseudo=j.pseudo;memoPseudo();NOM[0]=nomPropre(j.pseudo,0);net.dernierNom=NOM[0];sauverPrefs();try{pousserCompte();}catch(e){}
     const s=net.suitePseudo;net.suitePseudo=null;ferme();try{renderAll();}catch(e){}
     notifsAuto();
     if(typeof s==='function')s();else ouvre('<h2>Pseudo enregistré</h2><p>Vous jouez en ligne sous le nom <b>'+esc(j.pseudo)+'</b>. Vos amis peuvent vous ajouter avec ce pseudo.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">OK</button></div>');
@@ -3642,7 +3645,7 @@ function rafraichirAmis(force){
   if(!force&&Date.now()-AMIS.maj<60000)return Promise.resolve(false);
   AMIS.maj=Date.now();
   return amisAppel('etat').then(function(j){if(!j||!j.ok)return false;
-    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';AMIS.rappel=j.rappel===true;AMIS.liste=Array.isArray(j.amis)?j.amis:[];
+    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';memoPseudo();try{if(net.invitation&&!net.mode)majLobby();}catch(e){}AMIS.rappel=j.rappel===true;AMIS.liste=Array.isArray(j.amis)?j.amis:[];
     AMIS.invitations=(Array.isArray(j.invitations)?j.invitations:[]).filter(function(i){return i&&i.table&&!AMIS.ignorees[i.de+'|'+i.le];});AMIS.charge=true;
     if(JSON.stringify(AMIS.invitations)!==avant){try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}}
     return true;}).catch(function(){return false;});
@@ -3922,7 +3925,7 @@ function majBadgePro(){borneSys();
     else{const n=essaisRestants();
       b.textContent='Coach : essai '+n+'/'+ESSAIS_OFFERTS;
       b.style.color=n?'rgba(236,230,214,.45)':'#d08a6a';
-      b.title=n?(n+' donne(s) d\'essai restante(s)'):'Essai terminé — touchez pour débloquer';}
+      b.title=n?(pluriel(n,'donne')+' d\'essai restante'+(n>1?'s':'')):'Essai terminé — touchez pour débloquer';}
   }catch(e){}
 }
 function ouvreDeblocage(fonction){
@@ -3941,7 +3944,7 @@ function ouvreDeblocage(fonction){
     <li><b>Donne comment\u00e9e</b> — une donne jou\u00e9e pas \u00e0 pas, mains d\u00e9voil\u00e9es et choix expliqu\u00e9s</li>
   </ul>
   <p class="pro-prix"><b>${prixStore[SKU_COACH]||PRIX_COACH_INDICATIF} tous les 3 mois</b> — abonnement renouvel\u00e9 automatiquement.</p>
-  <p class="note">${appliAndroid?'Un code promotionnel Google Play se saisit sur l\'\u00e9cran de paiement, apr\u00e8s « S\'abonner ». ':''}R\u00e9siliable \u00e0 tout moment dans Google Play, rubrique Abonnements : le Coach reste alors actif jusqu'\u00e0 la fin de la p\u00e9riode pay\u00e9e. Votre essai gratuit : <b>${essaisRestants()} donne(s)</b> de Coach sur ${ESSAIS_OFFERTS}, <b>${PRO.essaisExpert} partie(s)</b> contre l'IA Expert sur ${PARTIES_EXPERT_OFFERTES}, <b>${PRO.essaisLigne} partie(s)</b> en ligne sur ${PARTIES_LIGNE_OFFERTES}.</p>
+  <p class="note">${appliAndroid?'Un code promotionnel Google Play se saisit sur l\'\u00e9cran de paiement, apr\u00e8s « S\'abonner ». ':''}R\u00e9siliable \u00e0 tout moment ${appliAndroid?'dans Google Play, rubrique Abonnements':'dans « Mon compte », lien « G\u00e9rer mon abonnement »'} : le Coach reste alors actif jusqu'\u00e0 la fin de la p\u00e9riode pay\u00e9e. Votre essai gratuit : <b>${pluriel(essaisRestants(),'donne')}</b> de Coach sur ${ESSAIS_OFFERTS}, <b>${pluriel(PRO.essaisExpert,'partie')}</b> contre l'IA Expert sur ${PARTIES_EXPERT_OFFERTES}, <b>${pluriel(PRO.essaisLigne,'partie')}</b> en ligne sur ${PARTIES_LIGNE_OFFERTES}.</p>
   <div class="menu-opts">
     <button class="btn primaire" onclick="acheterCoach()">S'abonner</button>
     ${appliAndroid?'':`<button class="btn ghost" onclick="ouvreCode()">J'ai un code</button>`}
@@ -4342,7 +4345,10 @@ function appliquerDroitsCompte(d){
   PRO.compte=droitsPropres(d);sauverCompteLocal();
   try{if(PRO.compte){const r=Math.max(0,PARTIES_LIGNE_OFFERTES-PRO.compte.ligne);if(r<PRO.essaisLigne){PRO.essaisLigne=r;sauverPro();}}}catch(e){}   // l'essai en ligne suit le compte
   try{majBadgePro();appliquerTheme();if(state){if(!coachAutorise()){state.coach=false;state.appr=false;}renderAll();majBoutonsAide();}}catch(e){}
+  majAccueilSiOuvert();
 }
+// accueil affiché : on le redessine (compte connecté, essais, abonnement) sans fermer la fenêtre éventuellement ouverte
+function majAccueilSiOuvert(){try{const a=document.getElementById('accueil');if(a&&!a.classList.contains('cache')&&bienvenueFaite())ouvreAccueil(true);}catch(e){}}
 let cadeauVerifie=false;
 function verifierCadeau(){
   if(cadeauVerifie||!compteConnecte())return Promise.resolve(false);cadeauVerifie=true;
@@ -4414,14 +4420,14 @@ function connecterCompte(){
     majCompteMsg(/popup-closed|cancelled|annule/.test(c+(e&&e.message||''))?'Connexion annulée.':(/popup-blocked/.test(c)?'Votre navigateur a bloqué la fenêtre de connexion : autorisez les fenêtres pour ce site, puis réessayez.':(/network|Failed to fetch|import/i.test(c+(e&&e.message||''))?'Connexion impossible : vérifiez le réseau.':'Connexion impossible pour le moment.')));
     return false;});
 }
-function oublierCompte(){cadeauVerifie=false;COMPTE.uid=null;COMPTE.nom='';COMPTE.email='';PRO.compte=null;sauverCompteLocal();
+function oublierCompte(){cadeauVerifie=false;COMPTE.uid=null;COMPTE.nom='';COMPTE.email='';PRO.compte=null;sauverCompteLocal();AMIS.pseudo='';memoPseudo();
   try{majBadgePro();appliquerTheme();if(state){if(!coachAutorise()){state.coach=false;state.appr=false;}renderAll();majBoutonsAide();}}catch(e){}}
 function deconnecterCompte(){
   return backendCompte().then(function(b){return b.deconnecter();}).catch(function(){}).then(function(){oublierCompte();ouvreCompte();try{if(!document.getElementById('accueil').classList.contains('cache')){ouvreAccueil();ouvreCompte();}}catch(e){}});
 }
 function supprimerCompte(confirme){
   if(!compteConnecte())return Promise.resolve(false);
-  if(!confirme){ouvre('<h2>Supprimer mon compte ?</h2><p>Votre compte <b>'+texteSur(COMPTE.email,80)+'</b>, votre progression enregistrée en ligne et vos droits obtenus par code seront effacés définitivement.</p><p class="note">Un abonnement Google Play en cours n\'est pas résilié par cette suppression : résiliez-le dans Google Play. La progression présente sur cet appareil y reste.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn ghost" onclick="ouvreCompte()">Annuler</button><button class="btn contre" id="btn-suppr" onclick="supprimerCompte(true)">Supprimer définitivement</button></div>');return Promise.resolve(false);}
+  if(!confirme){ouvre('<h2>Supprimer mon compte ?</h2><p>Votre compte <b>'+texteSur(COMPTE.email,80)+'</b>, votre progression enregistrée en ligne et vos droits obtenus par code seront effacés définitivement.</p><p class="note">Un abonnement pris sur le site est résilié automatiquement. Un abonnement Google Play n\'est pas résilié par cette suppression : résiliez-le dans Google Play. La progression présente sur cet appareil y reste.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn ghost" onclick="ouvreCompte()">Annuler</button><button class="btn contre" id="btn-suppr" onclick="supprimerCompte(true)">Supprimer définitivement</button></div>');return Promise.resolve(false);}
   majCompteMsg('Suppression…');
   return jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'supprimer',idToken:t})});})
     .then(function(r){return r.json();}).then(function(j){
@@ -4547,7 +4553,7 @@ function creerProduitsPlay(essai){
 function ouvreCompte(){
   const droits=function(){const c=PRO.compte;if(!c)return 'Aucun droit enregistré sur ce compte pour le moment.';const l=[];
     if(c.famille)l.push('accès complet');if(c.offertExpire>Date.now())l.push('Coach offert jusqu\'au '+new Date(c.offertExpire).toLocaleDateString('fr-FR'));
-    if(c.coachExpire>Date.now())l.push('abonnement Coach jusqu\'au '+new Date(c.coachExpire).toLocaleDateString('fr-FR'));if(c.articles.length)l.push(c.articles.length+' article'+(c.articles.length>1?'s':'')+' de la boutique');
+    if(c.coachExpire>Date.now())l.push('abonnement Coach jusqu\'au '+new Date(c.coachExpire).toLocaleDateString('fr-FR'));if(c.stripeExpire>Date.now())l.push('abonnement Coach (site)'+(c.stripeAbo?' — renouvelé automatiquement, échéance':' jusqu\'au')+' '+new Date(c.stripeExpire).toLocaleDateString('fr-FR'));if(c.articles.length)l.push(c.articles.length+' article'+(c.articles.length>1?'s':'')+' de la boutique');
     return l.length?('Sur ce compte : '+l.join(' · ')+'.'):'Aucun droit enregistré sur ce compte pour le moment.';};
   if(compteConnecte()){
     ouvre('<h2>Mon compte</h2><p>Connecté : <b>'+texteSur(COMPTE.nom||COMPTE.email,40)+'</b><br><span class="note-l">'+texteSur(COMPTE.email,80)+'</span></p><p>'+(AMIS.pseudo?'Pseudo en ligne : <b>'+esc(AMIS.pseudo)+'</b> · <a onclick="ouvreChoixPseudo(null,true)">modifier</a>':'<a onclick="ouvreChoixPseudo(ouvreCompte)">Choisir mon pseudo pour le jeu en ligne</a>')+'</p>'+((!appliAndroid&&PRO.compte&&PRO.compte.stripeClient)?'<p><a onclick="ouvrePortailWeb()">Gérer mon abonnement et mes reçus (paiement sur le site)</a></p>':'')+'<p>'+droits()+'</p>'+
@@ -4604,7 +4610,7 @@ function ouvreBoutique(){
   const themes='<h3>Thèmes</h3><p class="note">Chaque thème réunit un tapis, un dos et des faces de cartes assortis : à la pièce, ou les trois en pack.</p>'+THEMES.map(blocTheme).join('');
   const coach=proActif()
     ?'<p><b>Coach ✦ actif</b>'+(PRO.source==='play'&&PRO.expire?' — période en cours jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR'):(PRO.source==='offert'?' — offert jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR'):(PRO.source==='famille'?' — accès complet':(compteActif()?' — sur votre compte':''))))+'.</p>'+(PRO.source==='play'?'<div class="menu-opts"><a class="btn ghost" href="'+URL_ABONNEMENTS+'" target="_blank" rel="noopener">Gérer mon abonnement</a></div>':'')
-    :'<p>Coach, IA Expert et jeu en ligne illimit\u00e9 : <b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>. Essai : '+essaisRestants()+' donne(s) de Coach, '+PRO.essaisExpert+' partie(s) contre l\'Expert.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
+    :'<p>Coach, IA Expert et jeu en ligne illimit\u00e9 : <b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>. Essai : '+pluriel(essaisRestants(),'donne')+' de Coach, '+pluriel(PRO.essaisExpert,'partie')+' contre l\'Expert.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
   ouvre('<div id="boutique"><h2>Boutique</h2><h3>Abonnement</h3>'+coach+
     themes+'<h3 class="bq-sep">Couleurs unies</h3>'+section('tapis','#1f5c3e')+section('dos','#123f2a')+section('face','#f4efe2')+
     '<p class="note">Tapis, cartes et thèmes s\'achètent une fois pour toutes. Le jeu contre l\'ordinateur reste gratuit et illimité.</p><div id="pro-msg" class="note"></div></div>');
