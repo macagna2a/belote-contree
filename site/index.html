@@ -596,7 +596,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v121"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v121</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v122"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v122</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2865,7 +2865,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v121';
+const VER='v122';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3633,8 +3633,8 @@ function ouvreLancement(){
   ouvre('<h2>Nouvelle partie</h2><h3>Objectif</h3><div class="menu-opts" id="lc-cible">'+[1000,2000,3000].map(function(t){return b('lanceChoixCible',t,t+' points',t===lanceCible,'lc-'+t);}).join('')+'</div>'
     +'<h3>Niveau des joueurs de l\'ordinateur</h3><div class="menu-opts" id="lc-niv">'+b('lanceChoixNiv','debutant','D\u00e9butant',lanceNiv==='debutant','lc-debutant')+b('lanceChoixNiv','normal','Normal',lanceNiv==='normal','lc-normal')
     +b('lanceChoixNiv','expert','Expert \u2726'+(proActif()?'':' \u00b7 essai : '+pluriel(PRO.essaisExpert,'partie')),lanceNiv==='expert','lc-expert')+'</div>'
-    +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 atouts : <b>'+(regles.atouts==='stricte'?'stricte':'souple')+'</b> \u00b7 ':'')+'<a id="lc-reglages" onclick="lanceCible=null;lanceNiv=null;ouvreMenu()">tous les r\u00e9glages</a> (syst\u00e8me, comptage, noms, ambiance\u2026)</p>'
-    +'<div class="menu-opts"><button class="btn primaire" id="btn-lancer" onclick="lancerDepuisLancement()">\u25b6 Lancer la partie</button></div>');
+    +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 atouts : <b>'+(regles.atouts==='stricte'?'stricte':'souple')+'</b>. Le reste (syst\u00e8me, comptage, appels, noms, ambiance) est dans tous les r\u00e9glages.':'')+'</p>'
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-lancer" onclick="lancerDepuisLancement()">\u25b6 Lancer la partie</button><button class="btn ghost" id="lc-reglages" onclick="lanceCible=null;lanceNiv=null;ouvreMenu()">\u2699 Tous les r\u00e9glages</button></div>');
 }
 function lanceChoixCible(t){lanceCible=+t;ouvreLancement();}
 function lanceChoixNiv(n){if(n==='expert'&&!expertDisponible()){ouvreDeblocage('IA de niveau Expert');return;}lanceNiv=n;ouvreLancement();}
