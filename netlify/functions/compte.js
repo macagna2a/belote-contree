@@ -13,7 +13,7 @@ const G = require('../commun/google.js');
 
 const JOUR = 86400000;
 const LIGNE_OFFERTES = 5;        // parties en ligne offertes par compte, comme dans le jeu
-const MOIS_TESTEURS = 3, MAX_TESTEURS = Number(process.env.MAX_TESTEURS) || 200;   // test fermé : accès offert à chaque testeur
+const MOIS_TESTEURS = 3, MAX_TESTEURS = Number(process.env.MAX_TESTEURS) || 30;   // test fermé : accès offert à chaque testeur
 // empreintes des codes : identiques à celles du jeu, les codes eux-mêmes ne figurent nulle part
 const CODES = {
   '4u0o8o71i9': { nom: 'ACCES', max: 30 },
