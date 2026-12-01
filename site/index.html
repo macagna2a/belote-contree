@@ -598,7 +598,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v134"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v134</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v135"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v135</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2059,6 +2059,8 @@ function iaDecideEnchere0(p){
     return{type:'bid',value:moins,suit:dec.suit,kind:dec.kind,isOpening:true,meaning:dec.meaning};
   return{type:'pass'};
 }
+// a-t-il déjà parlé depuis l'ouverture de son partenaire ? (un « passe » d'avant l'ouverture n'empêche pas de répondre)
+function aParleApres(p,ouverture){const i=ouverture?state.auction.indexOf(ouverture):-1;return state.auction.some(function(b,k){return b.player===p&&k>i;});}
 function iaDecideEnchereBrut(p){
   const hand=state.hands[p],myTeam=teamOf(p),cur=state.bid,curRank=cur?bidRank(cur.value):0;
   if(state.coef>=2){
@@ -2069,7 +2071,7 @@ function iaDecideEnchereBrut(p){
     return{type:'pass'};
   }
   const sy=sysDe(p);
-  const partnerOpen=state.auction.find(b=>partners(b.player,p)&&b.isOpening),jaiParle=state.auction.some(b=>b.player===p);
+  const partnerOpen=state.auction.find(b=>partners(b.player,p)&&b.isOpening),jaiParle=aParleApres(p,partnerOpen);
   if(partnerOpen&&!jaiParle&&partnerOpen.sur)return{type:'pass'};   // surenchère du partenaire pour garder la main : pas de réponse
   if(partnerOpen&&!jaiParle){const r=partnerOpen.kind==='libre80'?reponseLibre(hand,partnerOpen):sy.response(hand,partnerOpen,p);if(r&&bidRank(r.value)>curRank)return{type:'bid',value:r.value,suit:r.suit,kind:'reponse',meaning:r.detail};return{type:'pass'};}
   const ouvert=state.auction.some(b=>teamOf(b.player)===myTeam&&b.isOpening);
@@ -2481,7 +2483,7 @@ try{matchMedia('(max-width:600px) and (orientation:portrait), (orientation:lands
 function coachEnchereTexte(){
   const hand=state.hands[0],cur=state.bid,curRank=cur?bidRank(cur.value):0;
   if(state.coef>=2)return contreGele()?'Coach : contré — passez, ou surcontrez si vous êtes très fort.':'Coach : contré — passez, surcontrez si vous êtes très fort, ou annoncez plus haut pour sortir du contre.';
-  const partnerOpen=state.auction.find(b=>b.player===2&&b.isOpening),jaiParle=state.auction.some(b=>b.player===0);
+  const partnerOpen=state.auction.find(b=>b.player===2&&b.isOpening),jaiParle=aParleApres(0,partnerOpen);
   const syN=SYSTEMES[state.sysNous||SYS_DEFAUT];
   if(partnerOpen&&!jaiParle&&partnerOpen.sur)return 'Coach : Nord a surench\u00e9ri de +10 sur l\u2019adversaire pour garder la main \u2014 ce n\u2019est pas une demande : ne r\u00e9pondez pas.';
   if(partnerOpen&&!jaiParle){const r=partnerOpen.kind==='libre80'?reponseLibre(hand,partnerOpen):syN.response(hand,partnerOpen,0);if(r&&bidRank(r.value)>curRank)return `Coach : ${r.detail} → répondez <b>${bidLabel(r.value,r.suit)}</b>.`;return 'Coach : rien à montrer sur l\'ouverture du partenaire — passez.';}
@@ -2499,7 +2501,7 @@ function coachEnchereTexte(){
 }
 function interpreteAnnonceDe(q,v,s){
   const part=(q+2)%4,eq=teamOf(q);
-  const partnerOpen=state.auction.find(b=>b.player===part&&b.isOpening),jaiParle=state.auction.some(b=>b.player===q);
+  const partnerOpen=state.auction.find(b=>b.player===part&&b.isOpening),jaiParle=aParleApres(q,partnerOpen);
   if(partnerOpen&&!jaiParle)return{kind:'reponse',isOpening:false,meaning:`réponse à ${bidLabel(partnerOpen.value,partnerOpen.suit)}`};
   const ouvert=state.auction.some(b=>teamOf(b.player)===eq&&b.isOpening);
   if(!ouvert){if(v==='CAPOT')return{kind:'capot',isOpening:true,meaning:'capot annoncé'};
@@ -2885,7 +2887,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v134';
+const VER='v135';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
