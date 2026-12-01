@@ -10,14 +10,15 @@
      portail    {}                → { url } de l'espace client Stripe (carte, factures, résiliation)
    Variable : STRIPE_SECRET_KEY (clé secrète, de test « sk_test_… » puis de production « sk_live_… »). */
 const G = require('../commun/google.js');
-const { ARTICLES } = require('./confirmer-achat.js');
+const { ARTICLES, prixCentimes } = require('./confirmer-achat.js');
 
 const SITE = 'https://belote-verveine.netlify.app/';
 const SKU_ABONNEMENT = 'coach';
 const MARGE = 2 * 86400000;            // deux jours de marge après l'échéance (paiement du renouvellement en cours)
-const prix = (sku) => (sku === SKU_ABONNEMENT || sku.indexOf('pack_') === 0 ? 499 : 199);
+const prix = (sku) => prixCentimes(sku);
 const NOMS = { coach: 'Abonnement Belote Contrée — 3 mois (jeu en ligne, Coach, niveau Expert)' };
-const nomArticle = (sku) => NOMS[sku] || (sku.indexOf('systeme_') === 0 ? 'Système d\'annonces supplémentaire' : sku.indexOf('pack_') === 0 ? 'Pack de thème ' + sku.slice(5) : 'Thème ' + sku.replace('_', ' '));
+const NOMS_SYS = { maison: 'Convention maison', das: '80, 2 As', petitjeu: 'Petit jeu', grdg: 'Groupées / Dégroupées' };
+const nomArticle = (sku) => NOMS[sku] || (sku.indexOf('sysachat_') === 0 ? 'Système d\'annonces « ' + (NOMS_SYS[sku.slice(9)] || sku.slice(9)) + ' »' : sku.indexOf('syslibre_') === 0 ? 'Système d\'annonces personnel' : sku.indexOf('systeme_') === 0 ? 'Système d\'annonces supplémentaire' : sku.indexOf('pack_') === 0 ? 'Pack de thème ' + sku.slice(5) : 'Thème ' + sku.replace('_', ' '));
 
 function formulaire(obj, prefixe, out) {
   out = out || [];

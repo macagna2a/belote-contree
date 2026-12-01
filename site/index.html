@@ -557,7 +557,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   .pli-slot,.pli-slot .carte{width:36px;height:52px}
   #plaque{transform:translate(-50%,-50%) scale(.5)}
 }
-  ol.classement-jour{padding-left:0;list-style:none;margin:6px 0}ol.classement-jour li{padding:4px 0;border-bottom:1px solid rgba(198,161,91,.15)}ol.classement-jour li.moi{color:#e7d3a0}ol.classement-jour span{opacity:.8;font-size:.92em}.ed-chiffres{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0}.ed-chiffre{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px;text-align:center}.ed-chiffre b{display:block;font-size:22px;color:#e7d3a0}.ed-chiffre span{font-size:12px;opacity:.85}label.case-renonce{display:flex;gap:8px;align-items:flex-start;margin:10px 0;cursor:pointer}label.case-renonce input{margin-top:4px;width:18px;height:18px;flex:none}div.ed-compte{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;word-break:break-all}details.cat-sys{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:8px 0}details.cat-sys summary{cursor:pointer}details.cat-sys .note{font-weight:normal}
+  ol.classement-jour{padding-left:0;list-style:none;margin:6px 0}ol.classement-jour li{padding:4px 0;border-bottom:1px solid rgba(198,161,91,.15)}ol.classement-jour li.moi{color:#e7d3a0}ol.classement-jour span{opacity:.8;font-size:.92em}.ed-chiffres{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0}.ed-chiffre{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px;text-align:center}.ed-chiffre b{display:block;font-size:22px;color:#e7d3a0}.ed-chiffre span{font-size:12px;opacity:.85}.ed-options{display:grid;gap:5px;margin:4px 0 10px}.ed-opt{display:grid;grid-template-columns:minmax(8em,11em) minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:13.5px}.ed-opt i{display:block;height:9px;border-radius:5px;background:var(--laiton,#c6a15b);min-width:2px}.ed-opt b{text-align:right}label.case-renonce{display:flex;gap:8px;align-items:flex-start;margin:10px 0;cursor:pointer}label.case-renonce input{margin-top:4px;width:18px;height:18px;flex:none}div.ed-compte{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;word-break:break-all}details.cat-sys{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:8px 0}details.cat-sys summary{cursor:pointer}details.cat-sys .note{font-weight:normal}
 /* ===== EN-TÊTE COMPACT SUR TÉLÉPHONE (v117) : le titre, Accueil et un menu, sur une seule ligne ===== */
 #btn-plus{display:none}
 .plus-liste{display:grid;gap:8px}.plus-liste .btn{width:100%;text-align:left;padding:11px 14px;font-size:14px}.plus-liste .btn.on{border-color:var(--conseil);color:#cfe6f2}
@@ -596,7 +596,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v122"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v122</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v123"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v123</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -799,17 +799,28 @@ const SYSTEMES={
    Les annonces de convention (demandes, réponses) ne changent pas : elles restent lisibles. */
 const RISQUES=['prudent','normal','risque'],NOM_RISQUE={prudent:'prudent',normal:'normal',risque:'risqué'};
 function partenaireIA(){try{return net.mode!=='invite'&&!estHumain(2);}catch(e){return !net.mode;}}
-function risqueDe(p){try{if(p!==2||!partenaireIA()||!state||!state.risque||state.risque==='normal'||net.mode==='invite'||!proActif())return 0;return state.risque==='risque'?1:-1;}catch(e){return 0;}}
+function risqueDe(p){try{if(p!==2||!partenaireIA()||!state||!state.risque||state.risque==='normal'||net.mode==='invite'||!droit('style'))return 0;return state.risque==='risque'?1:-1;}catch(e){return 0;}}
 function changerRisque(){
   if(net.mode==='invite')return;
-  if(!proActif()){ouvreDeblocage('Style du partenaire');return;}
+  if(!droit('style')){refusFonction('Style du partenaire');return;}
   const i=RISQUES.indexOf(state.risque||'normal');state.risque=RISQUES[(i+1)%3];
   log('Nord annoncera de fa\u00e7on '+(state.risque==='prudent'?'prudente : il n\u2019ouvre et ne surench\u00e9rit qu\u2019avec une main s\u00fbre, et contre moins.':state.risque==='risque'?'offensive : il ouvre et surench\u00e9rit plus l\u00e9g\u00e8rement, relance et contre plus souvent.':'normale.'));
   sauverPartie();majBoutonsAide();
 }
 function bonusDepart(p){if(p==null||!state||state.dealer==null)return 0;return teamOf((state.dealer+1)%4)===teamOf(p)?1:-1;}
 const SYS_DEFAUT='classique';   // système de tous ; les autres et le système personnel sont réservés aux abonnés
-function sysPermis(id){return id==='classique'||proActif();}
+// systèmes : le Classique pour tous ; les autres pour l'abonné, pendant l'essai, pendant les 2 parties test, ou achetés (4,99 € chacun) ;
+// les systèmes personnels dans la limite des emplacements (abonné : 1 + achats ; sinon achats à 4,99 €, et 1 pendant l'essai)
+function estPersoId(id){return !!(SYSTEMES[id]&&SYSTEMES[id].perso);}
+function persoDansQuota(id){try{const i=persoSys.findIndex(function(x){return idPerso(x)===id;});return i>=0&&i<nbSystemesPermis();}catch(e){return false;}}
+function sysAchete(id){try{return possede('sysachat_'+id);}catch(e){return false;}}
+function sysPayant(id){if(!id||id==='classique'||proActif())return false;return estPersoId(id)?!persoDansQuota(id):!sysAchete(id);}
+function sysPermis(id){
+  if(!id||id==='classique')return true;
+  if(estPersoId(id))return persoDansQuota(id);
+  if(proActif()||sysAchete(id))return true;
+  return droit('systemes');
+}
 function borneSys(){try{if(!state)return;if(!sysPermis(state.sysNous||SYS_DEFAUT))state.sysNous='classique';if(!sysPermis(state.sysEux||SYS_DEFAUT))state.sysEux='classique';}catch(e){}}
 function sysDe(p){let id=teamOf(p)==='NOUS'?(state.sysNous||SYS_DEFAUT):(state.sysEux||SYS_DEFAUT);if(id==='groupees'||id==='degroupees')id='grdg';return SYSTEMES[id]||SYSTEMES.maison;}
 /* ===== SYSTÈMES : CLASSIQUE · 80-2AS · PETIT JEU · GROUPÉES · DÉGROUPÉES ===== */
@@ -2112,9 +2123,11 @@ function nomSiege(p){return NOM[p]+(p===0?' — vous':(p===2?' — partenaire':'
 function nomPropre(v,p){const n=String(v==null?'':v).replace(/[<>&"']/g,'').trim().slice(0,14);return n||DEFAUT_NOMS[p];}
 function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('nomj'+p);if(el&&el.value!==undefined)NOM[p]=nomPropre(el.value,p);}
   const sn=document.getElementById('sys-nous'),se=document.getElementById('sys-eux');
-  if(sn&&sn.value&&SYSTEMES[sn.value])state.sysNous=sn.value;
-  if(se&&se.value&&SYSTEMES[se.value])state.sysEux=se.value;
+  let verrou=null;
+  if(sn&&sn.value&&SYSTEMES[sn.value]){if(sysPermis(sn.value))state.sysNous=sn.value;else verrou=sn.value;}
+  if(se&&se.value&&SYSTEMES[se.value]){if(sysPermis(se.value))state.sysEux=se.value;else verrou=verrou||se.value;}
   borneSys();
+  if(verrou)setTimeout(function(){if(estPersoId(verrou))ouvreEditeurSys();else ouvreAchatSysteme(verrou);},0);
   const sa=document.getElementById('sel-appel');if(sa&&(sa.value==='direct'||sa.value==='indirect'))modeAppelNous=sa.value;
   const sae=document.getElementById('sel-appel-eux');if(sae&&(sae.value==='direct'||sae.value==='indirect'))modeAppelEux=sae.value;
   const sg=document.getElementById('sel-grdg');if(sg&&(sg.value==='groupees'||sg.value==='degroupees'))styleGrDg=sg.value;
@@ -2124,7 +2137,7 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
     if(e.value==='expert'&&!expertDisponible()){expertRefuse=true;continue;}                       // essai épuisé : vers l'abonnement
     if(iaNiveaux[q]==='expert'&&!expertDisponible()&&e.value===niveauEffectif(q))continue;         // réglage Expert gardé en réserve pour un futur abonné
     iaNiveaux[q]=e.value;}}
-  if(expertRefuse)setTimeout(function(){ouvreDeblocage('IA de niveau Expert');},0);
+  if(expertRefuse)setTimeout(function(){refusFonction('IA de niveau Expert');},0);
   const sr=document.getElementById('sel-reussi');if(sr&&['contrat','total'].includes(sr.value))regles.reussi=sr.value;
   const sq=document.getElementById('sel-qualite');if(sq&&['souple','stricte'].includes(sq.value))regles.atouts=sq.value;
   const sd=document.getElementById('sel-defm');if(sd)regles.defMarque=(sd.value==='oui');
@@ -2305,11 +2318,8 @@ function finDonne(){
   state.scoreNous+=res.NOUS;state.scoreEux+=res.EUX;state.lastResult={res,cap};
   state.histoDonnes.push({no:state.donneNo,val:state.bid.value,suit:state.atout,taker:state.taker,coef:state.coef,reussi:res.reussi,gN:res.NOUS,gE:res.EUX,totN:state.scoreNous,totE:state.scoreEux,capot:(state.plisNous===8||state.plisEux===8)});
   son('fin');
-  if((state.coach||state.appr||modeDemo)&&!state.essaiCompte){state.essaiCompte=true;consommerEssai();}
-  if(state.expertVu&&!proActif()&&!state.essaiExpert&&PRO.essaisExpert>0){
-    state.essaiExpert=true;PRO.essaisExpert--;sauverPro();majBadgePro();
-    log(PRO.essaisExpert>0?'\u2726 Essai de l\'IA Expert : cette partie compte, il en restera '+PRO.essaisExpert+'.':'\u2726 Dernière partie d\'essai contre l\'IA Expert : elle se joue jusqu\'au bout.');
-  }
+  compterPartieEssai();
+
   enregistrerStats();sauverPartie();sauverPrefs();pousserCompte();
   log(`${res.reussi?'Contrat réussi':'Chute (dedans)'} — Nous +${res.NOUS}, Eux +${res.EUX}.`);
   if(state.scoreNous>=state.target||state.scoreEux>=state.target){state.phase='fin';enregistrerPartieFinie();sauverPartie();const epf=epoch;setTimeout(function(){if(epf===epoch&&state&&state.phase==='fin')ouvreFinPartie();},1400);}
@@ -2593,7 +2603,7 @@ let quiz={main:null,type:'ouverture',ouvSuit:null,bonnes:0,total:0};
 const KIND80={maison:'80',classique:'cl80',das:'das80',petitjeu:'pj80',grdg:'gr80'};
 // système du quiz : choisi dans le quiz (abonnés), sinon celui de votre camp ; sans abonnement, le Classique
 function quizSys(){const id=quiz.sys||(state&&state.sysNous)||SYS_DEFAUT;return (SYSTEMES[id]&&sysPermis(id))?id:'classique';}
-function quizChoixSys(id){if(!SYSTEMES[id])return;if(!sysPermis(id)){ouvreDeblocage('Syst\u00e8mes d\'annonces');return;}quiz.sys=id;quizSuivant();}
+function quizChoixSys(id){if(!SYSTEMES[id])return;if(!sysPermis(id)){if(estPersoId(id))ouvreEditeurSys();else ouvreAchatSysteme(id);return;}quiz.sys=id;quizSuivant();}
 function quizTire(){
   quiz.repondu=false;
   const d=[];for(const s of SUITS)for(const r of RANKS)d.push({s,r});
@@ -2616,21 +2626,20 @@ function quizRepond(passe){
   const v=passe?null:+document.getElementById('qz-val').value;
   const s=passe?null:document.getElementById('qz-suit').value;
   if(quiz.repondu)return;                                   // une réponse par main
-  if(!quizOuvert()){ouvreDeblocage('Quiz d\'annonces \u2014 vos '+QUESTIONS_QUIZ_OFFERTES+' questions d\'essai sont faites');return;}
+  if(!quizOuvert()){refusFonction('Quiz d\'annonces');return;}
   const{ok,att}=quizVerifie(passe,v,s);
   quiz.repondu=true;
   quiz.total++;if(ok)quiz.bonnes++;
-  if(!proActif()){PRO.essaisQuiz=Math.max(0,PRO.essaisQuiz-1);sauverPro();}
   const sy=SYSTEMES[quizSys()];
   const exp=att?`${bidLabel(att.value,att.suit)} \u2014 ${att.detail||''}`:`passe (aucun code du syst\u00e8me ${sy.nom} ne s'applique, et pas \u2248 4 lev\u00e9es)`;
   document.getElementById('qz-fb').innerHTML=`<span class="${ok?'h-ok':'h-ko'}">${ok?'\u2713 Correct !':'\u2717 Non.'}</span> R\u00e9ponse attendue : ${colSym(exp)}`;
   document.getElementById('qz-score').textContent=`${quiz.bonnes} / ${quiz.total}`;
-  if(!proActif()){const r=document.getElementById('qz-fb');if(r)r.innerHTML+=PRO.essaisQuiz>0?'<br><span class="note">\u2726 Essai : '+pluriel(PRO.essaisQuiz,'question')+' restante'+(PRO.essaisQuiz>1?'s':'')+'.</span>':'<br><span class="note">\u2726 Essai du quiz termin\u00e9. <a onclick="ouvreDeblocage()">Voir l\u2019abonnement</a></span>';}
+  if(!proActif()&&!essaiEnCours()){const r=document.getElementById('qz-fb');if(r)r.innerHTML+='<br><span class="note">\u2726 Votre essai est termin\u00e9 : le quiz fait partie de l\u2019abonnement. <a onclick="ouvreDeblocage()">Voir l\u2019abonnement</a></span>';}
 }
 function quizSuivant(){quizTire();ouvreQuiz(true);}
 let edit=null;   // système en cours d'édition
 function ouvreEditeurSys(){
-  if(!proActif()){ouvreDeblocage('\u00c9diteur de syst\u00e8mes');return;}
+  if(!droit('editeur')){refusFonction('\u00c9diteur de syst\u00e8mes');return;}
   edit=null;
   const liste=persoSys.length?persoSys.map(s=>`<li><b>${s.nom}</b> — ${(s.ouvertures||[]).length} ouverture(s), ${(s.reponses||[]).length} réponse(s)
     <button class="btn mini" onclick="editerSys('${s.id}')">Modifier</button>
@@ -2639,7 +2648,7 @@ function ouvreEditeurSys(){
     <button class="btn mini" onclick="supprimerSys('${s.id}')">Supprimer</button></li>`).join(''):'<li class="note">Aucun système personnel pour l\'instant.</li>';
   ouvre(`<h2>Éditeur de systèmes d'annonces</h2>
   <p class="note">Un système personnel est une liste de règles « <b>si</b> conditions <b>alors</b> annonce », lues de haut en bas : la première qui s'applique gagne — comme sur une fiche papier. Une fois créé, il apparaît dans les sélecteurs de « Nouvelle partie », dans le quiz et dans les statistiques.</p>
-  <p class="note">Systèmes personnels : ${persoSys.length} / ${nbSystemesPermis()===Infinity?'sans limite':nbSystemesPermis()} — le premier est inclus dans l'abonnement, les suivants coûtent ${prixAffiche('systeme_1')} chacun.</p>
+  <p class="note">Systèmes personnels : ${persoSys.length} / ${nbSystemesPermis()===Infinity?'sans limite':nbSystemesPermis()} — ${proActif()?`le premier est inclus dans l'abonnement, les suivants coûtent ${prixAffiche('systeme_1')} chacun.`:`sans abonnement, chaque système personnel coûte ${prixAffiche('syslibre_1')}${essaiEnCours()?' (un est offert pendant votre essai)':''} ; avec l'abonnement, le premier est inclus et les suivants coûtent ${prixAffiche('systeme_1')}.`}</p>
   <ul id="lst-sys">${liste}</ul>
   <div class="menu-opts">
     <button class="btn primaire" onclick="nouveauSys()">Nouveau système</button>
@@ -2650,9 +2659,10 @@ function ouvreEditeurSys(){
 function creationSysPermise(){
   const permis=nbSystemesPermis();
   if(persoSys.length<permis)return true;
-  let suivant=null;for(let i=1;i<=SYS_SUP_MAX;i++)if(!possede('systeme_'+i)){suivant='systeme_'+i;break;}
+  const pre=proActif()?'systeme_':'syslibre_';
+  let suivant=null;for(let i=1;i<=SYS_SUP_MAX;i++)if(!possede(pre+i)){suivant=pre+i;break;}
   const n=persoSys.length;
-  ouvre('<h2>Système supplémentaire</h2><p>L\'abonnement comprend <b>un</b> système personnel. Vous en avez '+n+(n>1?' (dont '+(n-1)+' supplémentaire'+(n>2?'s':'')+')':'')+'.</p>'
+  ouvre('<h2>Système supplémentaire</h2><p>'+(proActif()?'L\'abonnement comprend <b>un</b> système personnel.':'Sans abonnement, chaque système personnel s\'achète une fois pour toutes (avec l\'abonnement : le premier est inclus, les suivants à '+prixAffiche('systeme_1')+').')+' Vous en avez '+n+'.</p>'
     +(suivant?'<p>Chaque système supplémentaire coûte <b>'+prixAffiche(suivant)+'</b>, une fois pour toutes. Vous pouvez aussi modifier ou supprimer un système existant.</p><div class="menu-opts"><button class="btn primaire" onclick="acheter(\''+suivant+'\')">Acheter un système — '+prixAffiche(suivant)+'</button><button class="btn ghost" onclick="ouvreEditeurSys()">Retour à l\'éditeur</button></div><p id="pro-msg" class="note"></p>'
       :'<p>Vous avez atteint le nombre maximal de systèmes. Modifiez ou supprimez un système existant pour en créer un autre.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreEditeurSys()">Retour à l\'éditeur</button></div>'));
   return false;
@@ -2794,12 +2804,12 @@ function validerImport(){
 }
 // essai du quiz : 5 questions corrigées, à part des 5 donnes de Coach
 const QUESTIONS_QUIZ_OFFERTES=5;
-function quizOuvert(){return proActif()||PRO.essaisQuiz>0;}
+function quizOuvert(){return droit('quiz');}
 function ouvreQuiz(garder){
   if(!proActif()&&!garder){
-    if(PRO.essaisQuiz<=0){ouvreDeblocage('Quiz d\'annonces \u2014 vos '+QUESTIONS_QUIZ_OFFERTES+' questions d\'essai sont faites');return;}
-    if(!(essaiAccepte==='Quiz d\'annonces')){ouvreEssaiCoach('Quiz d\'annonces',function(){ouvreQuiz();});return;}
-    essaiAccepte='';
+    if(!droit('quiz')){refusFonction('Quiz d\'annonces');return;}
+    if(!(essaiAccepte==='Quiz d\'annonces')){ouvreEssaiCoach('Quiz d\'annonces',function(){ouvreQuiz();},'quiz');return;}
+    essaiAccepte='';noterOptionEssai('quiz');
   }
   if(!garder)quizTire();
   const sy=SYSTEMES[quizSys()];
@@ -2865,7 +2875,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v122';
+const VER='v123';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3542,7 +3552,7 @@ function finBienvenue(){
 function proposerCompte(force){
   try{if(compteConnecte())return;if(!force){if(localStorage.getItem('bc.invitCompte')==='1')return;localStorage.setItem('bc.invitCompte','1');}}catch(e){return;}
   ouvre('<h2>Créez votre compte <span class="tag">recommandé</span></h2><p>Gratuit, en un geste. Il vous permet de :</p><ul>'
-    +'<li>jouer <b>en ligne</b> et choisir votre <b>pseudo</b> ;</li><li>ajouter vos <b>amis</b> et recevoir leurs invitations ;</li><li>retrouver votre <b>progression</b> et vos <b>achats</b> sur tous vos appareils.</li></ul>'
+    +'<li><b>5 parties d\'essai avec tout ouvert</b> : Coach, IA Expert, tous les syst\u00e8mes d\'annonces, quiz, jeu en ligne ;</li><li>jouer <b>en ligne</b> et choisir votre <b>pseudo</b> ;</li><li>ajouter vos <b>amis</b> et recevoir leurs invitations ;</li><li>retrouver votre <b>progression</b> et vos <b>achats</b> sur tous vos appareils.</li></ul>'
     +'<p class="note">Contre l\'ordinateur, le compte reste facultatif.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" id="btn-plus-tard" onclick="ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
 }
@@ -3564,7 +3574,7 @@ function ouvreAccueil(garderFenetre){
   if(!enTable)h+=carte('fermeAccueil();ouvreLancement()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Choisissez l\'objectif et le niveau, puis c\'est parti',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
   if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis'+(texteEssaiLigne()?' \u00b7 '+texteEssaiLigne():''));
   if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
-    h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
+    h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',!compteConnecte()?'Les m\u00eames mains pour tous \u00b7 avec un compte (gratuit)':fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
   h+='<div class="acc-groupe">S\'entra\u00eener'+(proActif()?' <span class="acc-pro">Coach \u2726</span>':' <span class="acc-pro">Coach \u2726 \u2014 essai gratuit</span>')+'</div><div class="acc-duo">'+
      '</div>'+carte('fermeAccueil();lancerPartieCoachee()','\ud83c\udf93','Partie coach\u00e9e','Le Coach vous conseille \u00e0 chaque annonce et chaque carte, et analyse vos coups')+'<div class="acc-duo">'+
      carte('fermeAccueil();ouvreQuiz()','?','Quiz d\'annonces','Des mains \u00e0 annoncer, corrig\u00e9es')+
@@ -3579,6 +3589,7 @@ function ouvreAccueil(garderFenetre){
     if(st.donnes){prog='<div class="acc-prog">'+(st.parties?('<span><b>'+(st.gagnees||0)+'</b> partie'+((st.gagnees||0)>1?'s':'')+' gagn\u00e9e'+((st.gagnees||0)>1?'s':'')+' sur '+st.parties+'</span>'):'')+'<span><b>'+st.donnes+'</b> donne'+(st.donnes>1?'s':'')+' jou\u00e9e'+(st.donnes>1?'s':'')+'</span>'+(st.capots?'<span><b>'+st.capots+'</b> capot'+(st.capots>1?'s':'')+'</span>':'')+'</div>';}}catch(e){}
   h+=prog+'<div class="acc-pied"><a id="acc-guide" href="guide.html" target="_blank" rel="noopener">Mode d\'emploi et FAQ</a> \u00b7 <a id="acc-avis" onclick="donnerAvis()">Donner mon avis</a> \u00b7 <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a> \u00b7 <a href="conditions.html" target="_blank" rel="noopener">Conditions</a> \u00b7 <a href="mentions-legales.html" target="_blank" rel="noopener">Mentions l\u00e9gales</a></div><div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
   a.innerHTML=h;a.classList.remove('cache');
+  if(!garderFenetre&&!enTable&&finEssaiAMontrer()&&!(state&&state.pid&&partieComptee(state.pid)&&state.phase!=='fin')){ouvreFinEssai();return;}
   // l'invitation au compte vient après la première donne jouée, pas avant
   if(!garderFenetre&&!enTable)try{if((JSON.parse(localStorage.getItem('bc.stats')||'{}').donnes||0)>=1)proposerCompte();}catch(e){}
 }
@@ -3594,7 +3605,7 @@ function jouerDirect(){
   const t=cibleJeu();
   if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;}
   if(partieEntamee()&&state.phase!=='fin'&&!state.jour){demanderAbandon('nouvellePartie('+t+')');return;}
-  ferme();nouvellePartie(t);
+  ferme();nouvellePartie(t);proposerOptionEssai();
 }
 // menu de l'en-tête sur téléphone : les boutons de l'en-tête, en liste
 function ouvrePlus(){
@@ -3632,12 +3643,12 @@ function ouvreLancement(){
   let sys='';try{sys=SYSTEMES[state.sysNous||SYS_DEFAUT].nom;}catch(e){}
   ouvre('<h2>Nouvelle partie</h2><h3>Objectif</h3><div class="menu-opts" id="lc-cible">'+[1000,2000,3000].map(function(t){return b('lanceChoixCible',t,t+' points',t===lanceCible,'lc-'+t);}).join('')+'</div>'
     +'<h3>Niveau des joueurs de l\'ordinateur</h3><div class="menu-opts" id="lc-niv">'+b('lanceChoixNiv','debutant','D\u00e9butant',lanceNiv==='debutant','lc-debutant')+b('lanceChoixNiv','normal','Normal',lanceNiv==='normal','lc-normal')
-    +b('lanceChoixNiv','expert','Expert \u2726'+(proActif()?'':' \u00b7 essai : '+pluriel(PRO.essaisExpert,'partie')),lanceNiv==='expert','lc-expert')+'</div>'
+    +b('lanceChoixNiv','expert','Expert \u2726'+(proActif()?'':(essaiEnCours()?' \u00b7 essai':(bonusDispo('expert')?' \u00b7 1 partie test':''))),lanceNiv==='expert','lc-expert')+'</div>'
     +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 atouts : <b>'+(regles.atouts==='stricte'?'stricte':'souple')+'</b>. Le reste (syst\u00e8me, comptage, appels, noms, ambiance) est dans tous les r\u00e9glages.':'')+'</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-lancer" onclick="lancerDepuisLancement()">\u25b6 Lancer la partie</button><button class="btn ghost" id="lc-reglages" onclick="lanceCible=null;lanceNiv=null;ouvreMenu()">\u2699 Tous les r\u00e9glages</button></div>');
 }
 function lanceChoixCible(t){lanceCible=+t;ouvreLancement();}
-function lanceChoixNiv(n){if(n==='expert'&&!expertDisponible()){ouvreDeblocage('IA de niveau Expert');return;}lanceNiv=n;ouvreLancement();}
+function lanceChoixNiv(n){if(n==='expert'&&!expertDisponible()){refusFonction('IA de niveau Expert');return;}lanceNiv=n;ouvreLancement();}
 function lancerDepuisLancement(){
   const t=[1000,2000,3000].includes(lanceCible)?lanceCible:cibleJeu(),n=lanceNiv||'normal';lanceCible=null;lanceNiv=null;
   if(partieEntamee()&&state.phase!=='fin'&&!state.jour){demanderAbandon("appliquerLancement("+t+",'"+n+"')");return;}
@@ -3646,11 +3657,12 @@ function lancerDepuisLancement(){
 function appliquerLancement(t,n){
   for(const q of [1,2,3])iaNiveaux[q]=n;
   if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;}
-  ferme();nouvellePartie(t);sauverPrefs();
+  ferme();nouvellePartie(t);sauverPrefs();proposerOptionEssai();
 }
 function fermeAccueil(){const a=document.getElementById('accueil');if(a)a.classList.add('cache');}
 function ouvreFinPartie(){
   if(!state||state.phase!=='fin'||state.jour)return;
+  if(finEssaiAMontrer()&&!net.mode){ouvreFinEssai();return;}
   const n=state.scoreNous,e=state.scoreEux,gagne=n>e,nul=n===e;
   const hd=state.histoDonnes||[];
   const nous=hd.filter(function(d){return d.taker===0||d.taker===2;}),ok=nous.filter(function(d){return d.reussi;});
@@ -3754,6 +3766,7 @@ function partager(texte,url,ok){
 function adresseJeu(){try{return location.origin+location.pathname;}catch(e){return '';}}
 function partagerJour(jour){partager('Belote Contr\u00e9e \u2014 donne du jour du '+libelleDate(jour)+' : '+texteJour(jour)+'. Et toi, combien ?',adresseJeu());}
 function lanceDonneDuJour(force){
+  if(!droit('jour')){ouvreCompteEssai('Donne du jour');return;}
   if(net.mode){ouvre('<h2>Donne du jour</h2><p>Quittez d\'abord la table en ligne pour jouer la donne du jour.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button></div>');return;}
   const jour=dateJour();
   if(lireJours()[jour]&&!force){
@@ -3774,7 +3787,7 @@ function ouvreEnLigne(){if(!net.mode&&refusLigne())return;
     if(AMIS.charge){ouvreChoixPseudo(ouvreEnLigne);return;}
     // fiche pas encore lue : on ouvre le salon tout de suite, le pseudo sera demandé dès la réponse du serveur
     rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo&&!net.mode&&!net.pseudoPlusTard&&document.getElementById('lobby-zone'))ouvreChoixPseudo(ouvreEnLigne);});
-  }if(!net.mode&&!proActif())try{lireDroitsCompte();}catch(e){}ouvre('<h2>Jouer en ligne</h2>'+(texteEssaiLigne()?'<p class="note">\u2726 Essai gratuit : '+texteEssaiLigne()+', puis abonnement.</p>':'')+'<div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
+  }if(!net.mode&&!proActif())try{lireDroitsCompte();}catch(e){}ouvre('<h2>Jouer en ligne</h2>'+(texteEssaiLigne()?'<p class="note">\u2726 Jeu en ligne : '+texteEssaiLigne()+(ligneDisponible()?', puis avec l\u2019abonnement':'')+'.</p>':'')+'<div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
 
 /* ===== MODALES ===== */
 function ouvre(html){const m=document.getElementById('modale');m.innerHTML='<button class="close" onclick="ferme()">✕</button>'+html;document.getElementById('voile').classList.remove('cache');}
@@ -3938,7 +3951,7 @@ function ouvreMenu(){
 <div class="noms-grid">
 ${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id="sel-ia${q}" class="inp-nom">${['debutant','normal','expert'].map(n=>`<option value="${n}" ${niveauEffectif(q)===n?'selected':''}>${n==='debutant'?'Débutant':(n==='normal'?'Normal':libelleExpert())}</option>`).join('')}</select></label>`).join('')}
 </div>
-<p class="note">✦ Le niveau Expert (simulation et calcul exact des fins de donne) fait partie du module Coach${proActif()?'.':(PRO.essaisExpert>0?` — à l'essai pour ${PRO.essaisExpert} partie${PRO.essaisExpert>1?'s':''} complète${PRO.essaisExpert>1?'s':''}.`:' — sans abonnement, ces sièges jouent au niveau Normal.')}</p>
+<p class="note">✦ Le niveau Expert (simulation et calcul exact des fins de donne) fait partie de l'abonnement${proActif()?'.':(essaiEnCours()?' — ouvert pendant votre essai gratuit.':(bonusDispo('expert')?' — encore 1 partie test.':(compteConnecte()?' — sans abonnement, ces sièges jouent au niveau Normal.':' — essai gratuit de 5 parties avec un compte.')))}</p>
 <h3>Ambiance</h3>
 <div class="noms-grid">
 <label>Couleurs des cartes<select id="sel-c4" class="inp-nom"><option value="off" ${!quatreCouleurs?'selected':''}>Classiques (rouge et noir)</option><option value="on" ${quatreCouleurs?'selected':''}>Quatre couleurs (trèfle vert, carreau bleu)</option></select></label>
@@ -3965,8 +3978,8 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <details id="menu-avance" ${avanceOuvert()?'open':''} ontoggle="noterAvance(this.open)"><summary>Réglages avancés — annonces, appels, comptage</summary>
 <h3>Annonces</h3>
 <div class="noms-grid">
-<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||SYS_DEFAUT)===x.id)?'selected':''} ${sysPermis(x.id)?'':'disabled'}>${x.nom}${sysPermis(x.id)?'':' (abonnés)'}</option>`).join('')}</select></label>
-<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||SYS_DEFAUT)===x.id)?'selected':''} ${sysPermis(x.id)?'':'disabled'}>${x.nom}${sysPermis(x.id)?'':' (abonnés)'}</option>`).join('')}</select></label>
+<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||SYS_DEFAUT)===x.id)?'selected':''} >${x.nom}${sysPermis(x.id)?'':' \u2726'}</option>`).join('')}</select></label>
+<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||SYS_DEFAUT)===x.id)?'selected':''} >${x.nom}${sysPermis(x.id)?'':' \u2726'}</option>`).join('')}</select></label>
 <label>Appels — nous<select id="sel-appel" class="inp-nom"><option value="indirect" ${modeAppelNous==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelNous==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Appels — adversaires<select id="sel-appel-eux" class="inp-nom"><option value="indirect" ${modeAppelEux==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelEux==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Qualité des atouts exigée<select id="sel-qualite" class="inp-nom"><option value="souple" ${regles.atouts!=='stricte'?'selected':''}>Souple (recommandé)</option><option value="stricte" ${regles.atouts==='stricte'?'selected':''}>Stricte</option></select></label>
@@ -4006,7 +4019,7 @@ function lancerNouvelle(){
   const sc=document.getElementById('sel-cible');const t=sc&&[1000,2000,3000].includes(+sc.value)?+sc.value:(state?state.target:2000);
   appliquerNoms();
   if(partieEntamee()&&state.phase!=='fin'){demanderAbandon('nouvellePartie('+(t||2000)+')');return;}
-  ferme();nouvellePartie(t||2000);
+  ferme();nouvellePartie(t||2000);proposerOptionEssai();
 }
 // une partie est en cours : on demande avant de la remplacer
 function demanderAbandon(suite){
@@ -4055,7 +4068,7 @@ const DUREE_OFFERTE=90*86400000;
 const OFFRES=[{h:CODES.offert,duree:DUREE_OFFERTE,mois:3,vu:'bc.offertVu'},{h:CODES.offert6,duree:2*DUREE_OFFERTE,mois:6,vu:'bc.offertVu6'}];
 function empreinte(str){let h1=0xdeadbeef^0x5bc0,h2=0x41c6ce57^0x5bc0;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);}
-const PRO={compte:null,actif:false,essais:5,essaisExpert:2,essaisLigne:5,essaisQuiz:5,source:null,confirme:false,expire:0,achats:[],achatsOk:[]};
+const PRO={compte:null,actif:false,essais:5,essaisExpert:2,essaisLigne:5,essaisQuiz:5,partiesEssai:5,bonus:{coach:1,appr:1,coachee:1,demo:1,expert:1,style:1,systemes:2},essaiUtilise:[],source:null,confirme:false,expire:0,achats:[],achatsOk:[]};
 const ESSAIS_OFFERTS=5;          // Coach : donnes d'essai
 const PARTIES_EXPERT_OFFERTES=2; // IA Expert : parties complètes d'essai
 function chargerPro(){
@@ -4077,11 +4090,16 @@ function chargerPro(){
     if(!isNaN(xl)&&xl>=0&&xl<=PARTIES_LIGNE_OFFERTES)PRO.essaisLigne=xl;
     const xq=parseInt(localStorage.getItem('bc.essaisQuiz'),10);
     if(!isNaN(xq)&&xq>=0&&xq<=QUESTIONS_QUIZ_OFFERTES)PRO.essaisQuiz=xq;
+    const xp=parseInt(localStorage.getItem('bc.essaiParties'),10);
+    if(!isNaN(xp)&&xp>=0&&xp<=PARTIES_ESSAI)PRO.partiesEssai=xp;
+    const xb=JSON.parse(localStorage.getItem('bc.essaiBonus')||'null');
+    if(xb&&typeof xb==='object')for(const k in BONUS_ESSAI){const v=parseInt(xb[k],10);if(!isNaN(v)&&v>=0&&v<=BONUS_ESSAI[k])PRO.bonus[k]=v;}
+    const xu=JSON.parse(localStorage.getItem('bc.essaiUtilise')||'[]');if(Array.isArray(xu))PRO.essaiUtilise=xu.filter(function(k){return OPTIONS_ESSAI.indexOf(k)>=0;});
   }catch(e){}
 }
 function sauverPro(){
   if(!aStockage)return;
-  try{localStorage.setItem('bc.pro',PRO.actif?'1':'0');localStorage.setItem('bc.essais',String(PRO.essais));localStorage.setItem('bc.essaisExp',String(PRO.essaisExpert));localStorage.setItem('bc.essaisLigne',String(PRO.essaisLigne));localStorage.setItem('bc.essaisQuiz',String(PRO.essaisQuiz));
+  try{localStorage.setItem('bc.pro',PRO.actif?'1':'0');localStorage.setItem('bc.essais',String(PRO.essais));localStorage.setItem('bc.essaisExp',String(PRO.essaisExpert));localStorage.setItem('bc.essaisLigne',String(PRO.essaisLigne));localStorage.setItem('bc.essaisQuiz',String(PRO.essaisQuiz));localStorage.setItem('bc.essaiParties',String(PRO.partiesEssai));localStorage.setItem('bc.essaiBonus',JSON.stringify(PRO.bonus));localStorage.setItem('bc.essaiUtilise',JSON.stringify(PRO.essaiUtilise||[]));
     localStorage.setItem('bc.proSrc',PRO.source||'');localStorage.setItem('bc.proOk',PRO.confirme?'1':'0');
     localStorage.setItem('bc.proExp',String(PRO.expire||0));localStorage.setItem('bc.achats',JSON.stringify(PRO.achats));localStorage.setItem('bc.achatsOk',JSON.stringify(PRO.achatsOk));}catch(e){}
 }
@@ -4093,7 +4111,14 @@ function proActif(){
   if(PRO.source==='offert'&&!(PRO.expire>Date.now()))return false;       // 3 mois offerts écoulés
   return true;
 }
-function essaisRestants(){return proActif()?Infinity:Math.max(0,PRO.essais);}
+function essaisRestants(){return proActif()?Infinity:(compteConnecte()?Math.max(0,PRO.partiesEssai):0);}
+function texteEssaiCourt(){
+  if(proActif())return '';
+  if(!compteConnecte())return 'Essai gratuit : <b>5 parties avec tout ouvert</b>, en cr\u00e9ant votre compte (gratuit).';
+  if(essaiEnCours())return PRO.partiesEssai>0?'Votre essai gratuit : encore <b>'+pluriel(PRO.partiesEssai,'partie')+' sur '+PARTIES_ESSAI+'</b> avec tout ouvert.':'Votre derni\u00e8re partie d\'essai est en cours.';
+  const t=Object.keys(BONUS_ESSAI).filter(function(k){return (PRO.bonus[k]||0)>0;}).map(function(k){return NOM_FONCTION[k]+(PRO.bonus[k]>1?' ('+PRO.bonus[k]+' parties)':'');});
+  return 'Votre essai de '+PARTIES_ESSAI+' parties est termin\u00e9.'+(t.length?' Parties test encore possibles : '+t.join(', ')+'.':'');
+}
 function consommerEssai(){
   if(proActif()||PRO.essais<=0)return;
   PRO.essais--;sauverPro();majBadgePro();
@@ -4105,35 +4130,35 @@ function consommerEssai(){
 // Sans abonnement, un clic sur une fonction du Coach ouvre d'abord la fenêtre de l'essai gratuit (ce qu'il reste,
 // ce qu'apporte l'abonnement) ; « Essayer gratuitement » relance la fonction demandée.
 let essaiAccepte='',relanceEssai=null,fonctionEssai='';
+const CLE_FONCTION={'Conseils en direct':'coach','Apprentissage et analyse de donne':'appr','Analyse de la donne':'appr','Partie coach\u00e9e':'coachee','Donne comment\u00e9e':'demo','Quiz d\'annonces':'quiz'};
 function accesCoach(fonction,relance){
   if(proActif())return true;
-  if(essaiAccepte&&essaiAccepte===fonction){essaiAccepte='';return PRO.essais>0;}
-  if(PRO.essais>0&&typeof relance==='function'){ouvreEssaiCoach(fonction,relance);return false;}
-  if(PRO.essais>0)return true;
-  ouvreDeblocage(fonction);
-  return false;
+  const f=CLE_FONCTION[fonction]||'coach';
+  if(!droit(f)){refusFonction(fonction);return false;}
+  if(essaiAccepte&&essaiAccepte===fonction){essaiAccepte='';return true;}
+  if(typeof relance==='function'){ouvreEssaiCoach(fonction,relance,f);return false;}
+  return true;
 }
-function ouvreEssaiCoach(fonction,relance){
+function ouvreEssaiCoach(fonction,relance,f){
   chargerPrix();fonctionEssai=fonction;
   relanceEssai=function(){essaiAccepte=fonction;relance();};
-  const n=essaisRestants();
-  ouvre('<h2>Coach \u2726 \u2014 essai gratuit</h2><p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>'
-    +'<p>Le Coach fait partie de l\u2019abonnement (<b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>). Sans abonnement, vous pouvez l\u2019essayer gratuitement :</p>'
-    +'<ul class="pro-liste"><li><b>'+pluriel(n,'donne')+' de Coach</b> sur '+ESSAIS_OFFERTS+' \u2014 conseils en direct, apprentissage et analyse, partie coach\u00e9e et donne comment\u00e9e. Une donne est d\u00e9compt\u00e9e quand elle est jou\u00e9e jusqu\u2019au bout avec le Coach ou l\u2019Apprentissage.</li>'
-    +'<li><b>'+pluriel(PRO.essaisQuiz,'question')+' de quiz</b> sur '+QUESTIONS_QUIZ_OFFERTES+'</li>'
-    +'<li><b>'+pluriel(PRO.essaisExpert,'partie')+' contre l\u2019IA Expert</b> sur '+PARTIES_EXPERT_OFFERTES+'</li>'
-    +'<li><b>'+pluriel(PRO.essaisLigne,'partie')+' en ligne</b> sur '+PARTIES_LIGNE_OFFERTES+'</li></ul>'
-    +'<p>L\u2019abonnement rend tout cela illimit\u00e9, et ajoute le style du partenaire, tous les syst\u00e8mes d\u2019annonces et l\u2019\u00e9diteur de syst\u00e8mes. Contre l\u2019ordinateur, le jeu reste gratuit et illimit\u00e9.</p>'
+  const prix=(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois';
+  let corps;
+  if(essaiEnCours())corps=PRO.partiesEssai>0
+    ?'<p>Votre essai gratuit : encore <b>'+pluriel(PRO.partiesEssai,'partie')+' sur '+PARTIES_ESSAI+'</b> avec tout ouvert \u2014 Coach, Apprentissage, IA Expert, tous les syst\u00e8mes d\'annonces, quiz, jeu en ligne. Une partie compte d\u00e8s sa premi\u00e8re donne jou\u00e9e.</p>'
+    :'<p>Votre <b>derni\u00e8re partie d\'essai</b> est en cours : tout reste ouvert jusqu\'\u00e0 sa fin.</p>';
+  else corps='<p>Votre essai de '+PARTIES_ESSAI+' parties est termin\u00e9, mais vous pouvez encore essayer <b>'+esc(fonction)+'</b> pendant '+(f==='systemes'?pluriel(PRO.bonus.systemes||0,'partie'):'1 partie')+' (elle compte d\u00e8s sa premi\u00e8re donne).</p>';
+  ouvre('<h2>Coach \u2726 \u2014 essai gratuit</h2><p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>'+corps
+    +'<p>L\u2019abonnement (<b>'+prix+'</b>) ouvre tout, sans limite. Contre l\u2019ordinateur, le jeu reste gratuit et illimit\u00e9 avec le syst\u00e8me Classique.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-essai" onclick="ferme();if(relanceEssai)relanceEssai()">Essayer gratuitement</button><button class="btn ghost" id="btn-essai-abo" onclick="ouvreDeblocage(fonctionEssai)">Voir l\u2019abonnement</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');
 }
 function majBadgePro(){borneSys();
   try{
     const b=document.getElementById('badge-pro');if(!b)return;
     if(proActif()){b.textContent='Coach \u2726';b.style.color='#c9a227';b.title='Coach et IA Expert actifs — touchez pour la boutique';}
-    else{const n=essaisRestants();
-      b.textContent='Coach : essai '+n+'/'+ESSAIS_OFFERTS;
-      b.style.color=n?'rgba(236,230,214,.45)':'#d08a6a';
-      b.title=n?(pluriel(n,'donne')+' d\'essai restante'+(n>1?'s':'')):'Essai terminé — touchez pour débloquer';}
+    else if(!compteConnecte()){b.textContent='Essai gratuit';b.style.color='rgba(236,230,214,.55)';b.title='Cr\u00e9ez un compte : 5 parties avec tout ouvert';}
+    else if(essaiEnCours()){const n=PRO.partiesEssai;b.textContent='Essai : '+n+'/'+PARTIES_ESSAI;b.style.color='rgba(236,230,214,.55)';b.title=n?pluriel(n,'partie')+' d\'essai avec tout ouvert':'Derni\u00e8re partie d\'essai en cours';}
+    else{b.textContent='Abonnement \u2726';b.style.color='#d08a6a';b.title='Essai termin\u00e9 \u2014 touchez pour voir l\'abonnement';}
   }catch(e){}
 }
 function ouvreDeblocage(fonction){
@@ -4141,18 +4166,21 @@ function ouvreDeblocage(fonction){
   const quoi=fonction?`<p class="note">Fonction demand\u00e9e : <b>${fonction}</b></p>`:'';
   ouvre(`<h2>Abonnement \u2014 Coach et jeu en ligne</h2>
   ${quoi}
-  <p>Contre l'ordinateur, le jeu reste <b>entier et illimit\u00e9</b> : parties, niveaux d'IA, r\u00e8gles, statistiques, donne du jour. L'abonnement ajoute le jeu en ligne et l'entra\u00eenement :</p>
+  <p>Contre l'ordinateur, le jeu reste <b>gratuit et illimit\u00e9</b> avec le syst\u00e8me Classique, niveaux D\u00e9butant et Normal. L'abonnement ouvre tout le reste :</p>
   <ul class="pro-liste">
     <li><b>Jeu en ligne illimit\u00e9</b> — partie rapide, parties ouvertes et tables entre amis</li>
     <li><b>IA Expert</b> — des adversaires et un partenaire qui simulent la donne et calculent les fins de coup</li>
     <li><b>Conseils en direct</b> — la carte \u00e0 jouer et pourquoi, pendant la partie</li>
     <li><b>Analyse de la donne</b> — vos coups compar\u00e9s \u00e0 la simulation, avec le co\u00fbt de chaque \u00e9cart</li>
     <li><b>Quiz d'annonces</b> — des mains tir\u00e9es au sort, corrig\u00e9es selon votre syst\u00e8me</li>
-    <li><b>\u00c9diteur de syst\u00e8mes</b> — vos propres conventions, test\u00e9es et partageables</li>
+    <li><b>Tous les syst\u00e8mes d'annonces</b> — Convention maison, 80-2 As, Petit jeu, Group\u00e9es/D\u00e9group\u00e9es</li>
+    <li><b>\u00c9diteur de syst\u00e8mes</b> — un syst\u00e8me personnel inclus, les suivants \u00e0 ${prixAffiche('systeme_1')}</li>
+    <li><b>Style de Nord</b> — un partenaire prudent, normal ou risqu\u00e9</li>
     <li><b>Donne comment\u00e9e</b> — une donne jou\u00e9e pas \u00e0 pas, mains d\u00e9voil\u00e9es et choix expliqu\u00e9s</li>
   </ul>
   <p class="pro-prix"><b>${prixStore[SKU_COACH]||PRIX_COACH_INDICATIF} tous les 3 mois</b> — abonnement renouvel\u00e9 automatiquement.</p>
-  <p class="note">${appliAndroid?'Un code promotionnel Google Play se saisit sur l\'\u00e9cran de paiement, apr\u00e8s « S\'abonner ». ':''}R\u00e9siliable \u00e0 tout moment ${appliAndroid?'dans Google Play, rubrique Abonnements':'dans « Mon compte », lien « G\u00e9rer mon abonnement »'} : le Coach reste alors actif jusqu'\u00e0 la fin de la p\u00e9riode pay\u00e9e. Votre essai gratuit : <b>${pluriel(essaisRestants(),'donne')}</b> de Coach sur ${ESSAIS_OFFERTS}, <b>${pluriel(PRO.essaisExpert,'partie')}</b> contre l'IA Expert sur ${PARTIES_EXPERT_OFFERTES}, <b>${pluriel(PRO.essaisLigne,'partie')}</b> en ligne sur ${PARTIES_LIGNE_OFFERTES}.</p>
+  <p class="note">Sans abonnement, un syst\u00e8me d'annonces du jeu ou un syst\u00e8me personnel s'ach\u00e8te aussi \u00e0 l'unit\u00e9, ${prixAffiche('sysachat_maison')}, pour toujours.</p>
+  <p class="note">${appliAndroid?'Un code promotionnel Google Play se saisit sur l\'\u00e9cran de paiement, apr\u00e8s « S\'abonner ». ':''}R\u00e9siliable \u00e0 tout moment ${appliAndroid?'dans Google Play, rubrique Abonnements':'dans « Mon compte », lien « G\u00e9rer mon abonnement »'} : le Coach reste alors actif jusqu'\u00e0 la fin de la p\u00e9riode pay\u00e9e. ${texteEssaiCourt()}</p>
   <div class="menu-opts">
     <button class="btn primaire" onclick="acheterCoach()">S'abonner</button>
     ${appliAndroid?'':`<button class="btn ghost" onclick="ouvreCode()">J'ai un code</button>`}
@@ -4216,10 +4244,27 @@ THEMES.forEach(function(t){
 // systèmes d'annonces personnels supplémentaires (abonnés) : 1,99 € chacun, au-delà du premier, inclus dans l'abonnement
 const SYS_SUP_MAX=5;
 for(let i=1;i<=SYS_SUP_MAX;i++)CATALOGUE.push({id:'systeme_'+i,type:'systeme',val:String(i),nom:'Système d\'annonces supplémentaire n° '+i,c:'#2d4530'});
+// sans abonnement (v123) : un système du jeu acheté pour toujours, ou un système personnel (4,99 € chacun)
+for(const idS of ['maison','das','petitjeu','grdg'])CATALOGUE.push({id:'sysachat_'+idS,type:'sysachat',val:idS,nom:'Système d\'annonces « '+({maison:'Convention maison',das:'80, 2 As',petitjeu:'Petit jeu',grdg:'Groupées / Dégroupées'})[idS]+' »',c:'#2d4530'});
+for(let i=1;i<=SYS_SUP_MAX;i++)CATALOGUE.push({id:'syslibre_'+i,type:'syslibre',val:String(i),nom:'Système d\'annonces personnel n° '+i,c:'#2d4530'});
 function nbSystemesPermis(){
-  if(!proActif())return 0;
-  if((PRO.compte&&PRO.compte.famille===true)||(PRO.actif===true&&PRO.source==='famille'))return Infinity;
-  let n=1;for(let i=1;i<=SYS_SUP_MAX;i++)if(possede('systeme_'+i))n++;return n;
+  let libres=0;for(let i=1;i<=SYS_SUP_MAX;i++)if(possede('syslibre_'+i))libres++;
+  if(proActif()){
+    if((PRO.compte&&PRO.compte.famille===true)||(PRO.actif===true&&PRO.source==='famille'))return Infinity;
+    let n=1+libres;for(let i=1;i<=SYS_SUP_MAX;i++)if(possede('systeme_'+i))n++;return n;}
+  if(!compteConnecte())return 0;
+  return libres+(essaiEnCours()&&libres===0?1:0);
+}
+// un système du jeu, acheté pour toujours (sans abonnement)
+function ouvreAchatSysteme(id){
+  const sy=SYSTEMES[id];if(!sy||estPersoId(id))return;
+  if(!compteConnecte()){ouvreCompteEssai('Syst\u00e8me \u00ab '+sy.nom+' \u00bb');return;}
+  chargerPrix();const sku='sysachat_'+id,b=(PRO.bonus.systemes||0);
+  ouvre('<h2>'+esc(sy.nom)+' \u2726</h2><p>Ce syst\u00e8me d\'annonces fait partie de l\'abonnement. Sans abonnement, vous pouvez&nbsp;:</p><ul>'
+    +(b>0?'<li>l\'<b>essayer</b> : encore '+pluriel(b,'partie test')+' avec les autres syst\u00e8mes ;</li>':'')
+    +'<li>l\'<b>acheter pour toujours</b> : '+prixAffiche(sku)+', une fois pour toutes ;</li><li>ou prendre l\'<b>abonnement</b> ('+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois), qui ouvre tous les syst\u00e8mes et tout le reste.</li></ul>'
+    +'<div class="menu-opts">'+(b>0?'<button class="btn primaire" id="btn-sys-essai" onclick="ferme();ouvreMenu()">Essayer (dans Nouvelle partie)</button>':'')
+    +'<button class="btn '+(b>0?'ghost':'primaire')+'" id="btn-sys-achat" onclick="acheter(\''+sku+'\')">Acheter \u2014 '+prixAffiche(sku)+'</button><button class="btn ghost" onclick="ouvreDeblocage(\'Syst\u00e8mes d\\\'annonces\')">Voir l\'abonnement</button></div><div id="pro-msg" class="note"></div>');
 }
 let apercu=null,prixStore={},prixDemandes=false;
 // Dans l'appli Android (ouverte depuis Google Play), la saisie d'un code maison est masquée :
@@ -4233,7 +4278,7 @@ function detecterAppli(){return serviceAchats().then(function(s){if(s){appliAndr
 function prixAffiche(id){
   if(prixStore[id])return prixStore[id];
   const a=CATALOGUE.find(function(x){return x.id===id;});
-  return a?(a.type==='pack'?PRIX_INDICATIF.pack:PRIX_INDICATIF.piece):'';
+  return a?((a.type==='pack'||a.type==='sysachat'||a.type==='syslibre')?PRIX_INDICATIF.pack:PRIX_INDICATIF.piece):'';
 }
 function articlePour(type,val){return CATALOGUE.find(function(a){return a.type===type&&a.val===val;})||null;}
 function possede(id){
@@ -4298,7 +4343,7 @@ function accorder(sku,confirme,expire){
 const URL_STRIPE='/.netlify/functions/stripe';
 function stripeAppel(action,extra){return jetonCompte().then(function(t){if(!t)throw new Error('connexion');return fetch(URL_STRIPE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action,idToken:t},extra||{}))});}).then(function(r){return r.json().catch(function(){return {ok:false};});});}
 function nomAchat(sku){if(sku===SKU_COACH)return 'Abonnement de 3 mois \u2014 jeu en ligne, Coach et niveau Expert';const a=CATALOGUE.find(function(x){return x.id===sku;});return a?a.nom:sku;}
-function prixWeb(sku){return (sku===SKU_COACH||/^pack_/.test(sku))?'4,99 \u20ac':'1,99 \u20ac';}
+function prixWeb(sku){return (sku===SKU_COACH||/^(pack_|sysachat_|syslibre_)/.test(sku))?'4,99 \u20ac':'1,99 \u20ac';}
 function ouvreAchatWeb(sku){
   if(appliAndroid)return;
   if(!compteConnecte()){ouvre('<h2>Achat sur le site</h2><p>Connectez-vous d\'abord : votre achat sera rattaché à votre compte et vous suivra sur tous vos appareils, y compris l\'appli Android.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreCompte()">Se connecter</button><button class="btn ghost" onclick="ferme()">Annuler</button></div>');return;}
@@ -4334,7 +4379,7 @@ function confirmerPaiementWeb(id){
   const essai=function(n){return stripeAppel('confirmer',{session:id}).then(function(r){
     if(r&&r.ok){return lireDroitsCompte().then(function(){const abo=r.sku===SKU_COACH;
       ouvre('<h2>Merci ! \u2726</h2><p>'+(abo?'Votre abonnement est actif : jeu en ligne, Coach et niveau Expert.':'Votre achat est disponible : <b>'+esc(nomAchat(r.sku))+'</b>.')+'</p><p class="note">Un reçu vous a été envoyé par e-mail. '+(abo?'Gérez ou résiliez votre abonnement dans « Mon compte ».':'')+'</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">Jouer</button></div>');
-      try{if(!abo){const a=CATALOGUE.find(function(x){return x.id===r.sku;});if(a&&a.type!=='systeme')utiliserArticle(a.type,a.val);}}catch(e){}});}
+      try{if(!abo){const a=CATALOGUE.find(function(x){return x.id===r.sku;});if(a&&!/^(systeme|sysachat|syslibre)$/.test(a.type))utiliserArticle(a.type,a.val);}}catch(e){}});}
     if(r&&r.attente&&n<5)return new Promise(function(ok){setTimeout(ok,2000);}).then(function(){return essai(n+1);});
     majCompteMsg((r&&r.message)||'Le paiement n\'a pas pu être vérifié. S\'il a été débité, écrivez-nous : arverveine@gmail.com');
   });};
@@ -4380,7 +4425,8 @@ function acheter(sku){
           accorder(sku,c.etat==='ok',c.expire);
           const attente=c.etat==='ok'?'':'<p class="note">La confirmation de l\'achat sera finalisée au prochain lancement avec du réseau.</p>';
           if(sku===SKU_COACH)ouvre('<h2>Coach activé ✦</h2><p>Merci ! Le Coach et l\'IA Expert sont actifs.</p><p class="note">Abonnement de 3 mois, renouvelé automatiquement. Vous pouvez le résilier à tout moment dans Google Play, rubrique Abonnements.</p>'+attente+'<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button></div>');
-          else{const a=CATALOGUE.find(function(x){return x.id===sku;});if(a&&a.type==='systeme'){ouvre('<h2>Système supplémentaire ✦</h2><p>Merci ! Vous pouvez créer un système d\'annonces de plus.</p>'+attente+'<div class="menu-opts"><button class="btn primaire" onclick="nouveauSys()">Créer le système</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');}else if(a)utiliserArticle(a.type,a.val);}
+          else{const a=CATALOGUE.find(function(x){return x.id===sku;});if(a&&a.type==='sysachat'){ouvre('<h2>Système acheté ✦</h2><p>Merci ! Le système « '+esc(SYSTEMES[a.val]?SYSTEMES[a.val].nom:a.val)+' » est à vous, pour toujours : choisissez-le dans « Nouvelle partie » ou dans le quiz.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme();ouvreMenu()">Nouvelle partie</button></div>');}
+          else if(a&&(a.type==='systeme'||a.type==='syslibre')){ouvre('<h2>Système supplémentaire ✦</h2><p>Merci ! Vous pouvez créer un système d\'annonces de plus.</p>'+attente+'<div class="menu-opts"><button class="btn primaire" onclick="nouveauSys()">Créer le système</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');}else if(a)utiliserArticle(a.type,a.val);}
           return c.etat==='ok'?'achete':'achete-a-confirmer';
         });
       });
@@ -4570,7 +4616,7 @@ function lireDroitsCompte(){
 // ce que le joueur emporte d'un appareil à l'autre
 function progressionLocale(){
   let stats={};try{stats=JSON.parse(localStorage.getItem('bc.stats')||'{}')||{};}catch(e){}
-  return {prenom:nomJoueur(),stats:stats,jours:lireJours(),essais:{coach:PRO.essais,expert:PRO.essaisExpert,ligne:PRO.essaisLigne,quiz:PRO.essaisQuiz},maj:Date.now(),ver:VER};
+  return {prenom:nomJoueur(),stats:stats,jours:lireJours(),essais:{coach:PRO.essais,expert:PRO.essaisExpert,ligne:PRO.essaisLigne,quiz:PRO.essaisQuiz,parties:PRO.partiesEssai,bonus:Object.assign({},PRO.bonus),utilise:(PRO.essaiUtilise||[]).slice()},maj:Date.now(),ver:VER};
 }
 // fusion : jamais de perte — les statistiques les plus avancées, toutes les donnes du jour, et l'essai le plus entamé
 function fusionnerProgression(loc,dist){
@@ -4581,7 +4627,11 @@ function fusionnerProgression(loc,dist){
   f.jours=Object.assign({},loc.jours||{},(dist.jours&&typeof dist.jours==='object')?dist.jours:{});
   const ed=(dist.essais&&typeof dist.essais==='object')?dist.essais:{};
   const borne=function(v,max,defaut){v=parseInt(v,10);return (v>=0&&v<=max)?v:defaut;};
-  f.essais={coach:Math.min(loc.essais.coach,borne(ed.coach,ESSAIS_OFFERTS,loc.essais.coach)),expert:Math.min(loc.essais.expert,borne(ed.expert,PARTIES_EXPERT_OFFERTES,loc.essais.expert)),ligne:Math.min(loc.essais.ligne,borne(ed.ligne,PARTIES_LIGNE_OFFERTES,loc.essais.ligne)),quiz:Math.min(loc.essais.quiz!=null?loc.essais.quiz:QUESTIONS_QUIZ_OFFERTES,borne(ed.quiz,QUESTIONS_QUIZ_OFFERTES,QUESTIONS_QUIZ_OFFERTES))};
+  f.essais={coach:Math.min(loc.essais.coach,borne(ed.coach,ESSAIS_OFFERTS,loc.essais.coach)),expert:Math.min(loc.essais.expert,borne(ed.expert,PARTIES_EXPERT_OFFERTES,loc.essais.expert)),ligne:Math.min(loc.essais.ligne,borne(ed.ligne,PARTIES_LIGNE_OFFERTES,loc.essais.ligne)),quiz:Math.min(loc.essais.quiz!=null?loc.essais.quiz:QUESTIONS_QUIZ_OFFERTES,borne(ed.quiz,QUESTIONS_QUIZ_OFFERTES,QUESTIONS_QUIZ_OFFERTES)),
+    parties:Math.min(loc.essais.parties!=null?loc.essais.parties:PARTIES_ESSAI,borne(ed.parties,PARTIES_ESSAI,PARTIES_ESSAI)),bonus:{}};
+  const lb=loc.essais.bonus||{},db=(ed.bonus&&typeof ed.bonus==='object')?ed.bonus:{};
+  for(const k in BONUS_ESSAI)f.essais.bonus[k]=Math.min(lb[k]!=null?lb[k]:BONUS_ESSAI[k],borne(db[k],BONUS_ESSAI[k],BONUS_ESSAI[k]));
+  f.essais.utilise=OPTIONS_ESSAI.filter(function(k){return (loc.essais.utilise||[]).indexOf(k)>=0||(Array.isArray(ed.utilise)&&ed.utilise.indexOf(k)>=0);});
   return f;
 }
 function appliquerProgression(f){
@@ -4590,7 +4640,7 @@ function appliquerProgression(f){
     localStorage.setItem('bc.stats',JSON.stringify(f.stats||{}));
     const j={};Object.keys(f.jours||{}).sort().slice(-90).forEach(function(k){const r=f.jours[k];if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&r&&typeof r==='object')j[k]={n:+r.n||0,e:+r.e||0,c:texteSur(r.c,12),p:r.p==='EUX'?'EUX':'NOUS',r:r.r===true};if(r.pn!=null&&r.pe!=null){j[k].pn=Math.max(0,Math.min(182,+r.pn||0));j[k].pe=Math.max(0,Math.min(182,+r.pe||0));}});
     localStorage.setItem('bc.jour',JSON.stringify(j));
-    PRO.essais=f.essais.coach;PRO.essaisExpert=f.essais.expert;if(f.essais.ligne!=null)PRO.essaisLigne=f.essais.ligne;if(f.essais.quiz!=null)PRO.essaisQuiz=f.essais.quiz;sauverPro();sauverPrefs();majBadgePro();
+    PRO.essais=f.essais.coach;PRO.essaisExpert=f.essais.expert;if(f.essais.ligne!=null)PRO.essaisLigne=f.essais.ligne;if(f.essais.quiz!=null)PRO.essaisQuiz=f.essais.quiz;if(f.essais.parties!=null)PRO.partiesEssai=f.essais.parties;if(f.essais.bonus)Object.assign(PRO.bonus,f.essais.bonus);if(f.essais.utilise)PRO.essaiUtilise=f.essais.utilise.slice();sauverPro();sauverPrefs();majBadgePro();
   }catch(e){}
 }
 function synchroniserCompte(){
@@ -4676,7 +4726,7 @@ function ouvreOutilsEditeur(){
     +'<div class="menu-opts"><button class="btn primaire" id="btn-ed-offrir" onclick="offrirAcces()">Valider</button></div><p id="ed-offre" class="note"></p>'
     +'<h3>Tableau de bord</h3><div class="menu-opts"><button class="btn ghost" id="btn-ed-tableau" onclick="afficherTableau()">Afficher les chiffres</button></div><div id="ed-tableau"></div>'
     +'<h3>Comptes joueurs</h3><div class="menu-opts"><button class="btn ghost" id="btn-ed-liste" onclick="listerComptes()">Afficher la liste</button></div><input id="ed-filtre" class="inp-nom" type="search" placeholder="Filtrer (adresse, pseudo, nom)" oninput="filtrerComptes()" hidden><div id="ed-liste"></div>'
-    +'<h3>Produits Google Play</h3><p>Création des '+CATALOGUE.length+' articles dans Google Play (thèmes : 1,99 € la pièce, 4,99 € le pack ; systèmes d\'annonces supplémentaires : 1,99 €). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
+    +'<h3>Produits Google Play</h3><p>Création des '+CATALOGUE.length+' articles dans Google Play (thèmes : 1,99 € la pièce, 4,99 € le pack ; systèmes d\'annonces : 1,99 € pour un abonné, 4,99 € sans abonnement). Sans risque à relancer : un produit déjà créé est simplement remis à jour.</p><div class="menu-opts"><button class="btn ghost" id="btn-ed-essai" onclick="creerProduitsPlay(true)">Vérifier (ne crée rien)</button><button class="btn primaire" id="btn-ed-creer" onclick="creerProduitsPlay(false)">Créer les produits</button><button class="btn ghost" onclick="ferme()">Fermer</button></div><pre id="ed-journal" style="white-space:pre-wrap;font-size:13px;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>');
 }
 function offrirAcces(){
   const m=document.getElementById('ed-offre'),em=String((document.getElementById('ed-email')||{}).value||'').trim(),v=(document.getElementById('ed-type')||{}).value||'3';
@@ -4724,10 +4774,22 @@ function afficherTableau(){
         +c(T.abonnes,'abonnés')+c(T.offerts,'accès offerts')+c(T.famille,'accès famille')+c(T.essaisEpuises,'essais en ligne épuisés, sans abonnement')+c(T.partiesEnLigneEssai,'parties en ligne d\'essai')
         +c(T.acheteurs,'acheteurs de thèmes')+c(T.articles,'articles achetés')+c(T.pseudos,'pseudos')+c(T.notifs,'notifications activées')+c(T.rappels,'rappels du jour')+c(T.jourAujourdhui,'donnes du jour jouées aujourd\'hui')
         +c(T.donnes,'donnes jouées')+c(T.parties,'parties terminées')+'</div><p class="note">Donnes et parties : joueurs connectés seulement. Abonnés + offerts : '+taux+' % des comptes.</p>'
-        +blocVentesEd(T);
+        +blocVentesEd(T)+blocParcoursEd(T);
       return true;}).catch(function(){if(z)z.innerHTML='<p class="note">Serveur injoignable.</p>';return false;});
 }
 // ventes : site (Stripe, montants exacts, remboursements déduits) et Google Play (nombre d'achats rattachés à un compte)
+// parcours d'achat (v123) : de l'essai à l'achat
+function blocParcoursEd(T){
+  const R=T.parcours;if(!R)return '';
+  const c=function(v,l){return '<div class="ed-chiffre"><b>'+v+'</b><span>'+l+'</span></div>';};
+  const pc=function(a,b){return b?Math.round(100*a/b)+' %':'—';};
+  const noms={coach:'Conseils du Coach',appr:'Apprentissage',coachee:'Partie coachée',demo:'Donne commentée',expert:'IA Expert',style:'Style de Nord',systemes:'Autres systèmes',quiz:'Quiz',ligne:'Jeu en ligne'};
+  const opts=Object.keys(noms).map(function(k){return [k,+(R.options&&R.options[k])||0];}).sort(function(a,b){return b[1]-a[1];});
+  const max=Math.max(1,opts[0]?opts[0][1]:1);
+  return '<h3>Parcours d\'achat</h3><div class="ed-chiffres">'+c(R.comptes||0,'comptes avec une progression')+c(R.essaisCommences||0,'essais commencés')+c(R.essaisEnCours||0,'essais en cours')+c(R.essaisTermines||0,'essais terminés')
+    +c(R.abonnes||0,'abonnés en cours')+c(pc(R.abonnes||0,R.essaisTermines||0),'abonnés / essais terminés')+c(R.acheteursSysteme||0,'acheteurs d\'un système à 4,99 €')+'</div>'
+    +'<p class="note">Options essayées pendant l\'essai (nombre de joueurs) :</p><div class="ed-options">'+opts.map(function(o){return '<div class="ed-opt"><span>'+noms[o[0]]+'</span><i style="width:'+Math.round(100*o[1]/max)+'%"></i><b>'+o[1]+'</b></div>';}).join('')+'</div>';
+}
 function blocVentesEd(T){
   const S=T.site||{},P=T.play||{},c=function(v,l){return '<div class="ed-chiffre"><b>'+v+'</b><span>'+l+'</span></div>';};
   const eur=function(cts){return ((Number(cts)||0)/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});};
@@ -4818,7 +4880,7 @@ function ouvreBoutique(){
   const themes='<h3>Thèmes</h3><p class="note">Chaque thème réunit un tapis, un dos et des faces de cartes assortis : à la pièce, ou les trois en pack.</p>'+THEMES.map(blocTheme).join('');
   const coach=proActif()
     ?'<p><b>Coach ✦ actif</b>'+(PRO.source==='play'&&PRO.expire?' — période en cours jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR'):(PRO.source==='offert'?' — offert jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR'):(PRO.source==='famille'?' — accès complet':(compteActif()?' — sur votre compte':''))))+'.</p>'+(PRO.source==='play'?'<div class="menu-opts"><a class="btn ghost" href="'+URL_ABONNEMENTS+'" target="_blank" rel="noopener">Gérer mon abonnement</a></div>':'')
-    :'<p>Coach, IA Expert et jeu en ligne illimit\u00e9 : <b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>. Essai : '+pluriel(essaisRestants(),'donne')+' de Coach, '+pluriel(PRO.essaisExpert,'partie')+' contre l\'Expert.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
+    :'<p>Coach, IA Expert et jeu en ligne illimit\u00e9 : <b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>. '+texteEssaiCourt()+'</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
   ouvre('<div id="boutique"><h2>Boutique</h2><h3>Abonnement</h3>'+coach+
     themes+'<h3 class="bq-sep">Couleurs unies</h3>'+section('tapis','#1f5c3e')+section('dos','#123f2a')+section('face','#f4efe2')+
     '<p class="note">Tapis, cartes et thèmes s\'achètent une fois pour toutes. Le jeu contre l\'ordinateur reste gratuit et illimité.</p><div id="pro-msg" class="note"></div></div>');
@@ -4900,7 +4962,7 @@ if(typeof window!=='undefined'){
     possede:function(id){return possede(id);},
     verrouiller:function(){revoquerAchat();},
     essais:function(){return essaisRestants();},
-    essaisExpert:function(){return proActif()?Infinity:PRO.essaisExpert;}
+    essaisExpert:function(){return proActif()?Infinity:(droit('expert')?1:0);}
   };
 }
 function lancerPartieCoachee(){
@@ -4908,7 +4970,7 @@ function lancerPartieCoachee(){
   if(!accesCoach('Partie coach\u00e9e',lancerPartieCoachee))return;
   const enCours=state&&!state.jour&&!modeDemo&&state.phase!=='attente'&&(state.scoreNous+state.scoreEux>0||(state.auction&&state.auction.length>0)||state.trickCount>0||(state.trick&&state.trick.length>0));
   if(!enCours)nouvellePartie((state&&state.target)||2000);
-  state.coach=true;state.appr=true;sauverPrefs();majBoutonsAide();renderAll();
+  state.coach=true;state.appr=true;state.coachee=true;sauverPrefs();majBoutonsAide();renderAll();
   log('\ud83c\udf93 Partie coach\u00e9e : le Coach vous conseille \u00e0 chaque annonce et chaque carte, et l\u2019Apprentissage note vos coups pour l\u2019analyse en fin de donne.');
 }
 function toggleCoach(){if(net.mode==='invite')return;
@@ -4957,15 +5019,119 @@ function demarrage(){
     nouvellePartie(cible);
     if(prefs){if(prefs.sysNous&&SYSTEMES[prefs.sysNous])state.sysNous=prefs.sysNous;
       if(prefs.sysEux&&SYSTEMES[prefs.sysEux])state.sysEux=prefs.sysEux;
-      if(coachAutorise()){state.coach=(prefs.coach===true);state.appr=(prefs.appr===true);}
+      if(proActif()||essaiEnCours()){state.coach=(prefs.coach===true);state.appr=(prefs.appr===true);}
       renderAll();}
   }
   majBoutonsAide();
 }
-function coachAutorise(){return proActif()||PRO.essais>0;}
+/* ===== ESSAI GRATUIT PAR COMPTE (v123, grille validée par Antoine) =====
+   · invité (sans compte) : le jeu contre l'ordinateur, système Classique, niveaux Débutant et Normal ;
+   · compte : 5 parties avec tout ouvert (en ligne compris) ; une partie compte dès sa première donne jouée ;
+   · après l'essai, sans abonnement : 1 partie test pour chacune des fonctions Coach, Apprentissage, partie coachée,
+     donne commentée, IA Expert, style de Nord ; 2 parties test des autres systèmes, en tout ;
+     un système du jeu s'achète 4,99 € pour toujours ; un système personnel 4,99 € (abonnés : le 1er inclus, puis 1,99 €) ;
+   · abonné : tout. */
+const PARTIES_ESSAI=5,BONUS_ESSAI={coach:1,appr:1,coachee:1,demo:1,expert:1,style:1,systemes:2};
+const OPTIONS_ESSAI=['coach','appr','coachee','demo','expert','style','systemes','quiz','ligne'];
+function noterOptionEssai(f){try{if(proActif()||!essaiEnCours())return;PRO.essaiUtilise=PRO.essaiUtilise||[];if(PRO.essaiUtilise.indexOf(f)<0){PRO.essaiUtilise.push(f);sauverPro();}}catch(e){}}
+function optionsDeLaPartie(){const u=[];if(!state)return u;
+  if(state.coachee)u.push('coachee');else{if(state.coach)u.push('coach');if(state.appr)u.push('appr');}
+  if(modeDemo)u.push('demo');if(state.expertVu)u.push('expert');
+  if(state.risque&&state.risque!=='normal'&&partenaireIA())u.push('style');
+  if(sysPayant(state.sysNous)||sysPayant(state.sysEux))u.push('systemes');
+  return u;}
+const NOM_FONCTION={coach:'Conseils en direct',appr:'Apprentissage et analyse',coachee:'Partie coach\u00e9e',demo:'Donne comment\u00e9e',expert:'IA Expert',style:'Style de Nord',systemes:'Autres syst\u00e8mes d\'annonces',quiz:'Quiz d\'annonces',ligne:'Jeu en ligne',jour:'Donne du jour',editeur:'\u00c9diteur de syst\u00e8mes'};
+let partiesComptees=null;
+function lirePartiesComptees(){if(partiesComptees)return partiesComptees;try{const v=JSON.parse(localStorage.getItem('bc.essaiPids')||'[]');partiesComptees=Array.isArray(v)?v.filter(function(x){return typeof x==='string';}).slice(-40):[];}catch(e){partiesComptees=[];}return partiesComptees;}
+function partieComptee(pid){return !!pid&&lirePartiesComptees().indexOf(String(pid))>=0;}
+function noterPartieComptee(pid){const l=lirePartiesComptees();if(!pid||l.indexOf(String(pid))>=0)return;l.push(String(pid));while(l.length>40)l.shift();try{localStorage.setItem('bc.essaiPids',JSON.stringify(l));}catch(e){}}
+function essaiEnCours(){
+  if(proActif()||!compteConnecte())return false;
+  if(PRO.partiesEssai>0)return true;
+  return !!(state&&state.pid&&(state.essaiPid===state.pid||partieComptee(state.pid)));   // la dernière partie d'essai va jusqu'au bout
+}
+function bonusDispo(f){return BONUS_ESSAI[f]!=null&&compteConnecte()&&(((PRO.bonus&&PRO.bonus[f])||0)>0||!!(state&&state.bonusPid&&state.bonusPid[f]===state.pid));}
+function droit(f){
+  if(proActif())return true;
+  if(f==='jour'||f==='editeur')return compteConnecte();
+  if(!compteConnecte())return false;
+  if(essaiEnCours())return true;
+  return bonusDispo(f);
+}
+// une partie compte dès sa première donne jouée : l'essai d'abord, puis les parties test des fonctions utilisées
+function compterPartieEssai(){
+  if(!state||proActif()||!compteConnecte()||state.jour)return;
+  const pid=String(state.pid||'');if(!pid)return;
+  state.bonusPid=state.bonusPid||{};
+  if(essaiEnCours())optionsDeLaPartie().forEach(noterOptionEssai);
+  if(state.essaiPid===pid)return;
+  if(partieComptee(pid)){state.essaiPid=pid;return;}
+  if(PRO.partiesEssai>0){
+    PRO.partiesEssai--;noterPartieComptee(pid);state.essaiPid=pid;optionsDeLaPartie().forEach(noterOptionEssai);sauverPro();majBadgePro();try{pousserCompte();}catch(e){}
+    log(PRO.partiesEssai>0?'\u2726 Partie d\'essai : il vous en restera '+PRO.partiesEssai+' avec tout ouvert.':'\u2726 Derni\u00e8re partie d\'essai : tout reste ouvert jusqu\'\u00e0 la fin de cette partie.');
+    return;}
+  const utilisees=optionsDeLaPartie();
+  let n=0;
+  for(const f of utilisees){if(state.bonusPid[f]===pid||!((PRO.bonus[f]||0)>0))continue;
+    PRO.bonus[f]--;state.bonusPid[f]=pid;n++;
+    log('\u2726 Partie test \u00ab '+NOM_FONCTION[f]+' \u00bb'+(PRO.bonus[f]>0?' : il en restera '+PRO.bonus[f]+'.':' : elle va jusqu\'au bout de cette partie, ensuite l\'abonnement.'));}
+  if(n){sauverPro();majBadgePro();try{pousserCompte();}catch(e){}}
+}
+// pendant l'essai, chaque nouvelle partie suggère une option à essayer (une différente à chaque fois)
+const SUGGESTIONS_ESSAI=[
+  {f:'coachee',titre:'le Coach',texte:'Le Coach vous souffle la bonne annonce et la bonne carte, et l\'Apprentissage analyse vos coups en fin de donne.',faire:function(){state.coach=true;state.appr=true;state.coachee=true;majBoutonsAide();}},
+  {f:'expert',titre:'l\'IA Expert',texte:'Vos adversaires simulent chaque donne et calculent les fins de coup : la partie la plus relevée du jeu.',faire:function(){iaNiveaux[1]='expert';iaNiveaux[3]='expert';state.expertVu=expertEnJeu();sauverPrefs();}},
+  {f:'systemes',titre:'la Convention maison',texte:'Votre partenaire Nord annonce en Convention maison : demandes d\'atouts, bicolores, deuxi\u00e8me tour. Le m\u00e9mo s\'ouvre pour vous guider.',faire:function(){state.sysNous='maison';ouvreAnnonces();}},
+  {f:'quiz',titre:'le quiz d\'annonces',texte:'Des mains tir\u00e9es au sort \u00e0 annoncer, corrig\u00e9es selon le syst\u00e8me de votre choix.',faire:function(){essaiAccepte='Quiz d\'annonces';ouvreQuiz();}},
+  {f:'ligne',titre:'le jeu en ligne',texte:'Une partie rapide avec d\'autres joueurs, ou une table avec vos amis.',faire:function(){ouvreEnLigne();}}];
+let suggestionVue='';
+function proposerOptionEssai(){
+  try{
+    if(!state||net.mode||modeDemo||state.jour||proActif()||!compteConnecte()||PRO.partiesEssai<=0)return;
+    if(suggestionVue===state.pid||partieComptee(state.pid))return;suggestionVue=state.pid;
+    const deja=PRO.essaiUtilise||[],k=PARTIES_ESSAI-PRO.partiesEssai;
+    let sug=null;for(let i=0;i<SUGGESTIONS_ESSAI.length;i++){const c=SUGGESTIONS_ESSAI[(k+i)%SUGGESTIONS_ESSAI.length];if(deja.indexOf(c.f)<0&&!(c.f==='coachee'&&(state.coach||state.appr))){sug=c;break;}}
+    if(!sug)return;
+    window.__sugEssai=sug;
+    setTimeout(function(){try{if(!document.getElementById('voile').classList.contains('cache'))return;
+      ouvre('<h2>Partie d\'essai '+(k+1)+' sur '+PARTIES_ESSAI+'</h2><p>\u00c0 essayer pendant cette partie : <b>'+sug.titre+'</b>.</p><p>'+sug.texte+'</p><p class="note">Pendant vos '+PARTIES_ESSAI+' parties d\'essai, tout est ouvert : vous pouvez aussi tout essayer depuis l\'accueil.</p>'
+        +'<div class="menu-opts"><button class="btn primaire" id="btn-sug-essai" onclick="ferme();try{window.__sugEssai.faire();}catch(e){}">Essayer '+sug.titre+'</button><button class="btn ghost" onclick="ferme()">Jouer simplement</button></div>');}catch(e){}},500);
+  }catch(e){}
+}
+// --- 2. fin de l'essai : ce qui a été essayé, ce qui se ferme, ce qui reste ---
+function ouvreFinEssai(){
+  try{localStorage.setItem('bc.finEssaiVue','1');}catch(e){}
+  chargerPrix();
+  const u=(PRO.essaiUtilise||[]).map(function(k){return NOM_FONCTION[k];}).filter(Boolean);
+  const reste=Object.keys(BONUS_ESSAI).filter(function(k){return (PRO.bonus[k]||0)>0;}).map(function(k){return NOM_FONCTION[k]+(PRO.bonus[k]>1?' ('+PRO.bonus[k]+' parties)':'');});
+  const sysUtilise=(PRO.essaiUtilise||[]).indexOf('systemes')>=0;
+  ouvre('<h2>Votre essai est termin\u00e9</h2>'
+    +'<p>'+(u.length?'Pendant vos '+PARTIES_ESSAI+' parties, vous avez essay\u00e9 : <b>'+u.join(', ')+'</b>.':'Vous avez jou\u00e9 vos '+PARTIES_ESSAI+' parties d\'essai.')+'</p>'
+    +'<p>Ce qui reste <b>gratuit et illimit\u00e9</b> : le jeu contre l\'ordinateur avec le syst\u00e8me Classique, niveaux D\u00e9butant et Normal, la donne du jour, vos amis et votre progression.</p>'
+    +(reste.length?'<p>Encore possible sans abonnement, <b>une partie test</b> de : '+reste.join(', ')+'.</p>':'')
+    +'<p>L\'abonnement (<b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>) garde tout ouvert'+(sysUtilise?' ; ou gardez seulement un syst\u00e8me d\'annonces, '+prixAffiche('sysachat_maison')+' pour toujours':'')+'.</p>'
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-fin-essai-abo" onclick="acheterCoach()">S\'abonner</button>'+(sysUtilise?'<button class="btn ghost" onclick="ouvreAchatSysteme(\'maison\')">Acheter un syst\u00e8me</button>':'')+'<button class="btn ghost" onclick="ferme()">Continuer en Classique</button></div><div id="pro-msg" class="note"></div>');
+}
+function finEssaiAMontrer(){try{return !proActif()&&compteConnecte()&&PRO.partiesEssai<=0&&localStorage.getItem('bc.finEssaiVue')!=='1';}catch(e){return false;}}
+// invité qui touche une fonction de l'essai : on lui propose le compte
+function ouvreCompteEssai(fonction){
+  chargerPrix();
+  ouvre('<h2>Essai gratuit : 5 parties</h2>'+(fonction?'<p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>':'')
+    +'<p>Cr\u00e9ez votre compte (gratuit) : pendant vos <b>5 premi\u00e8res parties</b>, tout est ouvert \u2014 Coach, IA Expert, tous les syst\u00e8mes d\'annonces, quiz, jeu en ligne et donne du jour.</p>'
+    +'<p>Ensuite, le jeu contre l\'ordinateur reste gratuit et illimit\u00e9 avec le syst\u00e8me Classique ; l\'abonnement ('+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois) garde tout ouvert.</p>'
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
+}
+// fonctions réservées : invité → compte ; compte sans droit → abonnement
+function refusFonction(fonction){if(!compteConnecte())ouvreCompteEssai(fonction);else ouvreDeblocage(fonction);}
+function coachAutorise(){
+  if(proActif()||essaiEnCours())return true;
+  if(!state)return false;
+  if(state.coachee)return droit('coachee');
+  return (!state.coach||droit('coach'))&&(!state.appr||droit('appr'));
+}
 // jeu en ligne : 5 parties offertes, puis l'abonnement (pour créer comme pour rejoindre)
 const PARTIES_LIGNE_OFFERTES=5;
-function ligneDisponible(){return proActif()||PRO.essaisLigne>0;}
+function ligneDisponible(){return proActif()||(essaiEnCours()&&PRO.essaisLigne>0);}
 function refusLigne(suite){
   if(proActif())return false;
   // l'essai en ligne est tenu par compte : effacer les données du navigateur ne le remet pas à zéro
@@ -4974,8 +5140,8 @@ function refusLigne(suite){
     net.suiteLigne=suite||null;      // ce que le joueur voulait faire : on le reprend une fois connecté
     return true;
   }
-  if(PRO.essaisLigne>0)return false;
-  try{ouvreDeblocage('le jeu en ligne \u2014 vos '+PARTIES_LIGNE_OFFERTES+' parties d\'essai sont jou\u00e9es');}catch(e){}
+  if(essaiEnCours()&&PRO.essaisLigne>0)return false;
+  try{ouvreDeblocage('le jeu en ligne \u2014 votre essai gratuit est termin\u00e9');}catch(e){}
   return true;
 }
 function suiteLigne(){const s=net.suiteLigne;net.suiteLigne=null;try{ferme();}catch(e){}lireDroitsCompte().then(function(){if(typeof s==='function')s();else ouvreEnLigne();});}
@@ -4989,20 +5155,24 @@ function signalerLigne(cle){
       if(j.ok===false){PRO.essaisLigne=0;sauverPro();if(net.mode){quitterTable();}try{ouvreDeblocage('le jeu en ligne \u2014 vos '+PARTIES_LIGNE_OFFERTES+' parties d\'essai sont jou\u00e9es');}catch(e){}}
     }).catch(function(){});
 }
-function texteEssaiLigne(){return proActif()?'':(PRO.essaisLigne>0?(PRO.essaisLigne+(PRO.essaisLigne>1?' parties':' partie')+' en ligne d\'essai'):'abonnement n\u00e9cessaire');}
+function texteEssaiLigne(){return proActif()?'':(!compteConnecte()?'essai gratuit avec un compte':(ligneDisponible()?'compris dans votre essai ('+pluriel(PRO.partiesEssai,'partie')+')':'abonnement n\u00e9cessaire'));}
 // une partie en ligne compte une seule fois, à son début, même après une coupure et une reconnexion
 function compterPartieLigne(cle){
   if(proActif())return true;
   let vu='';try{vu=localStorage.getItem('bc.ligneCle')||'';}catch(e){}
   if(cle&&vu===cle)return true;
-  if(PRO.essaisLigne<=0)return false;
-  PRO.essaisLigne--;try{localStorage.setItem('bc.ligneCle',cle||'');}catch(e){}sauverPro();
+  if(PRO.essaisLigne<=0||!essaiEnCours())return false;
+  PRO.essaisLigne--;try{localStorage.setItem('bc.ligneCle',cle||'');}catch(e){}
+  noterOptionEssai('ligne');
+  // la partie en ligne est une des 5 parties d'essai
+  try{const pid=String(cle||'').split('|')[1]||'';if(pid&&!partieComptee(pid)&&PRO.partiesEssai>0){PRO.partiesEssai--;noterPartieComptee(pid);majBadgePro();}}catch(e){}
+  sauverPro();
   signalerLigne(cle);
-  log(PRO.essaisLigne>0?'\u2726 Partie en ligne d\'essai : il vous en restera '+PRO.essaisLigne+'.':'\u2726 Derni\u00e8re partie en ligne d\'essai : elle se joue jusqu\'au bout.');
+  log(PRO.partiesEssai>0?'\u2726 Partie d\'essai en ligne : il vous en restera '+PRO.partiesEssai+'.':'\u2726 Derni\u00e8re partie d\'essai : elle se joue jusqu\'au bout.');
   try{pousserCompte();}catch(e){}
   return true;
 }
-function expertDisponible(){return proActif()||PRO.essaisExpert>0;}                       // pour démarrer une partie contre l'Expert
+function expertDisponible(){return droit('expert');}                       // pour démarrer une partie contre l'Expert
 function expertAutorise(){return expertDisponible()||!!(state&&state.essaiExpert);}        // une partie d'essai entamée va jusqu'au bout
 // L'IA Expert (simulation Monte-Carlo, solveur de fin de donne) fait partie du module Coach.
 // Sans Coach, un siège réglé sur Expert joue au niveau Normal — le réglage est conservé pour le jour du déblocage.
@@ -5013,7 +5183,8 @@ function niveauEffectif(p){
 // libellé du niveau Expert dans le menu : abonné, en essai, ou essai terminé (mène alors à l'abonnement)
 function libelleExpert(){
   if(proActif())return 'Expert ✦';
-  if(PRO.essaisExpert>0)return 'Tester le mode Expert ('+PRO.essaisExpert+(PRO.essaisExpert>1?' parties':' partie')+" d'essai)";
+  if(essaiEnCours())return 'Expert \u2726 (essai : '+pluriel(PRO.partiesEssai,'partie')+')';
+  if(bonusDispo('expert'))return 'Tester le mode Expert (1 partie test)';
   return 'Passer au mode Expert ✦ (abonnement)';
 }
 function expertEnJeu(){return [1,2,3].some(function(q){return niveauEffectif(q)==='expert'&&!estHumain(q);});}

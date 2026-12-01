@@ -8,13 +8,13 @@
      · sinon       → crée « nombre » produits à partir du rang « debut », puis les active.
    Prix : 1,99 € la pièce, 4,99 € le pack, toutes taxes comprises dans la zone euro ; ailleurs, conversion de Google. */
 const G = require('../commun/google.js');
-const { ARTICLES, jetonGoogle, paquetAndroid } = require('./confirmer-achat.js');
+const { ARTICLES, jetonGoogle, paquetAndroid, prixCentimes } = require('./confirmer-achat.js');
 const rep = G.rep;
 
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/';
 const OPTION = 'achat';
 const TVA_REFERENCE = 1.2;                    // la conversion de Google part d'un prix hors taxes
-const prixTTC = (id) => (id.indexOf('pack_') === 0 ? 4.99 : 1.99);
+const prixTTC = (id) => prixCentimes(id) / 100;
 const argent = (devise, montant) => { const c = Math.round(montant * 100); return { currencyCode: devise, units: String(Math.floor(c / 100)), nanos: (c % 100) * 10000000 }; };
 const propre = (s, n) => String(s || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
 

@@ -45,6 +45,25 @@ function decrire(d) {
 }
 
 // ventes sur le site (Stripe), en centimes, remboursements déduits : total, 30 derniers jours, mois en cours, par type
+// parcours d'achat (v123) : essai de 5 parties lu dans la progression des joueurs (compteur et options essayées)
+const OPTIONS_ESSAI = ['coach', 'appr', 'coachee', 'demo', 'expert', 'style', 'systemes', 'quiz', 'ligne'];
+function resumeParcours(joueurs, droits, t) {
+  const r = { comptes: joueurs.length, essaisCommences: 0, essaisEnCours: 0, essaisTermines: 0, abonnes: 0, acheteursSysteme: 0, options: {} };
+  for (const o of OPTIONS_ESSAI) r.options[o] = 0;
+  for (const j of joueurs) {
+    const e = (j && j.essais && typeof j.essais === 'object') ? j.essais : {};
+    const n = Number.isFinite(+e.parties) ? +e.parties : 5;
+    if (n < 5) r.essaisCommences++;
+    if (n > 0 && n < 5) r.essaisEnCours++;
+    if (n <= 0) r.essaisTermines++;
+    if (Array.isArray(e.utilise)) for (const o of e.utilise) if (OPTIONS_ESSAI.includes(o)) r.options[o]++;
+  }
+  for (const x of droits) {
+    if (x.coachExpire > t || x.stripeExpire > t) r.abonnes++;
+    if ((x.articles || []).some((a) => /^(sysachat_|syslibre_)/.test(a))) r.acheteursSysteme++;
+  }
+  return r;
+}
 function resumeVentes(ventes, t) {
   const J = 86400000, debutMois = new Date(new Date(t).getFullYear(), new Date(t).getMonth(), 1).getTime();
   const net = (v) => Math.max(0, (Number(v.montant) || 0) - (Number(v.rembourse) || 0));
@@ -131,7 +150,8 @@ exports.handler = async (event) => {
         acheteurs: d.filter((x) => x.articles.length).length, articles: d.reduce((a, x) => a + x.articles.length, 0),
         pseudos: fiches.filter((f) => f && f.pseudo).length, notifs: fiches.filter((f) => f && Array.isArray(f.jetons) && f.jetons.length).length, rappels: fiches.filter((f) => f && f.rappel === true).length,
         jourAujourdhui: fiches.filter((f) => f && f.jours && f.jours[auj]).length, donnes, parties, gagnees,
-        site: resumeVentes(ventes, t), play: { achats: achatsPlay.length, abonnements: achatsPlay.filter((a) => a.sku === 'coach').length, achats30: achatsPlay.filter((a) => a.le > t - 30 * J).length } } });
+        site: resumeVentes(ventes, t), play: { achats: achatsPlay.length, abonnements: achatsPlay.filter((a) => a.sku === 'coach').length, achats30: achatsPlay.filter((a) => a.le > t - 30 * J).length },
+        parcours: resumeParcours(joueurs, d, t) } });
     }
     if (corps.action === 'offrir') {
       const cle = cleEmail(corps.email);
@@ -216,3 +236,4 @@ exports.handler = async (event) => {
   }
 };
 exports.resumeVentes = resumeVentes;
+exports.resumeParcours = resumeParcours;
