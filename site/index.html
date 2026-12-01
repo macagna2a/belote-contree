@@ -294,7 +294,7 @@ body.th-pirate .siege:not(.actif) .nom,body.th-bistrot .siege:not(.actif) .nom,b
 @media (orientation:landscape) and (max-height:500px){#btn-ligne,#btn-annonces,#btn-regles,#btn-menu{display:none}}
 @media (orientation:landscape) and (max-height:500px){
   #accueil{padding-top:8px;padding-bottom:8px}.acc-boite{max-width:760px;gap:6px}.acc-titre{font-size:24px;margin:0}.acc-sous{display:none}
-  .acc-carte{padding:7px 11px}.acc-txt i{display:none}.acc-ico{flex-basis:28px;height:28px;font-size:14px}.acc-groupe{margin-top:2px}
+  .acc-carte{padding:7px 11px}.acc-txt i{display:none}.acc-txt i:has(#acc-reglages){display:block}.acc-ico{flex-basis:28px;height:28px;font-size:14px}.acc-groupe{margin-top:2px}
   .acc-boite{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}.acc-titre,.acc-groupe,.acc-pied{grid-column:1 / -1}.acc-duo{grid-column:1 / -1;grid-template-columns:1fr 1fr}
 }
 /* ===== confort des cartes ===== */
@@ -558,11 +558,45 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   #plaque{transform:translate(-50%,-50%) scale(.5)}
 }
   ol.classement-jour{padding-left:0;list-style:none;margin:6px 0}ol.classement-jour li{padding:4px 0;border-bottom:1px solid rgba(198,161,91,.15)}ol.classement-jour li.moi{color:#e7d3a0}ol.classement-jour span{opacity:.8;font-size:.92em}.ed-chiffres{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0}.ed-chiffre{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px;text-align:center}.ed-chiffre b{display:block;font-size:22px;color:#e7d3a0}.ed-chiffre span{font-size:12px;opacity:.85}label.case-renonce{display:flex;gap:8px;align-items:flex-start;margin:10px 0;cursor:pointer}label.case-renonce input{margin-top:4px;width:18px;height:18px;flex:none}div.ed-compte{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;word-break:break-all}details.cat-sys{border:1px solid rgba(198,161,91,.3);border-radius:10px;padding:8px 12px;margin:8px 0}details.cat-sys summary{cursor:pointer}details.cat-sys .note{font-weight:normal}
+/* ===== EN-TÊTE COMPACT SUR TÉLÉPHONE (v117) : le titre, Accueil et un menu, sur une seule ligne ===== */
+#btn-plus{display:none}
+.plus-liste{display:grid;gap:8px}.plus-liste .btn{width:100%;text-align:left;padding:11px 14px;font-size:14px}.plus-liste .btn.on{border-color:var(--conseil);color:#cfe6f2}
+@media(max-width:600px),(orientation:landscape) and (max-height:500px){
+  #enseigne{flex-wrap:nowrap}
+  .marque{white-space:nowrap;min-width:0;overflow:hidden}
+  .marque .ver{display:none}
+  .entete-actions{flex-wrap:nowrap;overflow:visible}
+  .entete-actions .enteteBtn{display:none}
+  .entete-actions #btn-accueil,.entete-actions #btn-plus{display:inline-block;white-space:nowrap}
+  .entete-actions{flex:0 0 auto}
+}
+@media(max-width:600px){
+  #enseigne{padding:6px 10px}
+  .entete-actions .enteteBtn{padding:6px 12px;font-size:12.5px}
+  .plus-txt{display:none}
+  #btn-plus{font-size:16px;line-height:1;padding:5px 12px}
+  .marque{font-size:15px}
+  .badge-pro{font-size:9.5px;padding:1px 6px}
+}
+@media(max-width:420px) and (orientation:portrait){.marque{font-size:0;display:flex;align-items:center;gap:4px}.marque .s{font-size:15px;margin:0 2px}.marque em{display:none}#etat-hl{display:none}.badge-pro{font-size:10.5px;margin-left:4px}}
+/* ===== TÉLÉPHONE EN PAYSAGE : gros boutons d'enchères, comme en portrait (v117) ===== */
+@media (orientation:landscape) and (max-height:500px){
+  .ench-coul{grid-template-columns:repeat(4,minmax(54px,72px));justify-content:center;gap:6px;width:auto}
+  .ench-val{width:auto}
+  .ench-coul .ench-b{height:40px;font-size:22px}
+  .ench-val{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+  .ench-b{height:38px;min-width:46px;padding:0 8px;font-size:14px;border-radius:9px}
+  .ench-b.retour{font-size:12px}
+  .ench-titre{font-size:11.5px}
+  #barre .btn{min-height:36px;padding:6px 14px;font-size:12.5px}
+  #barre .mini{min-width:40px;height:36px;font-size:13px}
+}
+.lobby-choix{display:grid;gap:10px;margin:10px 0}.lobby-choix .acc-carte{width:100%}.lobby-code{cursor:default}.lobby-code-l{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.lobby-code-l .inp-nom{flex:1 1 120px;min-width:0;width:auto;margin:0}.lobby-code-l .btn{flex:0 0 auto}
 </style>
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v116"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v116</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v117"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v117</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -572,6 +606,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
     <button class="enteteBtn" id="btn-annonces">Annonces</button>
     <button class="enteteBtn" id="btn-regles">Règles</button>
     <button class="enteteBtn" id="btn-menu">Nouvelle partie</button>
+    <button class="enteteBtn" id="btn-plus" onclick="ouvrePlus()" title="Menu" aria-label="Menu">⋯<span class="plus-txt"> Menu</span></button>
   </div>
 </header>
 <div id="accueil" class="cache"></div>
@@ -589,7 +624,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
     <div class="scores"><div class="camp nous"><span class="lib">Nous</span><span class="pts" id="sc-nous">0</span></div><div class="camp eux"><span class="lib">Eux</span><span class="pts" id="sc-eux">0</span></div></div>
     <div class="objectif">Partie en <span id="cible">2000</span></div>
     <button class="ard-btn" id="btn-histo">Historique des donnes</button>
-    <button class="ard-btn" id="btn-risque" title="Style d'annonces de votre partenaire Nord">Nord : normal</button>
+    <button class="ard-btn" id="btn-risque" title="Style d'annonces de votre partenaire Nord">Style de Nord : normal</button>
     <div class="donne-info" id="donne-info"></div>
     <div class="journal" id="journal"></div>
     <div id="chat-rapide" class="cache"></div>
@@ -2361,7 +2396,9 @@ function barreEncheres(){
   act.appendChild(btn('Passer',()=>humainEnchere({type:'pass'}),'ghost'));
   w.appendChild(act);return w;
 }
-function ecranTelephone(){try{return typeof matchMedia==='function'&&matchMedia('(max-width:600px) and (orientation:portrait)').matches;}catch(e){return false;}}
+function ecranTelephone(){try{return typeof matchMedia==='function'&&matchMedia('(max-width:600px) and (orientation:portrait), (orientation:landscape) and (max-height:500px)').matches;}catch(e){return false;}}
+// rotation du téléphone : la barre d'enchères change de forme
+try{matchMedia('(max-width:600px) and (orientation:portrait), (orientation:landscape) and (max-height:500px)').addEventListener('change',function(){try{if(state){state.ui.selS=null;state.ui.selV=null;renderBarre();}}catch(e){}});}catch(e){}
 function coachEnchereTexte(){
   const hand=state.hands[0],cur=state.bid,curRank=cur?bidRank(cur.value):0;
   if(state.coef>=2)return contreGele()?'Coach : contré — passez, ou surcontrez si vous êtes très fort.':'Coach : contré — passez, surcontrez si vous êtes très fort, ou annoncez plus haut pour sortir du contre.';
@@ -2753,7 +2790,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v116';
+const VER='v117';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3351,24 +3388,27 @@ function majLobby(){
     <div class="menu-opts"><button class="btn primaire" onclick="rejoindreInvitation()">Rejoindre la table</button><button class="btn ghost" onclick="net.invitation=null;majLobby()">Annuler</button></div>
     ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}`;
   }else{
-    const lo=net.tablesOuvertes;
-    const ouvertes=`<h3>Parties ouvertes</h3><p>Des tables sans code, que tout le monde peut rejoindre. Les places vides sont tenues par l'IA.</p>
-    <label class="lbl-inp">Votre nom<input id="inp-nom-ouv" class="inp-nom" maxlength="14" value="${pseudoEnLigne()||net.dernierNom||nomJoueur()}"${pseudoEnLigne()?' readonly title="Votre pseudo"':''}></label>
-    <div class="menu-opts"><button class="btn primaire" onclick="partieRapide(document.getElementById('inp-nom-ouv').value)">\u26a1 Partie rapide</button></div>
-    <p class="note">Partie rapide : vous \u00eates assis \u00e0 la premi\u00e8re table qui attend des joueurs, ou une table est ouverte pour vous.</p>
-    ${net.perdu&&net.dernierOuverte?`<p><button class="btn primaire" onclick="rejoindreTable('${net.dernierOuverte}',document.getElementById('inp-nom-ouv').value,true)">Reprendre ma place à la table n° ${net.dernierOuverte}</button></p>`:''}
-    ${net.sonde?'<p class="note">Recherche des tables…</p>':(lo===null?'':(lo.length?`<ul class="ouv-liste">${lo.map(t=>`<li><span><b>Table ${t.n}</b> — ${t.hote} · ${t.libres} place${t.libres>1?'s':''} libre${t.libres>1?'s':''} · ${t.phase==='attente'?'en attente':'partie en cours'} · ${t.target} pts${t.ver&&t.ver!==VER?' · version '+t.ver:''}</span><button class="btn mini" onclick="rejoindreTable('${t.n}',document.getElementById('inp-nom-ouv').value,true)">Rejoindre</button></li>`).join('')}</ul>`:'<p class="note">Aucune table ouverte pour le moment — créez la vôtre.</p>'))}
-    <div class="menu-opts"><button class="btn ghost" onclick="net.dernierNom=document.getElementById('inp-nom-ouv').value;creerTable('',false,true)">Créer une table ouverte</button><button class="btn ghost" onclick="listerTablesOuvertes()">Actualiser la liste</button></div>
-    <h3 class="bq-sep">Entre amis, avec un code</h3>`;
-    z.innerHTML=ouvertes+`<div class="lobby-2col"><div><h3>Créer une table</h3><p>Vous serez l'hôte : votre navigateur distribue et arbitre.</p>
-    <label class="lbl-inp">Code de table (optionnel)<input id="inp-code-hote" class="inp-nom" maxlength="12" placeholder="aléatoire si vide" value="${net.codePerso||''}"></label>
-    <button class="btn primaire" onclick="creerTable(document.getElementById('inp-code-hote').value)">Créer</button>
-    ${(function(){const sv=chargerPartie();return (sv&&sv.hote&&sv.etat&&sv.etat.phase!=='fin')?`<button class="btn ghost" onclick="rouvrirTable()">Rouvrir la table ${sv.hote} (partie en cours)</button>`:'';})()}
-    <p class="note">3 à 12 lettres/chiffres — pratique pour une table fixe (ex. JEUDI).</p></div>
-    <div><h3>Rejoindre</h3><label class="lbl-inp">Code<input id="inp-code" class="inp-nom" maxlength="12" placeholder="ABC123" value="${net.dernierCode||''}"></label>
-    <label class="lbl-inp">Votre nom<input id="inp-nom-inv" class="inp-nom" maxlength="14" value="${pseudoEnLigne()||net.dernierNom||''}"${pseudoEnLigne()?' readonly title="Votre pseudo"':''}></label>
-    <button class="btn primaire" onclick="rejoindreTable(document.getElementById('inp-code').value,document.getElementById('inp-nom-inv').value)">Rejoindre</button></div></div>
-    ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}<p class="note">Version ${VER} · Connexion directe entre navigateurs (WebRTC). Certains réseaux d'entreprise la bloquent ; testez d'abord en 4G/Wi-Fi domestique.</p>`;
+    const lo=net.tablesOuvertes,nomV=pseudoEnLigne()||net.dernierNom||nomJoueur(),ro=pseudoEnLigne()?' readonly title="Votre pseudo"':'';
+    const nom="document.getElementById('inp-nom-ouv').value";
+    const sv=chargerPartie(),rouvrir=(sv&&sv.hote&&sv.etat&&sv.etat.phase!=='fin')?`<button class="btn ghost" onclick="rouvrirTable()">Rouvrir la table ${sv.hote} (partie en cours)</button>`:'';
+    // trois chemins seulement ; le reste est replié dans « Plus d'options »
+    z.innerHTML=`<label class="lbl-inp">${pseudoEnLigne()?'Votre pseudo':'Votre nom \u00e0 la table'}<input id="inp-nom-ouv" class="inp-nom" maxlength="14" placeholder="Votre pr\u00e9nom" value="${nomV}"${ro}></label>
+    ${net.perdu&&net.dernierOuverte?`<p><button class="btn primaire" onclick="rejoindreTable('${net.dernierOuverte}',${nom},true)">Reprendre ma place \u00e0 la table n\u00b0 ${net.dernierOuverte}</button></p>`:''}
+    <div class="lobby-choix">
+      <button class="acc-carte acc-principal" id="lobby-rapide" onclick="partieRapide(${nom})"><span class="acc-ico">\u26a1</span><span class="acc-txt"><b>Partie rapide</b><i>Avec d'autres joueurs, tout de suite \u2014 l'IA tient les places vides</i></span></button>
+      <button class="acc-carte" id="lobby-amis" onclick="net.dernierNom=${nom};creerTable('')"><span class="acc-ico">\u263a</span><span class="acc-txt"><b>Jouer avec des amis</b><i>Votre table priv\u00e9e : vous les invitez par un lien ou depuis vos amis</i></span></button>
+      <div class="acc-carte lobby-code"><span class="acc-ico">#</span><span class="acc-txt"><b>Rejoindre avec un code</b><span class="lobby-code-l"><input id="inp-code" class="inp-nom" maxlength="12" placeholder="Code de la table" value="${net.dernierCode||''}" onkeydown="if(event.key==='Enter')document.getElementById('btn-rejoindre-code').click()"><button class="btn primaire" id="btn-rejoindre-code" onclick="rejoindreTable(document.getElementById('inp-code').value,${nom})">Rejoindre</button></span></span></div>
+    </div>
+    ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}
+    <details class="cat-sys" id="lobby-plus"${net.lobbyPlus?' open':''} ontoggle="net.lobbyPlus=this.open">
+      <summary>Plus d'options \u2014 parties ouvertes, code de table choisi</summary>
+      <h3>Parties ouvertes</h3><p class="note">Des tables sans code, que tout le monde peut rejoindre.</p>
+      ${net.sonde?'<p class="note">Recherche des tables\u2026</p>':(lo===null?'':(lo.length?`<ul class="ouv-liste">${lo.map(t=>`<li><span><b>Table ${t.n}</b> \u2014 ${t.hote} \u00b7 ${t.libres} place${t.libres>1?'s':''} libre${t.libres>1?'s':''} \u00b7 ${t.phase==='attente'?'en attente':'partie en cours'} \u00b7 ${t.target} pts${t.ver&&t.ver!==VER?' \u00b7 version '+t.ver:''}</span><button class="btn mini" onclick="rejoindreTable('${t.n}',${nom},true)">Rejoindre</button></li>`).join('')}</ul>`:'<p class="note">Aucune table ouverte pour le moment.</p>'))}
+      <div class="menu-opts"><button class="btn ghost" onclick="net.dernierNom=${nom};creerTable('',false,true)">Cr\u00e9er une table ouverte</button><button class="btn ghost" onclick="listerTablesOuvertes()">Actualiser la liste</button></div>
+      <h3>Table priv\u00e9e avec un code choisi</h3>
+      <label class="lbl-inp">Code (3 \u00e0 12 lettres ou chiffres, ex. JEUDI)<input id="inp-code-hote" class="inp-nom" maxlength="12" placeholder="al\u00e9atoire si vide" value="${net.codePerso||''}"></label>
+      <div class="menu-opts"><button class="btn ghost" onclick="net.dernierNom=${nom};creerTable(document.getElementById('inp-code-hote').value)">Cr\u00e9er la table</button>${rouvrir}</div>
+      <p class="note">Version ${VER} \u00b7 Connexion directe entre navigateurs (WebRTC). Certains réseaux d'entreprise la bloquent ; testez d'abord en 4G/Wi-Fi domestique.</p>`;
   }
 }
 function rouvrirTable(){
@@ -3417,12 +3457,15 @@ function finBienvenue(){
   for(const q of [1,2,3])iaNiveaux[q]=lv;
   try{localStorage.setItem('bc.bienvenue','1');}catch(e){}
   sauverPrefs();try{renderAll();}catch(e){}
-  ouvreAccueil();
-  proposerCompte();
+  // présentation revue en cours de partie : on revient simplement à l'accueil
+  if(partieEntamee()||net.mode){ouvreAccueil();return;}
+  fermeAccueil();try{ferme();}catch(e){}
+  jouerDirect();
+  log('\u2660 Premi\u00e8re partie : touchez la couleur puis la valeur pour annoncer, ou \u00ab Passer \u00bb. Le bouton \u2302 Accueil vous ram\u00e8ne aux autres modes de jeu.');
 }
 // invitation à créer son compte, une seule fois (premier lancement, ou joueur déjà installé jamais connecté)
-function proposerCompte(){
-  try{if(compteConnecte()||localStorage.getItem('bc.invitCompte')==='1')return;localStorage.setItem('bc.invitCompte','1');}catch(e){return;}
+function proposerCompte(force){
+  try{if(compteConnecte())return;if(!force){if(localStorage.getItem('bc.invitCompte')==='1')return;localStorage.setItem('bc.invitCompte','1');}}catch(e){return;}
   ouvre('<h2>Créez votre compte <span class="tag">recommandé</span></h2><p>Gratuit, en un geste. Il vous permet de :</p><ul>'
     +'<li>jouer <b>en ligne</b> et choisir votre <b>pseudo</b> ;</li><li>ajouter vos <b>amis</b> et recevoir leurs invitations ;</li><li>retrouver votre <b>progression</b> et vos <b>achats</b> sur tous vos appareils.</li></ul>'
     +'<p class="note">Contre l\'ordinateur, le compte reste facultatif.</p>'
@@ -3443,7 +3486,7 @@ function ouvreAccueil(garderFenetre){
     carte('fermeAccueil();ouvreEnLigne()','\u2665',net.mode==='hote'?'G\u00e9rer ma table':'Ma table',net.mode==='hote'?'Inviter, placer ou exclure un joueur, fermer la table':'Voir la table ou la quitter');
   else if(state&&state.jour&&state.phase!=='resultat')h+=carte('fermeAccueil()','\u25b6','Continuer la donne du jour','Elle est en cours','acc-principal');
   else if(entamee)h+=carte('fermeAccueil()','\u25b6','Reprendre la partie','Nous '+state.scoreNous+' \u2013 Eux '+state.scoreEux+' \u00b7 partie en '+state.target+' points','acc-principal');
-  if(!enTable)h+=carte('fermeAccueil();ouvreMenu()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Objectif, niveau des adversaires, syst\u00e8me d\'annonces, ambiance',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
+  if(!enTable)h+=carte('fermeAccueil();jouerDirect()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Partie en '+cibleJeu()+' points, avec vos r\u00e9glages \u00b7 <a id="acc-reglages" onclick="event.stopPropagation();fermeAccueil();ouvreMenu()">modifier les r\u00e9glages</a>',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
   if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis'+(texteEssaiLigne()?' \u00b7 '+texteEssaiLigne():''));
   if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
     h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
@@ -3461,11 +3504,30 @@ function ouvreAccueil(garderFenetre){
     if(st.donnes){prog='<div class="acc-prog">'+(st.parties?('<span><b>'+(st.gagnees||0)+'</b> partie'+((st.gagnees||0)>1?'s':'')+' gagn\u00e9e'+((st.gagnees||0)>1?'s':'')+' sur '+st.parties+'</span>'):'')+'<span><b>'+st.donnes+'</b> donne'+(st.donnes>1?'s':'')+' jou\u00e9e'+(st.donnes>1?'s':'')+'</span>'+(st.capots?'<span><b>'+st.capots+'</b> capot'+(st.capots>1?'s':'')+'</span>':'')+'</div>';}}catch(e){}
   h+=prog+'<div class="acc-pied"><a id="acc-guide" href="guide.html" target="_blank" rel="noopener">Mode d\'emploi et FAQ</a> \u00b7 <a id="acc-avis" onclick="donnerAvis()">Donner mon avis</a> \u00b7 <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a> \u00b7 <a href="conditions.html" target="_blank" rel="noopener">Conditions</a> \u00b7 <a href="mentions-legales.html" target="_blank" rel="noopener">Mentions l\u00e9gales</a></div><div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
   a.innerHTML=h;a.classList.remove('cache');
+  // l'invitation au compte vient après la première donne jouée, pas avant
+  if(!garderFenetre&&!enTable)try{if((JSON.parse(localStorage.getItem('bc.stats')||'{}').donnes||0)>=1)proposerCompte();}catch(e){}
 }
 function donnerAvis(){
   let ecran='';try{ecran=screen.width+'x'+screen.height;}catch(e){}
   const corps='Mon avis sur Belote Contr\u00e9e :\n\n\n\n---\nVersion '+VER+' \u00b7 \u00e9cran '+ecran+'\n'+(typeof navigator!=='undefined'?navigator.userAgent:'');
   try{location.href='mailto:arverveine@gmail.com?subject='+encodeURIComponent('Belote Contr\u00e9e '+VER+' \u2014 mon avis')+'&body='+encodeURIComponent(corps);}catch(e){}
+}
+// « Jouer contre l'ordinateur » : la partie part tout de suite, avec les derniers réglages (ils restent modifiables dans « Nouvelle partie »)
+function cibleJeu(){return (state&&[1000,2000,3000].includes(+state.target))?+state.target:2000;}
+function jouerDirect(){
+  if(net.mode)return;
+  const t=cibleJeu();
+  if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;}
+  if(partieEntamee()&&state.phase!=='fin'&&!state.jour){demanderAbandon('nouvellePartie('+t+')');return;}
+  ferme();nouvellePartie(t);
+}
+// menu de l'en-tête sur téléphone : les boutons de l'en-tête, en liste
+function ouvrePlus(){
+  let h='<h2>Menu</h2><div class="plus-liste">';
+  ['btn-menu','btn-ligne','btn-coach','btn-appr','btn-annonces','btn-regles'].forEach(function(id){const b=document.getElementById(id);
+    if(!b||b.classList.contains('cache')||b.style.display==='none'||b.hidden)return;
+    h+='<button class="btn ghost'+(b.classList.contains('on')?' on':'')+'" id="plus-'+id.slice(4)+'" onclick="ferme();document.getElementById(\''+id+'\').click()">'+esc(b.textContent)+'</button>';});
+  ouvre(h+'</div><p class="note">Belote Contr\u00e9e '+VER+'</p>');
 }
 function fermeAccueil(){const a=document.getElementById('accueil');if(a)a.classList.add('cache');}
 function ouvreFinPartie(){
@@ -3481,7 +3543,7 @@ function ouvreFinPartie(){
     (best?'<li>Meilleur contrat : <b>'+(best.val==='CAPOT'?'Capot':best.val)+' '+SYM[best.suit]+'</b>'+(best.coef>1?' contr\u00e9':'')+'</li>':'')+'</ul>';}
   const invite=net.mode==='invite';
   ouvre('<div class="fin-partie '+(nul?'':(gagne?'gagne':'perdu'))+'"><h2>'+(nul?'Partie nulle':(gagne?'Victoire !':'D\u00e9faite'))+'</h2>'+
-    '<p class="fin-score"><span>Nous <b>'+n+'</b></span><i>\u2013</i><span>Eux <b>'+e+'</b></span></p><p class="note">Partie en '+state.target+' points.</p>'+det+'<div id="pro-msg" class="note"></div>'+
+    '<p class="fin-score"><span>Nous <b>'+n+'</b></span><i>\u2013</i><span>Eux <b>'+e+'</b></span></p><p class="note">Partie en '+state.target+' points.</p>'+det+(compteConnecte()||net.mode?'':'<p class="note fin-compte"><a id="fin-compte" onclick="proposerCompte(true)">Cr\u00e9ez votre compte</a> (gratuit) pour garder vos r\u00e9sultats sur tous vos appareils et jouer en ligne.</p>')+'<div id="pro-msg" class="note"></div>'+
     '<div class="menu-opts">'+(invite?'':'<button class="btn primaire" onclick="ferme();nouvellePartie('+state.target+')">Rejouer</button>')+
     '<button class="btn ghost" onclick="partagerFin()">Partager</button><button class="btn ghost" onclick="ferme();ouvreAccueil()">Accueil</button></div></div>');
   son('fin');
@@ -3514,11 +3576,11 @@ function pluriel(v,mot){return v+' '+mot+(v>1?'s':'');}
 function pointsJour(jour){
   const r=lireJours()[jour];if(!r)return '';
   const m=r.n+' point'+(r.n>1?'s':'')+' marqu\u00e9'+(r.n>1?'s':'');
-  return r.pn==null?m:(m+', '+pluriel(r.pn,'fait')+' aux cartes');            // sans pn : résultat enregistré avant la v83
+  return r.pn==null?m:(m+', '+pluriel(r.pn,'point')+' aux cartes');            // sans pn : résultat enregistré avant la v83
 }
 function detailJour(jour){
   const r=lireJours()[jour];if(!r)return '';
-  return 'Contrat '+r.c+' annonc\u00e9 par '+(r.p==='NOUS'?'votre camp':'les adversaires')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+' \u00b7 adversaires : '+pluriel(r.e,'point')+' marqu\u00e9'+(r.e>1?'s':'')+(r.pe!=null?', '+pluriel(r.pe,'fait')+' aux cartes':'');
+  return 'Contrat '+r.c+' annonc\u00e9 par '+(r.p==='NOUS'?'votre camp':'les adversaires')+', '+(r.r?'r\u00e9ussi':'chut\u00e9')+' \u00b7 adversaires : '+pluriel(r.e,'point')+' marqu\u00e9'+(r.e>1?'s':'')+(r.pe!=null?', '+pluriel(r.pe,'point')+' aux cartes':'');
 }
 function libelleDate(jour){try{const p=jour.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});}catch(e){return jour;}}
 // donne du jour entre amis : chacun envoie son premier résultat, le serveur classe le joueur et ses amis
@@ -3536,7 +3598,7 @@ function chargerClassementJour(jour){
     const amis=j.lignes.filter(function(l){return !l.moi;});
     if(!amis.length){z.innerHTML='Ajoutez des amis (« Mes amis ») pour comparer vos résultats chaque jour.';return true;}
     let rang=0;z.innerHTML='<ol class="classement-jour">'+j.lignes.map(function(l){if(l.res)rang++;
-      return '<li class="'+(l.moi?'moi':'')+'"><b>'+(l.res?rang+'.':'\u2014')+'</b> '+esc(texteSur(l.nom,14))+(l.moi?' (vous)':'')+' <span>'+(l.res?pluriel(l.res.n,'point')+' marqu\u00e9'+(l.res.n>1?'s':'')+' \u00b7 '+pluriel(l.res.pn,'fait')+' aux cartes':'pas encore jou\u00e9e')+'</span></li>';}).join('')+'</ol>';
+      return '<li class="'+(l.moi?'moi':'')+'"><b>'+(l.res?rang+'.':'\u2014')+'</b> '+esc(texteSur(l.nom,14))+(l.moi?' (vous)':'')+' <span>'+(l.res?pluriel(l.res.n,'point')+' marqu\u00e9'+(l.res.n>1?'s':'')+' \u00b7 '+pluriel(l.res.pn,'point')+' aux cartes':'pas encore jou\u00e9e')+'</span></li>';}).join('')+'</ol>';
     return true;
   }).catch(function(){const z=document.getElementById('classement-jour');if(z)z.textContent='Classement indisponible pour le moment.';return false;});
 }
@@ -3589,10 +3651,10 @@ function lanceDonneDuJour(force){
 }
 function finJour(){const t=(state&&state.target)||2000;nouvellePartie(t);sauverPartie();ouvreAccueil();}
 function ouvreEnLigne(){if(!net.mode&&refusLigne())return;
-  if(!net.mode&&compteConnecte()&&!AMIS.pseudo){
+  if(!net.mode&&compteConnecte()&&!AMIS.pseudo&&!net.pseudoPlusTard){
     if(AMIS.charge){ouvreChoixPseudo(ouvreEnLigne);return;}
     // fiche pas encore lue : on ouvre le salon tout de suite, le pseudo sera demandé dès la réponse du serveur
-    rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo&&!net.mode&&document.getElementById('lobby-zone'))ouvreChoixPseudo(ouvreEnLigne);});
+    rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo&&!net.mode&&!net.pseudoPlusTard&&document.getElementById('lobby-zone'))ouvreChoixPseudo(ouvreEnLigne);});
   }if(!net.mode&&!proActif())try{lireDroitsCompte();}catch(e){}ouvre('<h2>Jouer en ligne</h2>'+(texteEssaiLigne()?'<p class="note">\u2726 Essai gratuit : '+texteEssaiLigne()+', puis abonnement.</p>':'')+'<div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
 
 /* ===== MODALES ===== */
@@ -3620,8 +3682,10 @@ function ouvreChoixPseudo(suite,modifier){
   const propose=AMIS.pseudo||String(nomJoueur()||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,14);
   ouvre('<h2>'+(modifier?'Changer de pseudo':'Choisissez votre pseudo')+'</h2><p>Votre pseudo est votre nom dans les parties en ligne. Il est <b>unique</b> : vos amis vous trouvent grâce à lui.</p>'
     +'<label class="lbl-inp">Pseudo<input id="inp-pseudo" class="inp-nom" maxlength="14" autocomplete="off" autocapitalize="off" value="'+esc(propose)+'"></label><p class="note">3 à 14 caractères : lettres, chiffres, espace, point, tiret.</p>'
-    +'<div class="menu-opts"><button class="btn primaire" id="btn-pseudo" onclick="validerPseudo()">Valider</button>'+(modifier?'<button class="btn ghost" onclick="ferme()">Annuler</button>':'')+'</div><div id="pro-msg" class="note"></div>');
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-pseudo" onclick="validerPseudo()">Valider</button>'+(modifier?'<button class="btn ghost" onclick="ferme()">Annuler</button>':'<button class="btn ghost" id="btn-pseudo-tard" onclick="pseudoPlusTard()">Plus tard</button>')+'</div><div id="pro-msg" class="note"></div>');
 }
+// « Plus tard » : on joue sous son prénom ; le pseudo ne sera plus demandé de la session
+function pseudoPlusTard(){const s=net.suitePseudo;net.suitePseudo=null;net.pseudoPlusTard=true;ferme();if(typeof s==='function')s();}
 function validerPseudo(){
   const v=String((document.getElementById('inp-pseudo')||{}).value||'').replace(/\s+/g,' ').trim();
   if(v.length<3||v.length>14){majCompteMsg('Le pseudo doit compter de 3 à 14 caractères.');return Promise.resolve(false);}
@@ -3727,6 +3791,7 @@ function lireLienAmi(){
     if(c.length!==6)return;try{history.replaceState(null,'',location.pathname);}catch(e){}
     localStorage.setItem('bc.amiEnAttente',c);}catch(e){}
 }
+function amiEnAttente(){try{return !!localStorage.getItem('bc.amiEnAttente');}catch(e){return false;}}
 function traiterAmiEnAttente(){
   let c='';try{c=localStorage.getItem('bc.amiEnAttente')||'';}catch(e){}
   if(!c)return;
@@ -3840,17 +3905,17 @@ function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 function ouvreAnnonces(){ouvre(`<h2>Annonces <span class="tag">convention partenaire</span></h2>
 <div class="menu-opts"><button class="btn ghost" onclick="ouvreCatalogueSys()">\ud83d\udcda Catalogue des systèmes</button><button class="btn ghost" onclick="ouvreQuiz()">\ud83c\udfaf Quiz d'annonces</button><button class="btn ghost" onclick="ouvreEditeurSys()">\u270e \u00c9diteur de syst\u00e8mes</button></div>
 <p>Systèmes en cours — votre camp : <b>${SYSTEMES[state.sysNous||SYS_DEFAUT].nom}</b> · adversaires : <b>${SYSTEMES[state.sysEux||SYS_DEFAUT].nom}</b> (réglables dans « Partie »).</p>
-${(state.sysNous||SYS_DEFAUT)==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. Une surench\u00e8re de +10 sert \u00e0 garder la main : le partenaire n\u2019y r\u00e9pond pas (\u00e0 partir de +20, il peut r\u00e9pondre).</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo détaillé ci-dessous décrit la <b>Convention maison</b>, pour référence.</p>`)}
+${(state.sysNous||SYS_DEFAUT)==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. Une surench\u00e8re de +10 sert \u00e0 garder la main : le partenaire n\u2019y r\u00e9pond pas (\u00e0 partir de +20, il peut r\u00e9pondre).</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo de la <b>Convention maison</b> reste consultable plus bas, replié.</p>`)}
 ${(state.sysEux||SYS_DEFAUT)!=='maison'&&(state.sysEux||SYS_DEFAUT)!==(state.sysNous||SYS_DEFAUT)?(MEMO_SYS[state.sysEux]||''):''}
-<h3>Premier tour — demandes</h3><div class="ann-grid">
+${(state.sysNous||SYS_DEFAUT)==='maison'?'':'<details class="cat-sys memo-maison"><summary>M\u00e9mo de la Convention maison (pour r\u00e9f\u00e9rence)</summary>'}<h3>Premier tour — demandes</h3><div class="ann-grid">
 <div class="ann-card"><span class="v">80</span><span class="tag">demande</span><div class="dem">V + 2 autres atouts + 1 As d'une autre couleur (ou V + 3 autres atouts, l'atout de plus remplaçant l'As) — ou 9 + 3 autres atouts + 1 As (ou 9 + 4 autres atouts). « Je cherche des atouts. »</div><div class="rep"><b>Réponses :</b> Passe = pas de V ni 9 · +10 = 9 + 1 atout, <i>ou</i> 3 atouts sans le 9 · +20 = 9 + 3 atouts, <i>ou</i> le V, <i>ou</i> force ailleurs (change de partenaire).</div></div>
 <div class="ann-card"><span class="v">90</span><span class="tag">demande</span><div class="dem">V + 9 + au moins un autre atout + 1 As d'une autre couleur — ou V + 9 + 2 autres atouts sans As (l'atout supplémentaire remplace l'As).</div><div class="rep"><b>Réponses :</b> Passe = pas d'atout · +10 (100) = 2 atouts · +20 (110) = 3 atouts · +30 (120) = 4 atouts.</div></div>
 <div class="ann-card"><span class="v">100</span><span class="tag">demande</span><div class="dem">Maître à l'atout : V + 9 + As + 10. Au 1ᵉʳ tour je cherche les As.</div><div class="rep"><b>Réponse :</b> +10 par As (hors atout).</div></div></div>
 <h3>Bicolore — deux couleurs</h3><p>Maître dans deux couleurs ; je cherche les As manquants pour le <b>capot</b>. La valeur nomme la 2ᵉ couleur, la 1ʳᵉ est l'atout annoncé :</p>
 <div class="ann-grid"><div class="ann-card"><span class="v">110</span> atout + <span class="rouge-t">♥ Cœur</span></div><div class="ann-card"><span class="v">120</span> atout + <span class="noir-t">♣ Trèfle</span></div><div class="ann-card"><span class="v">130</span> atout + <span class="rouge-t">♦ Carreau</span></div></div>
 <p class="note">Si l'atout est déjà la couleur codée, la 2ᵉ couleur bascule sur ♠ Pique (ex. 120 ♣ → ♣ + ♠).</p>
-<h3>Appels en défausse</h3>${[['votre camp',modeAppelNous],['les adversaires',modeAppelEux]].map(([qui,md])=>md==='indirect'?`<p><b>Appel indirect</b> pour ${qui} : une petite défausse (7, 8, 9) montre l'As de la <b>couleur sœur</b> — petite ♣ = As de ♠, petite ♦ = As de ♥, etc.</p>`:`<p><b>Appel direct</b> pour ${qui} : une petite défausse (7, 8, 9) montre l'As <b>de cette couleur même</b> — petite ♣ = « j'ai l'As de ♣, joue trèfle ».</p>`).join('')}<p class="note">Réglables séparément dans « Nouvelle partie ». Chaque camp émet et lit selon sa propre convention ; le coach vous signale ceux de votre camp.</p>
-<h3>Deuxième tour</h3><p>Après la première réponse, si la maîtrise à l'atout est <b>assurée</b> (V + 9 dans le camp), les partenaires continuent de se répondre en montrant leurs plis maîtres : <b>un As = +10</b>, <b>un As + 10 de la même couleur = +20</b>. Sans certitude de maîtrise : on en reste là.</p>`);}
+<h3>Deuxième tour</h3><p>Après la première réponse, si la maîtrise à l'atout est <b>assurée</b> (V + 9 dans le camp), les partenaires continuent de se répondre en montrant leurs plis maîtres : <b>un As = +10</b>, <b>un As + 10 de la même couleur = +20</b>. Sans certitude de maîtrise : on en reste là.</p>${(state.sysNous||SYS_DEFAUT)==='maison'?'':'</details>'}
+<h3>Appels en défausse</h3>${[['votre camp',modeAppelNous],['les adversaires',modeAppelEux]].map(([qui,md])=>md==='indirect'?`<p><b>Appel indirect</b> pour ${qui} : une petite défausse (7, 8, 9) montre l'As de la <b>couleur sœur</b> — petite ♣ = As de ♠, petite ♦ = As de ♥, etc.</p>`:`<p><b>Appel direct</b> pour ${qui} : une petite défausse (7, 8, 9) montre l'As <b>de cette couleur même</b> — petite ♣ = « j'ai l'As de ♣, joue trèfle ».</p>`).join('')}<p class="note">Réglables séparément dans « Nouvelle partie ». Chaque camp émet et lit selon sa propre convention ; le coach vous signale ceux de votre camp.</p>`);}
 /* ===== MODULE COACH — gratuit / payant =====
    Le JEU est entièrement gratuit et illimité : parties, IA, mode en ligne, règles.
    Le module Coach (IA Expert, conseils en direct, analyse de donne, quiz d'annonces, éditeur de
@@ -4406,7 +4471,7 @@ function apresConnexion(u){
   return synchroniserCompte().then(function(){
     // le prénom de joueur déjà choisi (ici ou sur un autre appareil) passe avant le nom du compte Google
     if(NOM[0]===DEFAUT_NOMS[0]&&COMPTE.nom){NOM[0]=nomPropre(COMPTE.nom.split(' ')[0],0);net.dernierNom=NOM[0];sauverPrefs();pousserCompte();try{renderAll();}catch(e){}}
-    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo)ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();}});});
+    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo&&amiEnAttente())ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();}});});
 }
 function connecterCompte(){
   if(COMPTE.occupe)return Promise.resolve(false);
@@ -4811,7 +4876,7 @@ function expertEnJeu(){return [1,2,3].some(function(q){return niveauEffectif(q)=
 function majBoutonsAide(){
   try{
     const c=document.getElementById('btn-coach');if(c){c.textContent='Coach : '+(state.coach?'on':'off');c.classList.toggle('on',!!state.coach);}
-    const rq=document.getElementById('btn-risque');if(rq){rq.textContent='Nord : '+NOM_RISQUE[state.risque||'normal']+(proActif()?'':' \u2726');rq.classList.toggle('cache',net.mode==='invite'||!partenaireIA()||!!state.jour);}
+    const rq=document.getElementById('btn-risque');if(rq){rq.textContent='Style de Nord : '+NOM_RISQUE[state.risque||'normal']+(proActif()?'':' \u2726');rq.classList.toggle('cache',net.mode==='invite'||!partenaireIA()||!!state.jour);}
     const a=document.getElementById('btn-appr');if(a){a.textContent='Apprentissage : '+(state.appr?'on':'off');a.classList.toggle('on',!!state.appr);}
   }catch(e){}
 }
