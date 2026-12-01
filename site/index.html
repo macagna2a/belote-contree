@@ -597,7 +597,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v131"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v131</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v132"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v132</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -710,7 +710,7 @@ function explicQualite(){
    +'<li>Dans les deux cas, en réponse au 80 : « 9 + 1 atout » ne compte ni le 7 ni le 8, et « 3 atouts sans le 9 » demande au moins 14 points. Sous le seuil, l\'ouverture libre reste possible si les levées y sont, mais <b>jamais sans le Valet ni le 9 d\'atout</b> (sauf 5 atouts avec l\'As).</li></ul>'
    +'<p>Mesuré sur 40 000 donnes, les 5 systèmes : <b>souple</b> = un peu moins de chutes (16,3 % au lieu de 16,8 %) pour autant de points ; <b>stricte</b> = encore moins de chutes (16 %), mais on laisse plus de contrats à l\'adversaire, soit 1 à 2 points de moins par donne. Le réglage vaut pour l\'ordinateur (partenaire et adversaires), le Coach et le quiz.</p>';
 }
-function seuilsQualite(){try{return regles.atouts==='stricte'?QUAL_STRICTE:QUAL;}catch(e){return QUAL;}}
+function seuilsQualite(){try{return (regles.atouts==='stricte'&&compteConnecte())?QUAL_STRICTE:QUAL;}catch(e){return QUAL;}}       // réglage réservé aux comptes (grille validée)
 let CTXO={p:0,excl:null};
 function reglesNouvelles(p){try{return typeof BANC_NOUV!=='function'||BANC_NOUV(p);}catch(e){return true;}}
 function couleursAdverses(p){const x=new Set();try{if(p==null||!state||!state.auction)return x;
@@ -2148,7 +2148,7 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   if(expertRefuse)setTimeout(function(){refusFonction('IA de niveau Expert');},0);
   else if(normalRefuse)setTimeout(function(){ouvreLimiteNormal();},0);
   const sr=document.getElementById('sel-reussi');if(sr&&['contrat','total'].includes(sr.value))regles.reussi=sr.value;
-  const sq=document.getElementById('sel-qualite');if(sq&&['souple','stricte'].includes(sq.value))regles.atouts=sq.value;
+  const sq=document.getElementById('sel-qualite');if(sq&&!sq.disabled&&compteConnecte()&&['souple','stricte'].includes(sq.value))regles.atouts=sq.value;
   const sd=document.getElementById('sel-defm');if(sd)regles.defMarque=(sd.value==='oui');
   const scb2=document.getElementById('sel-ctrbloq');if(scb2)regles.contreBloque=(scb2.value!=='non');
   const sbd=document.getElementById('sel-beldef');if(sbd)regles.beloteDef=(sbd.value!=='non');
@@ -2884,7 +2884,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v131';
+const VER='v132';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3704,7 +3704,7 @@ function ouvreLancement(){
     +'<h3>Niveau des joueurs de l\'ordinateur</h3><div class="menu-opts" id="lc-niv">'+b('lanceChoixNiv','debutant','D\u00e9butant',lanceNiv==='debutant','lc-debutant')+b('lanceChoixNiv','normal',libelleNormal(),lanceNiv==='normal','lc-normal')
     +b('lanceChoixNiv','expert','Expert \u2726'+(proActif()?'':(essaiEnCours()?' \u00b7 essai':(bonusDispo('expert')?' \u00b7 1 partie test':''))),lanceNiv==='expert','lc-expert')+'</div>'
     +'<p class="note lc-expert-note">\u2726 <b>IA Expert</b> : avant chaque carte, l\u2019ordinateur simule des centaines de donnes possibles et calcule exactement les fins de coup. Le vrai d\u00e9fi'+(proActif()?'.':(essaiEnCours()?' \u2014 compris dans votre essai.':(bonusDispo('expert')?' \u2014 1 partie test offerte.':' \u2014 avec l\u2019abonnement.')))+'</p>'
-    +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 atouts : <b>'+(regles.atouts==='stricte'?'stricte':'souple')+'</b>. Le reste (syst\u00e8me, comptage, appels, noms, ambiance) est dans tous les r\u00e9glages.':'')+'</p>'
+    +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 atouts : <b>'+((regles.atouts==='stricte'&&compteConnecte())?'stricte':'souple')+'</b>. Le reste (syst\u00e8me, comptage, appels, noms, ambiance) est dans tous les r\u00e9glages.':'')+'</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-lancer" onclick="lancerDepuisLancement()">\u25b6 Lancer la partie</button><button class="btn ghost" id="lc-reglages" onclick="lanceCible=null;lanceNiv=null;ouvreMenu()">\u2699 Tous les r\u00e9glages</button></div>');
 }
 function lanceChoixCible(t){lanceCible=+t;ouvreLancement();}
@@ -4092,7 +4092,7 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||SYS_DEFAUT)===x.id)?'selected':''} >${x.nom}${sysPermis(x.id)?'':' \u2726'}</option>`).join('')}</select></label>
 <label>Appels — nous<select id="sel-appel" class="inp-nom"><option value="indirect" ${modeAppelNous==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelNous==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Appels — adversaires<select id="sel-appel-eux" class="inp-nom"><option value="indirect" ${modeAppelEux==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelEux==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
-<label>Qualité des atouts exigée<select id="sel-qualite" class="inp-nom"><option value="souple" ${regles.atouts!=='stricte'?'selected':''}>Souple (recommandé)</option><option value="stricte" ${regles.atouts==='stricte'?'selected':''}>Stricte</option></select></label>
+<label>Qualité des atouts exigée<select id="sel-qualite" class="inp-nom"${compteConnecte()?'':' disabled'}><option value="souple" ${regles.atouts!=='stricte'||!compteConnecte()?'selected':''}>Souple (recommandé)</option><option value="stricte" ${regles.atouts==='stricte'&&compteConnecte()?'selected':''}>Stricte</option></select></label>${compteConnecte()?'':'<p class="note" id="qualite-compte">\u2726 Choisir la qualit\u00e9 des atouts demande un <a onclick="ouvreCompte()">compte gratuit</a> ; sans compte, elle reste \u00ab souple \u00bb.</p>'}
 <div class="note" style="grid-column:1/-1">${explicQualite()}</div>
 <label>Groupées/Dégroupées — réponses<select id="sel-grdg" class="inp-nom" onchange="majDescGrdg()"><option value="groupees" ${styleGrDg==='groupees'?'selected':''}>Groupées (force)</option><option value="degroupees" ${styleGrDg==='degroupees'?'selected':''}>Dégroupées (longueur)</option></select></label>
 <p id="desc-grdg" class="note" style="grid-column:1/-1">${descGrdg(styleGrDg)}</p>
