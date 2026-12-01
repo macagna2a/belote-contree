@@ -16,6 +16,8 @@ const SITE = 'https://belote-verveine.netlify.app/';
 const SKU_ABONNEMENT = 'coach';
 const MARGE = 2 * 86400000;            // deux jours de marge après l'échéance (paiement du renouvellement en cours)
 const prix = (sku) => prixCentimes(sku);
+// micro-entreprise en franchise en base : mention obligatoire sur les reçus et factures
+const MENTION_TVA = 'TVA non applicable, art. 293 B du CGI';
 const NOMS = { coach: 'Abonnement Belote Contrée — 3 mois (jeu en ligne, Coach, niveau Expert)' };
 const NOMS_SYS = { maison: 'Convention maison', das: '80, 2 As', petitjeu: 'Petit jeu', grdg: 'Groupées / Dégroupées' };
 const nomArticle = (sku) => NOMS[sku] || (sku.indexOf('sysachat_') === 0 ? 'Système d\'annonces « ' + (NOMS_SYS[sku.slice(9)] || sku.slice(9)) + ' »' : sku.indexOf('syslibre_') === 0 ? 'Système d\'annonces personnel' : sku.indexOf('systeme_') === 0 ? 'Système d\'annonces supplémentaire' : sku.indexOf('pack_') === 0 ? 'Pack de thème ' + sku.slice(5) : 'Thème ' + sku.replace('_', ' '));
@@ -97,20 +99,20 @@ exports.handler = async (event) => {
       if (sku === SKU_ABONNEMENT && (d.famille || d.stripeExpire > t || d.coachExpire > t)) return G.rep(200, { ok: false, message: 'Vous avez déjà un abonnement en cours.' });
       if (sku !== SKU_ABONNEMENT && (d.famille || d.articles.includes(sku))) return G.rep(200, { ok: false, message: 'Vous possédez déjà cet article.' });
       const meta = { uid, sku, renonciation: new Date(t).toISOString() };
-      const ligne = { price_data: { currency: 'eur', unit_amount: prix(sku), product_data: { name: nomArticle(sku) } }, quantity: 1 };
+      const ligne = { price_data: { currency: 'eur', unit_amount: prix(sku), product_data: { name: nomArticle(sku), description: MENTION_TVA } }, quantity: 1 };
       if (sku === SKU_ABONNEMENT) ligne.price_data.recurring = { interval: 'month', interval_count: 3 };
       const s = await stripe('POST', 'checkout/sessions', {
         mode: sku === SKU_ABONNEMENT ? 'subscription' : 'payment',
         line_items: { 0: ligne },
         client_reference_id: uid,
         metadata: meta,
-        ...(sku === SKU_ABONNEMENT ? { subscription_data: { metadata: meta } } : { payment_intent_data: { metadata: meta } }),
+        ...(sku === SKU_ABONNEMENT ? { subscription_data: { metadata: meta, description: nomArticle(sku) + ' — ' + MENTION_TVA } } : { payment_intent_data: { metadata: meta, description: nomArticle(sku) + ' — ' + MENTION_TVA } }),
         ...(d.stripeClient ? { customer: d.stripeClient } : { customer_email: joueur.email || undefined }),
         ...(sku !== SKU_ABONNEMENT && !d.stripeClient ? { customer_creation: 'always' } : {}),
         locale: 'fr',
         success_url: SITE + '?paiement=ok&session={CHECKOUT_SESSION_ID}',
         cancel_url: SITE + '?paiement=annule',
-        custom_text: { submit: { message: 'Vous avez demandé l\'accès immédiat au contenu et renoncé à votre droit de rétractation de 14 jours (art. L221-28 du Code de la consommation). Conditions : ' + SITE + 'conditions.html' } },
+        custom_text: { submit: { message: 'Vous avez demandé l\'accès immédiat au contenu et renoncé à votre droit de rétractation de 14 jours (art. L221-28 du Code de la consommation). Conditions : ' + SITE + 'conditions.html. Prix nets : ' + MENTION_TVA + '.' } },
       });
       return G.rep(200, { ok: true, url: s.url });
     }
