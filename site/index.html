@@ -597,7 +597,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v129"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v129</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v130"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v130</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2188,7 +2188,7 @@ function clearBulles(){for(let p=0;p<4;p++){const el=document.querySelector('#s'
 function nouvellePartie(target){
   const enLigneHote=net.mode==='hote'&&Object.keys(net.conns).some(function(s){return !!net.conns[s];}),pid=Date.now().toString(36);
   if(enLigneHote&&!compterPartieLigne(net.code+'|'+pid)){refusLigne();return;}
-  state={pid:pid,scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||SYS_DEFAUT):SYS_DEFAUT,sysEux:state?(state.sysEux||SYS_DEFAUT):SYS_DEFAUT,risque:(state&&state.risque)||'normal',histoDonnes:[]};borneSys();if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
+  state={pid:pid,scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||SYS_DEFAUT):SYS_DEFAUT,sysEux:state?(state.sysEux||SYS_DEFAUT):SYS_DEFAUT,risque:(state&&state.risque)||'normal',histoDonnes:[]};borneSys();optionsParDefautApresEssai();try{majBadgePro();}catch(e){}if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
 function donne(){
   epoch++;busy=false;
   // essai du Coach épuisé : le Coach et l'Apprentissage s'arrêtent à la donne suivante (le jeu, lui, continue normalement)
@@ -2817,7 +2817,7 @@ function quizOuvert(){return droit('quiz');}
 function ouvreQuiz(garder){
   if(!proActif()&&!garder){
     if(!droit('quiz')){refusFonction('Quiz d\'annonces');return;}
-    if(!(essaiAccepte==='Quiz d\'annonces')){ouvreEssaiCoach('Quiz d\'annonces',function(){ouvreQuiz();},'quiz');return;}
+    if(!(essaiAccepte==='Quiz d\'annonces')&&!(essaiEnCours()&&essaiExplique())){ouvreEssaiCoach('Quiz d\'annonces',function(){ouvreQuiz();},'quiz');return;}
     essaiAccepte='';noterOptionEssai('quiz');
   }
   if(!garder)quizTire();
@@ -2884,7 +2884,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v129';
+const VER='v130';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3694,7 +3694,7 @@ let lanceCible=null,lanceNiv=null;
 function ouvreLancement(){
   if(net.mode)return;
   if(!lanceCible)lanceCible=cibleJeu();
-  if(!lanceNiv){const n=iaNiveaux[1]||'normal';lanceNiv=(n==='expert'&&!expertDisponible())?'normal':n;}
+  if(!lanceNiv){const n=iaNiveaux[1]||'normal';let remis=false;try{remis=localStorage.getItem('bc.apresEssaiRemis')==='1';}catch(e){}lanceNiv=(n==='expert'&&(!expertDisponible()||(testsSurDemande()&&!remis)))?'normal':n;}
   const b=function(f,v,lib,act,id){return '<button class="btn '+(act?'primaire':'ghost')+'"'+(id?' id="'+id+'"':'')+' onclick="'+f+'(\''+v+'\')">'+lib+'</button>';};
   let sys='';try{sys=SYSTEMES[state.sysNous||SYS_DEFAUT].nom;}catch(e){}
   ouvre('<h2>Nouvelle partie</h2><h3>Objectif</h3><div class="menu-opts" id="lc-cible">'+[1000,2000,3000].map(function(t){return b('lanceChoixCible',t,t+' points',t===lanceCible,'lc-'+t);}).join('')+'</div>'
@@ -3710,7 +3710,23 @@ function lancerDepuisLancement(){
   if(partieEntamee()&&state.phase!=='fin'&&!state.jour){demanderAbandon("appliquerLancement("+t+",'"+n+"')");return;}
   appliquerLancement(t,n);
 }
+// après l'essai, une partie test ne se dépense que sur demande : la première partie qui suit l'essai repart sans Coach, sans Apprentissage,
+// en niveau Normal, en Classique et avec Nord « normal » (sauf l'Expert choisi à l'instant sur l'écran de lancement)
+let expertChoisi=false;
+function testsSurDemande(){try{return compteConnecte()&&!proActif()&&PRO.partiesEssai<=0&&!net.mode;}catch(e){return false;}}
+function optionsParDefautApresEssai(){
+  // une seule fois, à la première partie après l'essai : on éteint ce qui restait allumé de l'essai
+  let fait=false;try{fait=localStorage.getItem('bc.apresEssaiRemis')==='1';}catch(e){}
+  if(fait||!testsSurDemande()){expertChoisi=false;return;}
+  try{localStorage.setItem('bc.apresEssaiRemis','1');}catch(e){}
+  state.coach=false;state.appr=false;state.coachee=false;
+  if(state.risque&&state.risque!=='normal')state.risque='normal';
+  for(const id of ['sysNous','sysEux']){const v=state[id];if(v&&v!=='classique'&&!estPersoId(v)&&!sysAchete(v)&&!sysAchete((v==='groupees'||v==='degroupees')?'grdg':v))state[id]='classique';}
+  if(!expertChoisi)for(const q of [1,2,3])if(iaNiveaux[q]==='expert')iaNiveaux[q]='normal';
+  expertChoisi=false;try{majBoutonsAide();}catch(e){}
+}
 function appliquerLancement(t,n){
+  expertChoisi=n==='expert';
   for(const q of [1,2,3])iaNiveaux[q]=n;
   if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;}
   ferme();nouvellePartie(t);sauverPrefs();proposerOptionEssai();
@@ -4242,7 +4258,7 @@ function majBadgePro(){borneSys();
     const b=document.getElementById('badge-pro');if(!b)return;
     if(proActif()){b.textContent='Coach \u2726';b.style.color='#c9a227';b.title='Coach et IA Expert actifs — touchez pour la boutique';}
     else if(!compteConnecte()){b.textContent='Essai gratuit';b.style.color='rgba(236,230,214,.55)';b.title='Cr\u00e9ez un compte : 5 parties avec tout ouvert';}
-    else if(essaiEnCours()){const n=PRO.partiesEssai;b.textContent='Essai : '+n+'/'+PARTIES_ESSAI;b.style.color='rgba(236,230,214,.55)';b.title=n?pluriel(n,'partie')+' d\'essai avec tout ouvert':'Derni\u00e8re partie d\'essai en cours';}
+    else if(essaiEnCours()){const n=PRO.partiesEssai;b.textContent=n?'Essai : '+n+'/'+PARTIES_ESSAI:'Essai : derni\u00e8re partie';b.style.color='rgba(236,230,214,.55)';b.title=n?pluriel(n,'partie')+' d\'essai avec tout ouvert':'Derni\u00e8re partie d\'essai en cours';}
     else{b.textContent='S\u2019abonner \u2726';b.style.color='#d08a6a';b.title='Essai termin\u00e9 \u2014 touchez pour voir l\'abonnement';}
   }catch(e){}
 }
@@ -4564,7 +4580,7 @@ const FIREBASE={apiKey:'AIzaSyB68FOLAyVbU9trMWJGtV5LgsPj6McqGOM',authDomain:'bel
 const FIREBASE_VER='12.6.0';
 const URL_COMPTE='/.netlify/functions/compte';
 let CODES_COMPTE_OBLIGATOIRE=true;         // un code ne s'utilise que connecté : une fois par compte, compté par le serveur
-const COMPTE={uid:null,nom:'',email:'',occupe:false};
+const COMPTE={uid:null,nom:'',email:'',occupe:false,suite:null};
 let backendC=null,pousseTimer=null;
 function compteConnecte(){return !!COMPTE.uid;}
 function backendCompte(){
@@ -4616,6 +4632,7 @@ function connecterMdp(){
     return apresConnexion(u);
   }).then(function(){COMPTE.occupe=false;
     if(net.suiteLigne){suiteLigne();return true;}
+    if(COMPTE.suite){ferme();return true;}
     try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}ouvreCompte();return true;
   }).catch(function(e){COMPTE.occupe=false;const c=(e&&e.code||'')+(e&&e.message||'');
     majCompteMsg(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?'Adresse ou mot de passe incorrect.':(/too-many/.test(c)?'Trop d\'essais : r\u00e9essayez dans quelques minutes.':'Connexion impossible : v\u00e9rifiez le r\u00e9seau.'));
@@ -4758,7 +4775,7 @@ function apresConnexion(u){
   return synchroniserCompte().then(function(){
     // le prénom de joueur déjà choisi (ici ou sur un autre appareil) passe avant le nom du compte Google
     if(NOM[0]===DEFAUT_NOMS[0]&&COMPTE.nom){NOM[0]=nomPropre(COMPTE.nom.split(' ')[0],0);net.dernierNom=NOM[0];sauverPrefs();pousserCompte();try{renderAll();}catch(e){}}
-    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo)ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();}});});
+    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo)ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();suiteConnexion();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();suiteConnexion();}});});
 }
 function connecterCompte(){
   if(COMPTE.occupe)return Promise.resolve(false);
@@ -4766,7 +4783,7 @@ function connecterCompte(){
   return backendCompte().then(function(b){return b.connecter();}).then(function(u){
     if(!u||!u.uid)throw new Error('annule');
     return apresConnexion(u);
-  }).then(function(){COMPTE.occupe=false;ouvreCompte();try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil(),ouvreCompte();}catch(e){}return true;})
+  }).then(function(){COMPTE.occupe=false;if(COMPTE.suite){ferme();return true;}ouvreCompte();try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil(),ouvreCompte();}catch(e){}return true;})
   .catch(function(e){COMPTE.occupe=false;
     const c=e&&e.code||'';
     majCompteMsg(/popup-closed|cancelled|annule/.test(c+(e&&e.message||''))?'Connexion annulée.':(/popup-blocked/.test(c)?'Votre navigateur a bloqué la fenêtre de connexion : autorisez les fenêtres pour ce site, puis réessayez.':(/network|Failed to fetch|import/i.test(c+(e&&e.message||''))?'Connexion impossible : vérifiez le réseau.':'Connexion impossible pour le moment.')));
@@ -4915,6 +4932,7 @@ function creerProduitsPlay(essai){
   return lot(0).then(fin).catch(function(){dire('Serveur injoignable.');return fin(false);});
 }
 function ouvreCompte(){
+  if(!compteConnecte())COMPTE.suite=null;      // connexion choisie depuis « Mon compte » : pas de fonction en attente
   const droits=function(){const c=PRO.compte;if(!c)return '';const l=[];
     if(c.famille)l.push('accès complet');if(c.offertExpire>Date.now())l.push('Coach offert jusqu\'au '+new Date(c.offertExpire).toLocaleDateString('fr-FR'));
     if(c.coachExpire>Date.now())l.push('abonnement Coach jusqu\'au '+new Date(c.coachExpire).toLocaleDateString('fr-FR'));if(c.stripeExpire>Date.now())l.push('abonnement Coach (site)'+(c.stripeAbo?' — renouvelé automatiquement, échéance':' jusqu\'au')+' '+new Date(c.stripeExpire).toLocaleDateString('fr-FR'));if(c.articles.length)l.push(c.articles.length+' article'+(c.articles.length>1?'s':'')+' de la boutique');
@@ -5222,10 +5240,15 @@ function ouvreCompteEssai(fonction){
   ouvre('<h2>Essai gratuit : 5 parties</h2>'+(fonction?'<p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>':'')
     +'<p>Cr\u00e9ez votre compte (gratuit) : pendant vos <b>5 premi\u00e8res parties</b>, tout est ouvert \u2014 Coach, IA Expert, tous les syst\u00e8mes d\'annonces, quiz, jeu en ligne et donne du jour.</p>'
     +'<p>Ensuite, le jeu contre l\'ordinateur reste gratuit et illimit\u00e9 avec le syst\u00e8me Classique ; l\'abonnement ('+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois) garde tout ouvert.</p>'
-    +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" onclick="COMPTE.suite=null;ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
 }
 // fonctions réservées : invité → compte ; compte sans droit → abonnement
-function refusFonction(fonction){if(!compteConnecte())ouvreCompteEssai(fonction);else ouvreDeblocage(fonction);}
+function refusFonction(fonction){if(!compteConnecte()){COMPTE.suite=SUITE_CONNEXION[fonction]||null;ouvreCompteEssai(fonction);}else ouvreDeblocage(fonction);}
+// après une connexion demandée par une fonction réservée, on ouvre directement cette fonction
+const SUITE_CONNEXION={'Partie coach\u00e9e':function(){lancerPartieCoachee();},'Quiz d\'annonces':function(){ouvreQuiz();},'Donne comment\u00e9e':function(){lanceDemo();},
+  'Donne du jour':function(){lanceDonneDuJour();},'Conseils en direct':function(){if(!state.coach)toggleCoach();},'Apprentissage et analyse de donne':function(){if(!state.appr)toggleAppr();},
+  'Style du partenaire':function(){changerRisque();},'\u00c9diteur de syst\u00e8mes':function(){ouvreEditeurSys();},'IA de niveau Expert':function(){lanceNiv='expert';ouvreLancement();}};
+function suiteConnexion(){const s=COMPTE.suite;COMPTE.suite=null;if(typeof s!=='function')return;try{ferme();fermeAccueil();s();}catch(e){}}
 function coachAutorise(){
   if(proActif()||essaiEnCours())return true;
   if(!state)return false;
