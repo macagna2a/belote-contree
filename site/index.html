@@ -596,7 +596,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v120"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v120</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v121"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v121</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -700,7 +700,16 @@ function decodeBicolore(value,trump){const coded=VAL_TO_CODED[value];return{trum
    Sous le seuil, l'ouverture libre reste possible si les levées y sont. Seuils mesurés en donnes appariées. */
 // seuils mesurés (banc apparié, 5 systèmes, 40 000 donnes) : t80 3 et réponses 3/14 = autant de points, moins de chutes ;
 // plus strict (t80 10, t90 3) fait chuter moins mais laisse trop de contrats à l'adversaire (-1 à -2 points par donne)
-const QUAL={t80:3,t90:0,rep9:3,rep3:14};
+const QUAL={t80:3,t90:0,rep9:3,rep3:14},QUAL_STRICTE={t80:10,t90:3,rep9:3,rep3:14};
+// au choix du joueur (réglages, rubrique Annonces) : « souple » (recommandé) ou « stricte » (plus propre, moins de contrats)
+function explicQualite(){
+  return '<p><b>Qualité des atouts.</b> Les cartes que l\'annonce promet (le Valet ou le 9) restent obligatoires ; ce réglage dit combien doivent valoir <b>les autres atouts</b> (V 20, 9 14, As 11, 10 10, R 4, D 3, 8 et 7 à 0).</p>'
+   +'<ul><li><b>Souple (recommandé)</b> : pas que des petits atouts. Pour un 80, les autres atouts valent au moins 3 points : V-8-7 n\'ouvre pas, V-D-7 ou V-R-8 oui. Pour le 90, V + 9 + n\'importe quel atout.</li>'
+   +'<li><b>Stricte</b> : l\'As ou le 10 à côté (au moins 10 points). V-R-7 n\'ouvre plus 80, V-As-7 ou V-10-8 oui. Pour le 90, le 3ᵉ atout doit être au moins la Dame : V-9-7 n\'ouvre plus 90.</li>'
+   +'<li>Dans les deux cas, en réponse au 80 : « 9 + 1 atout » ne compte ni le 7 ni le 8, et « 3 atouts sans le 9 » demande au moins 14 points. Sous le seuil, l\'ouverture libre reste possible si les levées y sont.</li></ul>'
+   +'<p>Mesuré sur 40 000 donnes, les 5 systèmes : <b>souple</b> = un peu moins de chutes (16,3 % au lieu de 16,8 %) pour autant de points ; <b>stricte</b> = encore moins de chutes (16 %), mais on laisse plus de contrats à l\'adversaire, soit 1 à 2 points de moins par donne. Le réglage vaut pour l\'ordinateur (partenaire et adversaires), le Coach et le quiz.</p>';
+}
+function seuilsQualite(){try{return regles.atouts==='stricte'?QUAL_STRICTE:QUAL;}catch(e){return QUAL;}}
 let CTXO={p:0,excl:null};
 function reglesNouvelles(p){try{return typeof BANC_NOUV!=='function'||BANC_NOUV(p);}catch(e){return true;}}
 function couleursAdverses(p){const x=new Set();try{if(p==null||!state||!state.auction)return x;
@@ -710,9 +719,10 @@ function qualiteAtoutOK(hand,b){
   const k=String(b.kind||''),v=bidRank(b.value);
   if(k==='libre80'||k==='das80'||k==='bicolore'||v>=100)return true;   // l'ouverture libre juge les levées ; 100 et plus exigent déjà les gros atouts
   const V=has(hand,b.suit,'V'),N=has(hand,b.suit,'9');let pts=ptsAtout(hand,b.suit);
-  if(v===90){if(V)pts-=20;if(N)pts-=14;return pts>=QUAL.t90;}
+  const Q=seuilsQualite();
+  if(v===90){if(V)pts-=20;if(N)pts-=14;return pts>=Q.t90;}
   if(V)pts-=20;else if(N)pts-=14;
-  return pts>=QUAL.t80;
+  return pts>=Q.t80;
 }
 function ouvPermise(b,hand){
   if(!b)return false;const p=CTXO.p;if(!reglesNouvelles(p))return true;
@@ -770,8 +780,8 @@ function conventionResponse(hand,open){
     if(hV)return{value:100,suit:S,detail:`j'ai le Valet d'${SYM[S]}`};
     if(h9&&t.length>=4)return{value:100,suit:S,detail:`le 9 + 3 atouts d'${SYM[S]}`};
     const nouv=reglesNouvelles(CTXO.p),pts=ptsAtout(hand,S);
-    if(h9&&t.length>=2&&(!nouv||pts-14>=QUAL.rep9))return{value:90,suit:S,detail:`le 9 + 1 atout d'${SYM[S]}`};
-    if(!h9&&t.length>=3&&(!nouv||pts>=QUAL.rep3))return{value:90,suit:S,detail:`3 atouts d'${SYM[S]} sans le 9`};
+    if(h9&&t.length>=2&&(!nouv||pts-14>=seuilsQualite().rep9))return{value:90,suit:S,detail:`le 9 + 1 atout d'${SYM[S]}`};
+    if(!h9&&t.length>=3&&(!nouv||pts>=seuilsQualite().rep3))return{value:90,suit:S,detail:`3 atouts d'${SYM[S]} sans le 9`};
     if(t.length===0){for(const X of SUITS){if(X===S)continue;if(has(hand,X,'V')&&has(hand,X,'9')&&trumpsOf(hand,X).length>=3)return{value:90,suit:X,change:true,detail:`aucun atout à ${SYM[S]}, mais V+9 à ${SYM[X]} — je change`};}}
     return null;}
   if(open.kind==='90'){const n=trumpsOf(hand,S).length;if(n>=4)return{value:120,suit:S,detail:`4 atouts d'${SYM[S]}`};if(n===3)return{value:110,suit:S,detail:`3 atouts d'${SYM[S]}`};if(n===2)return{value:100,suit:S,detail:`2 atouts d'${SYM[S]}`};return null;}
@@ -2116,6 +2126,7 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
     iaNiveaux[q]=e.value;}}
   if(expertRefuse)setTimeout(function(){ouvreDeblocage('IA de niveau Expert');},0);
   const sr=document.getElementById('sel-reussi');if(sr&&['contrat','total'].includes(sr.value))regles.reussi=sr.value;
+  const sq=document.getElementById('sel-qualite');if(sq&&['souple','stricte'].includes(sq.value))regles.atouts=sq.value;
   const sd=document.getElementById('sel-defm');if(sd)regles.defMarque=(sd.value==='oui');
   const scb2=document.getElementById('sel-ctrbloq');if(scb2)regles.contreBloque=(scb2.value!=='non');
   const sbd=document.getElementById('sel-beldef');if(sbd)regles.beloteDef=(sbd.value!=='non');
@@ -2854,8 +2865,8 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v120';
-let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
+const VER='v121';
+let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
 const aStockage=(typeof localStorage!=='undefined');
@@ -2876,7 +2887,7 @@ function chargerPrefs(){
     if(p.iaNiveaux)for(const q of [1,2,3])if(['debutant','normal','expert'].includes(p.iaNiveaux[q]))iaNiveaux[q]=p.iaNiveaux[q];
     net.codePerso=codePropre(p.codePerso);net.dernierCode=codePropre(p.dernierCode);net.dernierNom=String(p.dernierNom||'').slice(0,14);
     if(typeof p.montrerInterp==='boolean')montrerInterp=p.montrerInterp;
-    if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(typeof p.regles.contreBloque==='boolean')regles.contreBloque=p.regles.contreBloque;if(typeof p.regles.beloteDef==='boolean')regles.beloteDef=p.regles.beloteDef;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
+    if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(['souple','stricte'].includes(p.regles.atouts))regles.atouts=p.regles.atouts;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(typeof p.regles.contreBloque==='boolean')regles.contreBloque=p.regles.contreBloque;if(typeof p.regles.beloteDef==='boolean')regles.beloteDef=p.regles.beloteDef;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
     if(typeof p.sonOn==='boolean')sonOn=p.sonOn;
     quatreCouleurs=(p.quatreCouleurs===true);grandesCartes=(p.grandesCartes===true);appliquerConfort();
     if(['lente','normale','rapide'].includes(p.vitesseJeu))vitesseJeu=p.vitesseJeu;if(['normale','grande','tresgrande'].includes(p.tailleTexte))tailleTexte=p.tailleTexte;appliquerVitesse();appliquerTexte();
@@ -3622,7 +3633,7 @@ function ouvreLancement(){
   ouvre('<h2>Nouvelle partie</h2><h3>Objectif</h3><div class="menu-opts" id="lc-cible">'+[1000,2000,3000].map(function(t){return b('lanceChoixCible',t,t+' points',t===lanceCible,'lc-'+t);}).join('')+'</div>'
     +'<h3>Niveau des joueurs de l\'ordinateur</h3><div class="menu-opts" id="lc-niv">'+b('lanceChoixNiv','debutant','D\u00e9butant',lanceNiv==='debutant','lc-debutant')+b('lanceChoixNiv','normal','Normal',lanceNiv==='normal','lc-normal')
     +b('lanceChoixNiv','expert','Expert \u2726'+(proActif()?'':' \u00b7 essai : '+pluriel(PRO.essaisExpert,'partie')),lanceNiv==='expert','lc-expert')+'</div>'
-    +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 ':'')+'<a id="lc-reglages" onclick="lanceCible=null;lanceNiv=null;ouvreMenu()">tous les r\u00e9glages</a> (syst\u00e8me, comptage, noms, ambiance\u2026)</p>'
+    +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 atouts : <b>'+(regles.atouts==='stricte'?'stricte':'souple')+'</b> \u00b7 ':'')+'<a id="lc-reglages" onclick="lanceCible=null;lanceNiv=null;ouvreMenu()">tous les r\u00e9glages</a> (syst\u00e8me, comptage, noms, ambiance\u2026)</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-lancer" onclick="lancerDepuisLancement()">\u25b6 Lancer la partie</button></div>');
 }
 function lanceChoixCible(t){lanceCible=+t;ouvreLancement();}
@@ -3958,6 +3969,8 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||SYS_DEFAUT)===x.id)?'selected':''} ${sysPermis(x.id)?'':'disabled'}>${x.nom}${sysPermis(x.id)?'':' (abonnés)'}</option>`).join('')}</select></label>
 <label>Appels — nous<select id="sel-appel" class="inp-nom"><option value="indirect" ${modeAppelNous==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelNous==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Appels — adversaires<select id="sel-appel-eux" class="inp-nom"><option value="indirect" ${modeAppelEux==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelEux==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
+<label>Qualité des atouts exigée<select id="sel-qualite" class="inp-nom"><option value="souple" ${regles.atouts!=='stricte'?'selected':''}>Souple (recommandé)</option><option value="stricte" ${regles.atouts==='stricte'?'selected':''}>Stricte</option></select></label>
+<div class="note" style="grid-column:1/-1">${explicQualite()}</div>
 <label>Groupées/Dégroupées — réponses<select id="sel-grdg" class="inp-nom" onchange="majDescGrdg()"><option value="groupees" ${styleGrDg==='groupees'?'selected':''}>Groupées (force)</option><option value="degroupees" ${styleGrDg==='degroupees'?'selected':''}>Dégroupées (longueur)</option></select></label>
 <p id="desc-grdg" class="note" style="grid-column:1/-1">${descGrdg(styleGrDg)}</p>
 </div>
@@ -4024,6 +4037,7 @@ ${(state.sysNous||SYS_DEFAUT)==='maison'?'':'<details class="cat-sys memo-maison
 <div class="ann-grid"><div class="ann-card"><span class="v">110</span> atout + <span class="rouge-t">♥ Cœur</span></div><div class="ann-card"><span class="v">120</span> atout + <span class="noir-t">♣ Trèfle</span></div><div class="ann-card"><span class="v">130</span> atout + <span class="rouge-t">♦ Carreau</span></div></div>
 <p class="note">Si l'atout est déjà la couleur codée, la 2ᵉ couleur bascule sur ♠ Pique (ex. 120 ♣ → ♣ + ♠).</p>
 <h3>Deuxième tour</h3><p>Après la première réponse, si la maîtrise à l'atout est <b>assurée</b> (V + 9 dans le camp), les partenaires continuent de se répondre en montrant leurs plis maîtres : <b>un As = +10</b>, <b>un As + 10 de la même couleur = +20</b>. Sans certitude de maîtrise : on en reste là.</p>${(state.sysNous||SYS_DEFAUT)==='maison'?'':'</details>'}
+<h3>Qualité des atouts — réglage : ${regles.atouts==='stricte'?'stricte':'souple'}</h3><div class="note">${explicQualite()}<p>À changer dans « Nouvelle partie », tous les réglages, rubrique Annonces.</p></div>
 <h3>Appels en défausse</h3>${[['votre camp',modeAppelNous],['les adversaires',modeAppelEux]].map(([qui,md])=>md==='indirect'?`<p><b>Appel indirect</b> pour ${qui} : une petite défausse (7, 8, 9) montre l'As de la <b>couleur sœur</b> — petite ♣ = As de ♠, petite ♦ = As de ♥, etc.</p>`:`<p><b>Appel direct</b> pour ${qui} : une petite défausse (7, 8, 9) montre l'As <b>de cette couleur même</b> — petite ♣ = « j'ai l'As de ♣, joue trèfle ».</p>`).join('')}<p class="note">Réglables séparément dans « Nouvelle partie ». Chaque camp émet et lit selon sa propre convention ; le coach vous signale ceux de votre camp.</p>`);}
 /* ===== MODULE COACH — gratuit / payant =====
    Le JEU est entièrement gratuit et illimité : parties, IA, mode en ligne, règles.
