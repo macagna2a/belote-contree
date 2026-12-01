@@ -596,7 +596,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v117"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v117</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v118"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v118</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2529,7 +2529,7 @@ function interpAffichee(){
 function toggleInterp(){montrerInterp=!montrerInterp;sauverPrefs();renderPlaque();}
 function toggleAppr(){
   if(net.mode==='invite')return;
-  if(!state.appr&&!accesCoach('Apprentissage et analyse de donne'))return;
+  if(!state.appr&&!accesCoach('Apprentissage et analyse de donne',toggleAppr))return;
   state.appr=!state.appr;sauverPrefs();const b=document.getElementById('btn-appr');b.textContent='Apprentissage : '+(state.appr?'on':'off');b.classList.toggle('on',state.appr);renderBarre();}
 let quiz={main:null,type:'ouverture',ouvSuit:null,bonnes:0,total:0};
 const KIND80={maison:'80',classique:'cl80',das:'das80',petitjeu:'pj80',grdg:'gr80'};
@@ -2726,7 +2726,7 @@ function validerImport(){
   persoSys.push(s);enregistrerPerso(s);sauverSystemes();ouvreEditeurSys();
 }
 function ouvreQuiz(garder){
-  if(!accesCoach('Quiz d\'annonces'))return;
+  if(!accesCoach('Quiz d\'annonces',garder?null:function(){ouvreQuiz();}))return;
   if(!garder)quizTire();
   const sy=SYSTEMES[(state&&state.sysNous)||SYS_DEFAUT];
   const cartes=quiz.main.map(c=>`<span class="qz-c ${(c.s==='C'||c.s==='K')?'r':''}">${c.r}${SYM[c.s]}</span>`).join(' ');
@@ -2790,7 +2790,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v117';
+const VER='v118';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3680,12 +3680,13 @@ function pseudoEnLigne(){return (compteConnecte()&&AMIS.pseudo)?AMIS.pseudo:'';}
 function ouvreChoixPseudo(suite,modifier){
   net.suitePseudo=suite||null;
   const propose=AMIS.pseudo||String(nomJoueur()||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,14);
-  ouvre('<h2>'+(modifier?'Changer de pseudo':'Choisissez votre pseudo')+'</h2><p>Votre pseudo est votre nom dans les parties en ligne. Il est <b>unique</b> : vos amis vous trouvent grâce à lui.</p>'
+  ouvre('<h2>'+(modifier?'Changer de pseudo':'Choisissez votre pseudo')+'</h2><p>Votre pseudo est votre nom dans les parties en ligne. Il est <b>unique</b> : vos amis vous trouvent grâce à lui et peuvent vous inviter à leur table, même si vous n\u2019avez encore jamais joué en ligne.</p>'
     +'<label class="lbl-inp">Pseudo<input id="inp-pseudo" class="inp-nom" maxlength="14" autocomplete="off" autocapitalize="off" value="'+esc(propose)+'"></label><p class="note">3 à 14 caractères : lettres, chiffres, espace, point, tiret.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-pseudo" onclick="validerPseudo()">Valider</button>'+(modifier?'<button class="btn ghost" onclick="ferme()">Annuler</button>':'<button class="btn ghost" id="btn-pseudo-tard" onclick="pseudoPlusTard()">Plus tard</button>')+'</div><div id="pro-msg" class="note"></div>');
 }
-// « Plus tard » : on joue sous son prénom ; le pseudo ne sera plus demandé de la session
-function pseudoPlusTard(){const s=net.suitePseudo;net.suitePseudo=null;net.pseudoPlusTard=true;ferme();if(typeof s==='function')s();}
+// « Plus tard » : à la connexion, on continue sans pseudo (il sera redemandé en allant en ligne) ;
+// en allant en ligne, on joue sous son prénom et le pseudo n'est plus redemandé de la session
+function pseudoPlusTard(){const s=net.suitePseudo;net.suitePseudo=null;if(s===ouvreEnLigne)net.pseudoPlusTard=true;ferme();if(typeof s==='function')s();}
 function validerPseudo(){
   const v=String((document.getElementById('inp-pseudo')||{}).value||'').replace(/\s+/g,' ').trim();
   if(v.length<3||v.length>14){majCompteMsg('Le pseudo doit compter de 3 à 14 caractères.');return Promise.resolve(false);}
@@ -3875,7 +3876,7 @@ ${proActif()?'':'<p class="note">Le système <b>Classique</b> est celui de tous.
 <p class="note">« Enregistrer » applique tous les réglages à la partie en cours · « Nouvelle partie » les applique et redistribue. En ligne (hôte), les invités reçoivent le tout automatiquement.</p>`);
 }
 function lanceDemo(){
-  if(!accesCoach('Donne comment\u00e9e'))return;
+  if(!accesCoach('Donne comment\u00e9e',lanceDemo))return;
   ferme();modeDemo=true;demoAttente=null;demoAuto=false;
   nouvellePartie(state?state.target:2000);
   log('\u2014 Donne comment\u00e9e : les quatre mains sont d\u00e9voil\u00e9es dans le journal, chaque coup est expliqu\u00e9.');
@@ -3977,11 +3978,28 @@ function consommerEssai(){
 }
 // Autorise une fonction du Coach, ou ouvre l'écran de déblocage. Ne consomme rien :
 // l'essai se décompte en fin de donne, et seulement si le Coach a réellement servi.
-function accesCoach(fonction){
+// Sans abonnement, un clic sur une fonction du Coach ouvre d'abord la fenêtre de l'essai gratuit (ce qu'il reste,
+// ce qu'apporte l'abonnement) ; « Essayer gratuitement » relance la fonction demandée.
+let essaiAccepte='',relanceEssai=null,fonctionEssai='';
+function accesCoach(fonction,relance){
   if(proActif())return true;
+  if(essaiAccepte&&essaiAccepte===fonction){essaiAccepte='';return PRO.essais>0;}
+  if(PRO.essais>0&&typeof relance==='function'){ouvreEssaiCoach(fonction,relance);return false;}
   if(PRO.essais>0)return true;
   ouvreDeblocage(fonction);
   return false;
+}
+function ouvreEssaiCoach(fonction,relance){
+  chargerPrix();fonctionEssai=fonction;
+  relanceEssai=function(){essaiAccepte=fonction;relance();};
+  const n=essaisRestants();
+  ouvre('<h2>Coach \u2726 \u2014 essai gratuit</h2><p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>'
+    +'<p>Le Coach fait partie de l\u2019abonnement (<b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>). Sans abonnement, vous pouvez l\u2019essayer gratuitement :</p>'
+    +'<ul class="pro-liste"><li><b>'+pluriel(n,'donne')+' de Coach</b> sur '+ESSAIS_OFFERTS+' \u2014 conseils en direct, apprentissage et analyse, partie coach\u00e9e, quiz et donne comment\u00e9e. Une donne est d\u00e9compt\u00e9e quand elle est jou\u00e9e jusqu\u2019au bout avec le Coach ou l\u2019Apprentissage.</li>'
+    +'<li><b>'+pluriel(PRO.essaisExpert,'partie')+' contre l\u2019IA Expert</b> sur '+PARTIES_EXPERT_OFFERTES+'</li>'
+    +'<li><b>'+pluriel(PRO.essaisLigne,'partie')+' en ligne</b> sur '+PARTIES_LIGNE_OFFERTES+'</li></ul>'
+    +'<p>L\u2019abonnement rend tout cela illimit\u00e9, et ajoute le style du partenaire, tous les syst\u00e8mes d\u2019annonces et l\u2019\u00e9diteur de syst\u00e8mes. Contre l\u2019ordinateur, le jeu reste gratuit et illimit\u00e9.</p>'
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-essai" onclick="ferme();if(relanceEssai)relanceEssai()">Essayer gratuitement</button><button class="btn ghost" id="btn-essai-abo" onclick="ouvreDeblocage(fonctionEssai)">Voir l\u2019abonnement</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');
 }
 function majBadgePro(){borneSys();
   try{
@@ -4471,7 +4489,7 @@ function apresConnexion(u){
   return synchroniserCompte().then(function(){
     // le prénom de joueur déjà choisi (ici ou sur un autre appareil) passe avant le nom du compte Google
     if(NOM[0]===DEFAUT_NOMS[0]&&COMPTE.nom){NOM[0]=nomPropre(COMPTE.nom.split(' ')[0],0);net.dernierNom=NOM[0];sauverPrefs();pousserCompte();try{renderAll();}catch(e){}}
-    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo&&amiEnAttente())ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();}});});
+    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo)ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();}});});
 }
 function connecterCompte(){
   if(COMPTE.occupe)return Promise.resolve(false);
@@ -4762,14 +4780,14 @@ if(typeof window!=='undefined'){
 }
 function lancerPartieCoachee(){
   if(net.mode)return;
-  if(!accesCoach('Partie coach\u00e9e'))return;
+  if(!accesCoach('Partie coach\u00e9e',lancerPartieCoachee))return;
   const enCours=state&&!state.jour&&!modeDemo&&state.phase!=='attente'&&(state.scoreNous+state.scoreEux>0||(state.auction&&state.auction.length>0)||state.trickCount>0||(state.trick&&state.trick.length>0));
   if(!enCours)nouvellePartie((state&&state.target)||2000);
   state.coach=true;state.appr=true;sauverPrefs();majBoutonsAide();renderAll();
   log('\ud83c\udf93 Partie coach\u00e9e : le Coach vous conseille \u00e0 chaque annonce et chaque carte, et l\u2019Apprentissage note vos coups pour l\u2019analyse en fin de donne.');
 }
 function toggleCoach(){if(net.mode==='invite')return;
-  if(!state.coach&&!accesCoach('Conseils en direct'))return;
+  if(!state.coach&&!accesCoach('Conseils en direct',toggleCoach))return;
   state.coach=!state.coach;sauverPrefs();document.getElementById('btn-coach').textContent='Coach : '+(state.coach?'on':'off');document.getElementById('btn-coach').classList.toggle('on',state.coach);renderBarre();renderMainSud();}
 document.getElementById('btn-menu').onclick=ouvreMenu;
 document.getElementById('btn-regles').onclick=ouvreRegles;
