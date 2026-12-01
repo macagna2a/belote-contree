@@ -592,11 +592,12 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   #barre .mini{min-width:40px;height:36px;font-size:13px}
 }
 .lobby-choix{display:grid;gap:10px;margin:10px 0}.lobby-choix .acc-carte{width:100%}.lobby-code{cursor:default}.lobby-code-l{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.lobby-code-l .inp-nom{flex:1 1 120px;min-width:0;width:auto;margin:0}.lobby-code-l .btn{flex:0 0 auto}
+.coach-table{margin:10px 0 4px}.coach-table .btn{margin-left:6px}
 </style>
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v125"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v125</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v126"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v126</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2185,6 +2186,7 @@ function nouvellePartie(target){
 function donne(){
   epoch++;busy=false;
   // essai du Coach épuisé : le Coach et l'Apprentissage s'arrêtent à la donne suivante (le jeu, lui, continue normalement)
+  if(net.mode==='hote'&&!net.coachTable&&(state.coach||state.appr)){state.coach=false;state.appr=false;try{majBoutonsAide();}catch(e){}}
   if((state.coach||state.appr)&&!coachAutorise()&&!net.mode){state.coach=false;state.appr=false;state.finEssaiVue=true;try{majBoutonsAide();}catch(e){}setTimeout(function(){try{if(!document.getElementById('voile').classList.contains('cache'))return;ouvreDeblocage('Coach');}catch(e){}},900);}
   // donne du jour : mêmes mains pour tous ; si tout le monde passe, la redonne suivante est elle aussi la même pour tous
   const deck=state.jour?melangeGraine(newDeck(),graineJour(state.jour)+(state.jourTirage=(state.jourTirage||0)+1)-1):shuffle(newDeck());state.hands=[[],[],[],[]];
@@ -2597,6 +2599,7 @@ function interpAffichee(){
 function toggleInterp(){montrerInterp=!montrerInterp;sauverPrefs();renderPlaque();}
 function toggleAppr(){
   if(net.mode==='invite')return;
+  if(net.mode==='hote'&&!net.coachTable&&!state.appr){toggleCoach();return;}
   if(!state.appr&&!accesCoach('Apprentissage et analyse de donne',toggleAppr))return;
   state.appr=!state.appr;sauverPrefs();const b=document.getElementById('btn-appr');b.textContent='Apprentissage : '+(state.appr?'on':'off');b.classList.toggle('on',state.appr);renderBarre();}
 let quiz={main:null,type:'ouverture',ouvSuit:null,bonnes:0,total:0};
@@ -2875,7 +2878,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v125';
+const VER='v126';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3016,7 +3019,26 @@ function vuePour(g){
     lastResult:res,
     marque:(function(){const m=marqueDe(net.code);return m?(swap?{n:m.e,e:m.n}:{n:m.n,e:m.e}):null;})(),
     dernierPli:state.dernierPli?{pts:state.dernierPli.pts,gagnant:rotSiege(state.dernierPli.gagnant,g),
-      plays:state.dernierPli.plays.map(pl=>({p:rotSiege(pl.p,g),card:pl.card}))}:null};
+      plays:state.dernierPli.plays.map(pl=>({p:rotSiege(pl.p,g),card:pl.card}))}:null,
+    coachOK:!!net.coachTable,
+    // Coach autorisé : enchères, cartes jouées, renonces et systèmes (tout est public à la table)
+    publique:net.coachTable?{auction:(state.auction||[]).map(b=>({type:b.type,value:b.value,suit:b.suit,player:rotSiege(b.player,g),team:T(b.team),kind:b.kind,isOpening:!!b.isOpening,sur:!!b.sur,second:b.second})),
+      seen:(state.seen||[]).map(c=>({s:c.s,r:c.r})),voids:[0,1,2,3].map(i=>Object.assign({},(state.voids||[])[(g+i)%4]||{})),
+      sysNous:swap?(state.sysEux||SYS_DEFAUT):(state.sysNous||SYS_DEFAUT),sysEux:swap?(state.sysNous||SYS_DEFAUT):(state.sysEux||SYS_DEFAUT)}:null};
+}
+// informations publiques reçues de l'hôte, nettoyées (l'hôte n'est pas une source de confiance pour le code)
+function publiqueValide(pb){
+  const carteOK=c=>c&&SUITS.includes(c.s)&&RANKS.includes(c.r);
+  const r={auction:[],seen:[],voids:[{},{},{},{}],sysNous:SYS_DEFAUT,sysEux:SYS_DEFAUT};
+  if(!pb||typeof pb!=='object')return r;
+  if(Array.isArray(pb.auction))r.auction=pb.auction.slice(0,60).filter(b=>b&&['bid','pass','contre','surcontre'].includes(b.type)&&[0,1,2,3].includes(b.player)).map(b=>({type:b.type,player:b.player,team:b.team==='EUX'?'EUX':'NOUS',
+    value:(b.value==='CAPOT'||VALEURS.includes(b.value))?b.value:undefined,suit:SUITS.includes(b.suit)?b.suit:undefined,second:SUITS.includes(b.second)?b.second:undefined,
+    kind:typeof b.kind==='string'?b.kind.replace(/[^\w]/g,'').slice(0,16):undefined,isOpening:b.isOpening===true,sur:b.sur===true}));
+  if(Array.isArray(pb.seen))r.seen=pb.seen.slice(0,32).filter(carteOK).map(c=>({s:c.s,r:c.r}));
+  if(Array.isArray(pb.voids)&&pb.voids.length===4)r.voids=pb.voids.map(v=>{const o={};if(v&&typeof v==='object')for(const k of SUITS)if(v[k]===true)o[k]=true;return o;});
+  if(SYSTEMES[pb.sysNous]&&!SYSTEMES[pb.sysNous].perso)r.sysNous=pb.sysNous;
+  if(SYSTEMES[pb.sysEux]&&!SYSTEMES[pb.sysEux].perso)r.sysEux=pb.sysEux;
+  return r;
 }
 function construireEtatInvite(v){
   const st={phase:v.phase,turn:v.turn,dealer:v.dealer,taker:v.taker,atout:v.atout,coef:v.coef,surcontre:v.surcontre,cb:v.cb!==false,pid:v.pid,
@@ -3025,8 +3047,11 @@ function construireEtatInvite(v){
     trick:v.trick,trickCount:v.trickCount,histo:v.histo,auction:[],passes:0,
     scoreNous:v.scoreNous,scoreEux:v.scoreEux,ptsNous:v.ptsNous,ptsEux:v.ptsEux,plisNous:v.plisNous,plisEux:v.plisEux,
     journal:v.journal.slice(),lastResult:v.lastResult,dernierPli:v.dernierPli,marque:v.marque||null,
-    ui:{},coach:false,appr:false,mcConseil:null,spectateur:!!v.spect,histoDonnes:[],
+    ui:{},coach:false,appr:false,mcConseil:null,spectateur:!!v.spect,histoDonnes:[],coachOK:v.coachOK===true,
     seen:[],voids:[{},{},{},{}],defausses:[[],[],[],[]],snapCour:null,snapPrec:null,belotePlayer:null,beloteCount:0,leader:null};
+  if(st.coachOK&&v.publique){const pb=publiqueValide(v.publique);st.auction=pb.auction;st.seen=pb.seen;st.voids=pb.voids;st.sysNous=pb.sysNous;st.sysEux=pb.sysEux;}
+  // le Coach de l'invité : à sa demande, si l'hôte l'autorise et s'il y a droit (abonné ou en essai)
+  st.coach=!!(net.coachInvite&&st.coachOK&&!st.spectateur&&(proActif()||essaiEnCours()));
   if(Array.isArray(st.hands[0])&&st.hands[0].length)sortHand(st.hands[0],st.atout);
   return st;
 }
@@ -3318,7 +3343,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
     const code=ouverte?String(emplacement):(perso||codeAleatoire());
     net.peer=new Peer(idTable(code,ouverte));
     const garde=setTimeout(()=>{if(net.mode!=='hote'){net.statut='Le service de mise en relation ne répond pas (réseau qui bloque le WebRTC ?). Réessayez, ou changez de réseau (4G).';majLobby();}},9000);
-    net.peer.on('open',()=>{clearTimeout(garde);net.mode='hote';net.code=code;net.ouverte=!!ouverte;net.statut='';garderEcran();sauverPrefs();annoncerTableAbonne();if(reprise){renderAll();log('Table '+code+' rouverte — la partie reprend, vos invités peuvent rejoindre.');}else{entrerAttente();log(ouverte?'Table ouverte n° '+code+' créée — elle apparaît dans la liste des parties ouvertes. En attente des joueurs.':'Table en ligne créée — code '+code+'. En attente des joueurs.');}majChat();majLobby();});
+    net.peer.on('open',()=>{clearTimeout(garde);net.mode='hote';net.code=code;net.ouverte=!!ouverte;net.statut='';if(!reprise)net.coachTable=false;if(!net.coachTable&&state){state.coach=false;state.appr=false;majBoutonsAide();}garderEcran();sauverPrefs();annoncerTableAbonne();if(reprise){renderAll();log('Table '+code+' rouverte — la partie reprend, vos invités peuvent rejoindre.');}else{entrerAttente();log(ouverte?'Table ouverte n° '+code+' créée — elle apparaît dans la liste des parties ouvertes. En attente des joueurs.':'Table en ligne créée — code '+code+'. En attente des joueurs.');}majChat();majLobby();});
     net.peer.on('error',e=>{
       if(e&&e.type==='unavailable-id'&&ouverte){          // emplacement pris : on essaie le suivant
         clearTimeout(garde);try{net.peer.destroy();}catch(x){}net.peer=null;
@@ -3453,6 +3478,15 @@ function quitterTable(){
   if(etaitInvite||etaitHoteAttente){nouvellePartie(state?state.target:2000);}
   majChat();majLobby();renderAll();
 }
+// Coach à la table en ligne : l'hôte décide (interdit par défaut) ; autorisé, chacun l'allume pour lui s'il y a droit
+function coachEnLigneOK(){if(!net.mode)return true;if(net.mode==='hote')return !!net.coachTable;return !!(state&&state.coachOK);}
+function basculerCoachTable(){
+  if(net.mode!=='hote')return;
+  net.coachTable=!net.coachTable;
+  if(!net.coachTable&&state){state.coach=false;state.appr=false;majBoutonsAide();}
+  log(net.coachTable?'\u2726 L\u2019h\u00f4te autorise le Coach \u00e0 cette table : chacun peut l\u2019allumer pour lui (abonn\u00e9s et joueurs en essai).':'\u2726 L\u2019h\u00f4te interdit le Coach \u00e0 cette table.');
+  try{netDiffuser();}catch(e){}renderAll();majLobby();
+}
 function majLobby(){
   const z=document.getElementById('lobby-zone');if(!z)return;
   if(net.mode==='hote'){
@@ -3464,9 +3498,9 @@ function majLobby(){
       return `<li><b>${posNom[s]}${s===2?' (votre partenaire)':''}</b> — ${occ?('<b>'+NOM[s]+'</b> (connecté)'):'IA'}${dep}${occ?` <button class="btn mini excl" onclick="exclureJoueur(${s})">Exclure</button>`:''}</li>`;
     }).join('')+(enSalon?'':`<li class="note">Les sièges se composent dans le salon. <button class="btn mini" onclick="retournerSalon()">Revenir au salon</button> (la partie en cours s'arrête, les scores repartent au lancement).</li>`);
     const mqL=marqueDe(net.code);
-    z.innerHTML=`<p>${net.ouverte?`Table ouverte n° <b class="code-table">${net.code}</b> — visible de tous dans « Parties ouvertes », sans code`:`Table privée — code : <b class="code-table">${net.code}</b>`}${mqL?` · marque : Nous ${mqL.n} – Eux ${mqL.e}`:''}</p><p>Envoyez le lien d'invitation à vos amis, ou donnez-leur ce code : ils ouvrent le jeu, « Jouer en ligne », puis « Rejoindre ». Une fois assis, « Nouvelle partie… » vous laisse régler objectif, noms et systèmes avant de distribuer.</p><ul>${sieges}</ul><div class="menu-opts"><button class="btn primaire" onclick="inviter()">Inviter par un lien</button> <button class="btn ghost" id="btn-inviter-ami" onclick="ouvreAmis(true)">Inviter un ami</button></div><div id="inv-msg" class="note"></div><div class="menu-actions"><button class="btn ghost" onclick="ferme();ouvreMenu()">Nouvelle partie…</button><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div>${nbSpec?`<p class="note">\ud83d\udc41 ${nbSpec} spectateur${nbSpec>1?'s':''} — au-delà de 3 invités, les arrivants regardent la table (sans voir les mains) et participent au chat.</p>`:''}${net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':''}<p class="note">Les sièges libres sont joués par l'IA. Un invité peut arriver ou partir en cours de partie.</p>`;
+    z.innerHTML=`<p>${net.ouverte?`Table ouverte n° <b class="code-table">${net.code}</b> — visible de tous dans « Parties ouvertes », sans code`:`Table privée — code : <b class="code-table">${net.code}</b>`}${mqL?` · marque : Nous ${mqL.n} – Eux ${mqL.e}`:''}</p><p>Envoyez le lien d'invitation à vos amis, ou donnez-leur ce code : ils ouvrent le jeu, « Jouer en ligne », puis « Rejoindre ». Une fois assis, « Nouvelle partie… » vous laisse régler objectif, noms et systèmes avant de distribuer.</p><ul>${sieges}</ul><div class="menu-opts"><button class="btn primaire" onclick="inviter()">Inviter par un lien</button> <button class="btn ghost" id="btn-inviter-ami" onclick="ouvreAmis(true)">Inviter un ami</button></div><p class="coach-table">Coach \u2726 \u00e0 cette table : <b>${net.coachTable?'autoris\u00e9':'interdit'}</b> <button class="btn mini" id="btn-coach-table" onclick="basculerCoachTable()">${net.coachTable?'Interdire':'Autoriser'}</button><br><span class="note">${net.coachTable?'Chacun peut allumer les conseils du Coach pour lui-m\u00eame (abonn\u00e9s et joueurs en essai). Tout le monde le voit \u00e0 la table.':'Personne n\u2019a le Coach, vous compris : partie \u00e0 armes \u00e9gales.'}</span></p><div id="inv-msg" class="note"></div><div class="menu-actions"><button class="btn ghost" onclick="ferme();ouvreMenu()">Nouvelle partie…</button><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div>${nbSpec?`<p class="note">\ud83d\udc41 ${nbSpec} spectateur${nbSpec>1?'s':''} — au-delà de 3 invités, les arrivants regardent la table (sans voir les mains) et participent au chat.</p>`:''}${net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':''}<p class="note">Les sièges libres sont joués par l'IA. Un invité peut arriver ou partir en cours de partie.</p>`;
   }else if(net.mode==='invite'){
-    z.innerHTML=`<p>Connecté à la table ${net.ouverte?'ouverte n° ':''}<b class="code-table">${net.code}</b> — vous êtes assis, la partie est pilotée par l'hôte.</p><button class="btn ghost" onclick="quitterTable()">Quitter la table</button>`;
+    z.innerHTML=`<p>Connecté à la table ${net.ouverte?'ouverte n° ':''}<b class="code-table">${net.code}</b> — vous êtes assis, la partie est pilotée par l'hôte.</p><p class="note">Coach \u2726 \u00e0 cette table : <b>${state&&state.coachOK?'autoris\u00e9 par l\u2019h\u00f4te':'interdit par l\u2019h\u00f4te'}</b>.</p><button class="btn ghost" onclick="quitterTable()">Quitter la table</button>`;
   }else if(net.invitation){
     z.innerHTML=`<p>Vous \u00eates invit\u00e9 \u00e0 la table <b class="code-table">${net.invitation.code||('ouverte n\u00b0 '+net.invitation.ouverte)}</b>.</p>
     <label class="lbl-inp">${pseudoEnLigne()?'Votre pseudo':'Votre pr\u00e9nom'}<input id="inp-nom-invit" class="inp-nom" maxlength="14" value="${pseudoEnLigne()||net.dernierNom||''}"${pseudoEnLigne()?' readonly title="Votre pseudo"':''}></label>
@@ -4973,7 +5007,11 @@ function lancerPartieCoachee(){
   state.coach=true;state.appr=true;state.coachee=true;sauverPrefs();majBoutonsAide();renderAll();
   log('\ud83c\udf93 Partie coach\u00e9e : le Coach vous conseille \u00e0 chaque annonce et chaque carte, et l\u2019Apprentissage note vos coups pour l\u2019analyse en fin de donne.');
 }
-function toggleCoach(){if(net.mode==='invite')return;
+function toggleCoach(){
+  if(net.mode&&!coachEnLigneOK()){if(!state.coach)ouvre('<h2>Coach interdit</h2><p>L\u2019h\u00f4te a interdit le Coach \u00e0 cette table : la partie se joue \u00e0 armes \u00e9gales.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">OK</button></div>');state.coach=false;majBoutonsAide();return;}
+  if(net.mode==='invite'){
+    if(!state.coach&&!(proActif()||essaiEnCours())){refusFonction('Conseils en direct');return;}
+    net.coachInvite=!state.coach;state.coach=net.coachInvite;state.mcConseil=null;majBoutonsAide();renderBarre();renderMainSud();return;}
   if(!state.coach&&!accesCoach('Conseils en direct',toggleCoach))return;
   state.coach=!state.coach;sauverPrefs();document.getElementById('btn-coach').textContent='Coach : '+(state.coach?'on':'off');document.getElementById('btn-coach').classList.toggle('on',state.coach);renderBarre();renderMainSud();}
 document.getElementById('btn-menu').onclick=ouvreMenu;
