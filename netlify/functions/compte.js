@@ -13,6 +13,7 @@ const G = require('../commun/google.js');
 
 const JOUR = 86400000;
 const LIGNE_OFFERTES = 5;        // parties en ligne offertes par compte, comme dans le jeu
+const MOIS_TESTEURS = 3, MAX_TESTEURS = Number(process.env.MAX_TESTEURS) || 200;   // test fermé : accès offert à chaque testeur
 // empreintes des codes : identiques à celles du jeu, les codes eux-mêmes ne figurent nulle part
 const CODES = {
   '4u0o8o71i9': { nom: 'ACCES', max: 30 },
@@ -191,6 +192,26 @@ exports.handler = async (event) => {
       compteur[code.nom] = deja + 1;
       await G.ecrireDoc(acces, 'compteurs', 'codes', compteur);
       return G.rep(200, { ok: true, droits, message: code.duree ? Math.round(code.duree / (30 * JOUR)) + ' mois offerts.' : 'Accès complet activé.' });
+    }
+
+    // test fermé Google Play : chaque testeur qui se connecte depuis l'appli reçoit 3 mois d'accès complet, une seule fois par compte.
+    // Plafonné (MAX_TESTEURS) ; à couper à la sortie publique avec la variable TESTEURS_OFFERTS=non.
+    if (corps.action === 'testeur') {
+      if (String(process.env.TESTEURS_OFFERTS || '').toLowerCase() === 'non') return G.rep(200, { ok: false, message: 'Offre des testeurs terminée.' });
+      if (!joueur.emailVerifie) return G.rep(200, { ok: false, message: 'Adresse e-mail non vérifiée.' });
+      const droits = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
+      if (droits.codes.TESTEUR) return G.rep(200, { ok: true, deja: true });
+      if (droits.famille) return G.rep(200, { ok: true, deja: true });
+      const compteur = (await G.lireDoc(acces, 'compteurs', 'codes')) || {};
+      const deja = Number(compteur.TESTEUR) || 0;
+      if (deja >= MAX_TESTEURS) return G.rep(200, { ok: false, message: 'Places de testeurs épuisées.' });
+      const t = Date.now();
+      droits.offertExpire = Math.max(t, droits.offertExpire || 0) + MOIS_TESTEURS * 30 * JOUR;
+      droits.codes.TESTEUR = t;
+      await G.ecrireDoc(acces, 'droits', joueur.uid, droits);
+      compteur.TESTEUR = deja + 1;
+      await G.ecrireDoc(acces, 'compteurs', 'codes', compteur);
+      return G.rep(200, { ok: true, nouveau: true, message: MOIS_TESTEURS + ' mois offerts aux testeurs.' });
     }
 
     // essai du jeu en ligne : le décompte est tenu ici, par compte, pour qu'effacer les données du navigateur ne le remette pas à zéro
