@@ -567,7 +567,8 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   .marque .ver{display:none}
   .entete-actions{flex-wrap:nowrap;overflow:visible}
   .entete-actions .enteteBtn{display:none}
-  .entete-actions #btn-accueil,.entete-actions #btn-plus{display:inline-block;white-space:nowrap}
+  .entete-actions #btn-accueil,.entete-actions #btn-plus,.entete-actions #btn-notifs{display:inline-block;white-space:nowrap}
+  .entete-actions #btn-notifs.cache{display:none}
   .entete-actions{flex:0 0 auto}
 }
 @media(max-width:600px){
@@ -593,6 +594,10 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 }
 .lbl-case{display:flex;gap:10px;align-items:center;margin:6px 0 10px;font-size:14px;cursor:pointer}.lbl-case input{width:18px;height:18px;flex:0 0 auto}
 .lobby-choix{display:grid;gap:10px;margin:10px 0}.lobby-choix .acc-carte{width:100%}.lobby-code{cursor:default}.lobby-code-l{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.lobby-code-l .inp-nom{flex:1 1 120px;min-width:0;width:auto;margin:0}.lobby-code-l .btn{flex:0 0 auto}
+.lobby-titre{margin:14px 0 2px;font-size:15px;letter-spacing:.04em;text-transform:uppercase;opacity:.85}.lobby-invit{border:2px solid #e8b04a;background:rgba(232,176,74,.12)}.lien-mini{text-decoration:underline;cursor:pointer}#lobby-ouvertes .ouv-liste{margin:6px 0;padding:0}
+#btn-notifs{position:relative;padding-left:10px;padding-right:10px}#btn-notifs.sonne{border-color:#e8b04a;background:rgba(232,176,74,.18);animation:cloche 1.6s ease-in-out 3}
+.notif-nb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d9443a;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+@keyframes cloche{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(10deg)}30%{transform:rotate(-6deg)}40%{transform:rotate(0)}}
 .coach-table{margin:10px 0 4px}.coach-table .btn{margin-left:6px}
 .mt-sous{margin:2px 0 8px}
 .mt-tapis{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;gap:8px;align-items:center;background:radial-gradient(ellipse at center,rgba(40,110,70,.55),rgba(20,60,40,.55));border:1px solid rgba(198,161,91,.35);border-radius:18px;padding:12px 8px;margin:6px 0 10px}
@@ -607,9 +612,10 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v140"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v140</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v141"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v141</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
+    <button class="enteteBtn cache" id="btn-notifs" onclick="ouvreNotifs()" aria-label="Notifications" title="Notifications">🔔<span id="notif-nb" class="notif-nb cache">0</span></button>
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
     <button class="enteteBtn" id="btn-ligne">En ligne</button>
     <button class="enteteBtn" id="btn-appr">Apprentissage : off</button>
@@ -2913,7 +2919,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v140';
+const VER='v141';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3402,7 +3408,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
     const code=ouverte?String(emplacement):(perso||codeAleatoire());
     net.peer=new Peer(idTable(code,ouverte));
     const garde=setTimeout(()=>{if(net.mode!=='hote'){net.statut='Le service de mise en relation ne répond pas (réseau qui bloque le WebRTC ?). Réessayez, ou changez de réseau (4G).';majLobby();}},9000);
-    net.peer.on('open',()=>{clearTimeout(garde);net.mode='hote';net.code=code;net.ouverte=!!ouverte;net.statut='';if(!reprise){net.coachTable=false;net.places=null;net.attente={};net.feuille=null;}if(!net.coachTable&&state){state.coach=false;state.appr=false;majBoutonsAide();}garderEcran();sauverPrefs();annoncerTableAbonne();if(reprise){renderAll();log('Table '+code+' rouverte — la partie reprend, vos invités peuvent rejoindre.');}else{entrerAttente();log(ouverte?'Table ouverte n° '+code+' créée — elle apparaît dans la liste des parties ouvertes. En attente des joueurs.':'Table en ligne créée — code '+code+'. En attente des joueurs.');}majChat();majLobby();});
+    net.peer.on('open',()=>{clearTimeout(garde);net.mode='hote';net.code=code;net.ouverte=!!ouverte;net.statut='';if(!reprise){net.coachTable=false;net.places=null;net.attente={};net.feuille=null;net.publiee=!(ouverte&&net.preparerOuverte);}net.preparerOuverte=false;if(!net.coachTable&&state){state.coach=false;state.appr=false;majBoutonsAide();}garderEcran();sauverPrefs();annoncerTableAbonne();if(reprise){renderAll();log('Table '+code+' rouverte — la partie reprend, vos invités peuvent rejoindre.');}else{entrerAttente();log(ouverte?(net.publiee===false?'Table ouverte n° '+code+' préparée — réservez vos places, puis ouvrez-la à tous.':'Table ouverte n° '+code+' créée — elle apparaît dans la liste des parties ouvertes. En attente des joueurs.'):'Table en ligne créée — code '+code+'. En attente des joueurs.');}majChat();majLobby();});
     net.peer.on('error',e=>{
       if(e&&e.type==='unavailable-id'&&ouverte){          // emplacement pris : on essaie le suivant
         clearTimeout(garde);try{net.peer.destroy();}catch(x){}net.peer=null;
@@ -3415,7 +3421,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
     net.peer.on('connection',conn=>{
       conn.on('open',()=>{
         if(conn.metadata&&conn.metadata.sonde){         // quelqu'un dresse la liste des parties ouvertes : on se décrit, sans l'asseoir
-          if(net.ouverte){try{conn.send({t:'info',ouverte:true,hote:NOM[0],libres:SIEGES_LIBRES.filter(s=>!net.conns[s]&&placeOuverte(s)).length,phase:state?state.phase:'attente',target:state?state.target:2000,ver:VER});}catch(e){}}
+          if(net.ouverte&&net.publiee!==false){try{conn.send({t:'info',ouverte:true,hote:NOM[0],libres:SIEGES_LIBRES.filter(s=>!net.conns[s]&&placeOuverte(s)).length,phase:state?state.phase:'attente',target:state?state.target:2000,ver:VER});}catch(e){}}
           setTimeout(()=>{try{conn.close();}catch(e){}},1500);return;
         }
         if(estExclu(conn)){try{conn.send({t:'erreur',exclu:true,msg:'L\u2019h\u00f4te vous a retir\u00e9 de la table.'});}catch(e){}setTimeout(()=>{try{conn.close();}catch(e){}},300);return;}
@@ -3505,7 +3511,7 @@ function partieRapide(nom){
   listerTablesOuvertes(function(liste){
     if(net.mode)return;
     const l=liste||[],t=l.find(function(x){return x.phase==='attente';})||l[0];
-    if(t)rejoindreTable(String(t.n),nomJoueur(),true);else creerTable('',false,true);
+    if(t)rejoindreTable(String(t.n),nomJoueur(),true);else{net.preparerOuverte=false;creerTable('',false,true);}
   });
 }
 function lienInvitation(place){return adresseJeu()+(net.ouverte?'?ouverte=':'?table=')+encodeURIComponent(net.code)+([1,2,3].includes(+place)?'&place='+place:'');}
@@ -3539,10 +3545,12 @@ function htmlCartePlace(s){
 }
 function htmlMaTable(){
   placesTable();const salon=state&&state.phase==='attente',mq=marqueDe(net.code),cible=(state&&state.target)||2000,nbSpec=net.specs.length;
-  let h='<p class="note mt-sous">'+(net.ouverte?'Table ouverte n\u00b0 <b>'+net.code+'</b> : visible de tous dans \u00ab Parties ouvertes \u00bb.':'Touchez une place pour y inviter quelqu\u2019un \u00b7 code <b class="code-table">'+net.code+'</b>')+(mq?' \u00b7 marque : Nous '+mq.n+' \u2013 Eux '+mq.e:'')+'</p>';
+  const prepa=net.ouverte&&net.publiee===false;
+  let h='<p class="note mt-sous">'+(prepa?'<b>Pr\u00e9parez votre table ouverte :</b> touchez une place pour l\u2019offrir \u00e0 un ami ou la r\u00e9server \u00e0 l\u2019ordinateur, puis ouvrez-la. Personne ne la voit encore.':net.ouverte?'Table ouverte n\u00b0 <b>'+net.code+'</b> : visible de tous dans \u00ab Parties ouvertes \u00bb.':'Touchez une place pour y inviter quelqu\u2019un \u00b7 code <b class="code-table">'+net.code+'</b>')+(mq?' \u00b7 marque : Nous '+mq.n+' \u2013 Eux '+mq.e:'')+'</p>';
   h+='<div class="mt-tapis">'+[2,3,1,0].map(htmlCartePlace).join('')+'</div>';
+  if(prepa)h+='<button class="btn primaire mt-lancer" id="btn-publier-table" onclick="publierTable()">\ud83c\udf10 Ouvrir la table \u00e0 tous</button><p class="note">'+(function(){const n=[1,2,3].filter(function(x){return !net.conns[x]&&placeOuverte(x)&&!(net.attente&&net.attente[x]);}).length;return n?n+' place'+(n>1?'s':'')+' sera'+(n>1?'ont':'')+' propos\u00e9e'+(n>1?'s':'')+' aux autres joueurs.':'Aucune place ne sera propos\u00e9e aux autres joueurs.';})()+'</p>';
   if(salon){h+='<div class="menu-opts mt-cibles">'+[1000,2000,3000].map(function(t){return '<button class="btn '+(t===cible?'primaire':'ghost')+'" id="mt-cible-'+t+'" onclick="state.target='+t+';majLobby()">'+t+'</button>';}).join('')+'</div>'
-    +'<button class="btn primaire mt-lancer" id="btn-lancer-table" onclick="lancerTable('+cible+')">\u25b6 Lancer la partie</button>'
+    +'<button class="btn '+(prepa?'ghost':'primaire')+' mt-lancer" id="btn-lancer-table" onclick="lancerTable('+cible+')">\u25b6 Lancer la partie</button>'
     +'<p class="note">Les places \u00ab Ordinateur \u00bb et les places encore vides sont jou\u00e9es par l\u2019ordinateur.</p>';}
   else h+='<p class="note">Partie en cours \u00b7 partie en '+cible+' points. Un joueur qui arrive prend sa place tout de suite. <a onclick="retournerSalon()">Revenir au salon</a> pour changer les places.</p>';
   if(net.statut)h+='<p class="note statut-net">'+net.statut+'</p>';
@@ -3571,7 +3579,8 @@ function htmlFeuillePlace(s){
   h+='<div class="menu-opts"><button class="btn ghost" id="btn-basculer-place" onclick="basculerPlace('+s+');fermePlace()">'+(ia?'Ouvrir cette place aux joueurs':'R\u00e9server cette place \u00e0 l\u2019ordinateur')+'</button></div>';
   return h;
 }
-function lancerTable(t){if(net.mode!=='hote'||!state)return;const c=[1000,2000,3000].includes(+t)?+t:(state.target||2000);ferme();nouvellePartie(c);}
+function publierTable(){net.publiee=true;log('Table ouverte n\u00b0 '+net.code+' visible de tous dans la liste des parties ouvertes.');majLobby();}
+function lancerTable(t){if(net.ouverte&&net.publiee===false)net.publiee=true;if(net.mode!=='hote'||!state)return;const c=[1000,2000,3000].includes(+t)?+t:(state.target||2000);ferme();nouvellePartie(c);}
 function inviter(){if(net.mode!=='hote')return;partager('Rejoins ma table de belote contr\u00e9e :',lienInvitation(),'Lien copi\u00e9 : collez-le dans un message.');}
 // un lien d'invitation a été ouvert : on va droit à la table
 function lireInvitation(){
@@ -3628,6 +3637,7 @@ function majLobby(){
     z.innerHTML=`<p class="note">\u2726 Votre essai en ligne est termin\u00e9. Vous pouvez toujours <b>rejoindre gratuitement la table priv\u00e9e d\u2019un ami abonn\u00e9</b>, avec son code ou son invitation. Cr\u00e9er vos tables, la partie rapide et les parties ouvertes demandent l\u2019abonnement.</p>
     <label class="lbl-inp">${pseudoEnLigne()?'Votre pseudo':'Votre nom \u00e0 la table'}<input id="inp-nom-ouv" class="inp-nom" maxlength="14" placeholder="Votre pr\u00e9nom" value="${nomV}"${ro}></label>
     <div class="lobby-choix">
+      ${htmlInvitationsLobby()}
       <div class="acc-carte lobby-code acc-principal" id="lobby-code-limite"><span class="acc-ico">#</span><span class="acc-txt"><b>Rejoindre un ami avec son code</b><span class="lobby-code-l"><input id="inp-code" class="inp-nom" maxlength="12" placeholder="Code de la table" value="${net.dernierCode||''}" onkeydown="if(event.key==='Enter')document.getElementById('btn-rejoindre-code').click()"><button class="btn primaire" id="btn-rejoindre-code" onclick="rejoindreTable(document.getElementById('inp-code').value,${nom})">Rejoindre</button></span></span></div>
       <button class="acc-carte" id="lobby-abo" onclick="ouvreDeblocage('le jeu en ligne')"><span class="acc-ico">\u2726</span><span class="acc-txt"><b>Voir l\u2019abonnement</b><i>Vos propres tables, partie rapide et parties ouvertes \u2014 vos amis jouent gratuitement chez vous</i></span></button>
     </div>
@@ -3636,21 +3646,27 @@ function majLobby(){
     const lo=net.tablesOuvertes,nomV=pseudoEnLigne()||net.dernierNom||nomJoueur(),ro=pseudoEnLigne()?' readonly title="Votre pseudo"':'';
     const nom="document.getElementById('inp-nom-ouv').value";
     const sv=chargerPartie(),rouvrir=(sv&&sv.hote&&sv.etat&&sv.etat.phase!=='fin')?`<button class="btn ghost" onclick="rouvrirTable()">Rouvrir la table ${sv.hote} (partie en cours)</button>`:'';
-    // trois chemins seulement ; le reste est replié dans « Plus d'options »
+    // deux blocs : créer une partie (rapide, privée, ouverte) ; rejoindre (invitation reçue, code, partie ouverte)
     z.innerHTML=`<label class="lbl-inp">${pseudoEnLigne()?'Votre pseudo':'Votre nom \u00e0 la table'}<input id="inp-nom-ouv" class="inp-nom" maxlength="14" placeholder="Votre pr\u00e9nom" value="${nomV}"${ro}></label>
     ${net.perdu&&net.dernierOuverte?`<p><button class="btn primaire" onclick="rejoindreTable('${net.dernierOuverte}',${nom},true)">Reprendre ma place \u00e0 la table n\u00b0 ${net.dernierOuverte}</button></p>`:''}
+    ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}
+    <h3 class="lobby-titre">Rejoindre</h3>
+    <div class="lobby-choix">
+      ${htmlInvitationsLobby()}
+      <div class="acc-carte lobby-code"><span class="acc-ico">#</span><span class="acc-txt"><b>Avec un code</b><span class="lobby-code-l"><input id="inp-code" class="inp-nom" maxlength="12" placeholder="Code de la table" value="${net.dernierCode||''}" onkeydown="if(event.key==='Enter')document.getElementById('btn-rejoindre-code').click()"><button class="btn primaire" id="btn-rejoindre-code" onclick="rejoindreTable(document.getElementById('inp-code').value,${nom})">Rejoindre</button></span></span></div>
+      <div class="acc-carte lobby-code" id="lobby-ouvertes"><span class="acc-ico">\ud83c\udf10</span><span class="acc-txt"><b>Une partie ouverte</b>
+      ${net.sonde?'<i>Recherche des tables\u2026</i>':(lo===null?'':(lo.length?`<ul class="ouv-liste">${lo.map(t=>`<li><span><b>Table ${t.n}</b> \u2014 ${t.hote} \u00b7 ${t.libres} place${t.libres>1?'s':''} libre${t.libres>1?'s':''} \u00b7 ${t.phase==='attente'?'en attente':'partie en cours'} \u00b7 ${t.target} pts${t.ver&&t.ver!==VER?' \u00b7 version '+t.ver:''}</span><button class="btn mini primaire" onclick="rejoindreTable('${t.n}',${nom},true)">Rejoindre</button></li>`).join('')}</ul>`:'<i>Aucune partie ouverte pour le moment.</i>'))}
+      <i><a class="lien-mini" onclick="listerTablesOuvertes()">\u21bb Actualiser la liste</a></i></span></div>
+    </div>
+    <h3 class="lobby-titre">Cr\u00e9er une partie</h3>
     <div class="lobby-choix">
       <button class="acc-carte acc-principal" id="lobby-rapide" onclick="partieRapide(${nom})"><span class="acc-ico">\u26a1</span><span class="acc-txt"><b>Partie rapide</b><i>Avec d'autres joueurs, tout de suite \u2014 l'IA tient les places vides</i></span></button>
-      <button class="acc-carte" id="lobby-amis" onclick="net.dernierNom=${nom};creerTable('')"><span class="acc-ico">\u263a</span><span class="acc-txt"><b>Jouer avec des amis</b><i>${proActif()?'Votre table priv\u00e9e : vos amis y jouent gratuitement, m\u00eame sans abonnement':'Votre table priv\u00e9e : vous les invitez par un lien ou depuis vos amis'}</i></span></button>
-      <div class="acc-carte lobby-code"><span class="acc-ico">#</span><span class="acc-txt"><b>Rejoindre avec un code</b><span class="lobby-code-l"><input id="inp-code" class="inp-nom" maxlength="12" placeholder="Code de la table" value="${net.dernierCode||''}" onkeydown="if(event.key==='Enter')document.getElementById('btn-rejoindre-code').click()"><button class="btn primaire" id="btn-rejoindre-code" onclick="rejoindreTable(document.getElementById('inp-code').value,${nom})">Rejoindre</button></span></span></div>
+      <button class="acc-carte" id="lobby-amis" onclick="net.dernierNom=${nom};creerTable('')"><span class="acc-ico">\ud83d\udd12</span><span class="acc-txt"><b>Partie priv\u00e9e</b><i>Sur invitation seulement : vos amis, un lien ou un code${proActif()?' \u2014 vos invit\u00e9s jouent gratuitement':''}</i></span></button>
+      <button class="acc-carte" id="lobby-ouverte" onclick="net.dernierNom=${nom};net.preparerOuverte=true;creerTable('',false,true)"><span class="acc-ico">\ud83c\udf10</span><span class="acc-txt"><b>Partie ouverte</b><i>Visible de tous \u2014 avant de l\u2019ouvrir, r\u00e9servez des places \u00e0 vos amis ou \u00e0 l\u2019ordinateur</i></span></button>
     </div>
-    ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}
     <details class="cat-sys" id="lobby-plus"${net.lobbyPlus?' open':''} ontoggle="net.lobbyPlus=this.open">
-      <summary>Plus d'options \u2014 parties ouvertes, code de table choisi</summary>
-      <h3>Parties ouvertes</h3><p class="note">Des tables sans code, que tout le monde peut rejoindre.</p>
-      ${net.sonde?'<p class="note">Recherche des tables\u2026</p>':(lo===null?'':(lo.length?`<ul class="ouv-liste">${lo.map(t=>`<li><span><b>Table ${t.n}</b> \u2014 ${t.hote} \u00b7 ${t.libres} place${t.libres>1?'s':''} libre${t.libres>1?'s':''} \u00b7 ${t.phase==='attente'?'en attente':'partie en cours'} \u00b7 ${t.target} pts${t.ver&&t.ver!==VER?' \u00b7 version '+t.ver:''}</span><button class="btn mini" onclick="rejoindreTable('${t.n}',${nom},true)">Rejoindre</button></li>`).join('')}</ul>`:'<p class="note">Aucune table ouverte pour le moment.</p>'))}
-      <div class="menu-opts"><button class="btn ghost" onclick="net.dernierNom=${nom};creerTable('',false,true)">Cr\u00e9er une table ouverte</button><button class="btn ghost" onclick="listerTablesOuvertes()">Actualiser la liste</button></div>
-      <h3>Table priv\u00e9e avec un code choisi</h3>
+      <summary>Plus d'options \u2014 code de table choisi</summary>
+      <h3>Partie priv\u00e9e avec un code choisi</h3>
       <label class="lbl-inp">Code (3 \u00e0 12 lettres ou chiffres, ex. JEUDI)<input id="inp-code-hote" class="inp-nom" maxlength="12" placeholder="al\u00e9atoire si vide" value="${net.codePerso||''}"></label>
       <div class="menu-opts"><button class="btn ghost" onclick="net.dernierNom=${nom};creerTable(document.getElementById('inp-code-hote').value)">Cr\u00e9er la table</button>${rouvrir}</div>
       <p class="note">Version ${VER} \u00b7 Connexion directe entre navigateurs (WebRTC). Certains réseaux d'entreprise la bloquent ; testez d'abord en 4G/Wi-Fi domestique.</p>`;
@@ -3740,7 +3756,7 @@ function ouvreAccueil(garderFenetre){
   else if(state&&state.jour&&state.phase!=='resultat')h+=carte('fermeAccueil()','\u25b6','Continuer la donne du jour','Elle est en cours','acc-principal');
   else if(entamee)h+=carte('fermeAccueil()','\u25b6','Reprendre la partie','Nous '+state.scoreNous+' \u2013 Eux '+state.scoreEux+' \u00b7 partie en '+state.target+' points \u00b7 <a id="acc-terminer" onclick="event.stopPropagation();terminerPartie()">terminer cette partie</a>','acc-principal');
   if(!enTable)h+=carte('fermeAccueil();ouvreLancement()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Choisissez l\'objectif et le niveau, puis c\'est parti',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
-  if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis'+(texteEssaiLigne()?' \u00b7 '+texteEssaiLigne():''));
+  if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, partie priv\u00e9e ou partie ouverte'+(texteEssaiLigne()?' \u00b7 '+texteEssaiLigne():''));
   if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
     h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',!compteConnecte()?'Les m\u00eames mains pour tous \u00b7 avec un compte (gratuit)':fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
   h+='<div class="acc-groupe">S\'entra\u00eener'+' <span class="acc-pro">'+libelleCoachAccueil()+'</span>'+'</div><div class="acc-duo">'+
@@ -4064,18 +4080,45 @@ function rafraichirAmis(force){
   return amisAppel('etat').then(function(j){if(!j||!j.ok)return false;
     const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';memoPseudo();try{if(net.invitation&&!net.mode)majLobby();}catch(e){}AMIS.rappel=j.rappel===true;AMIS.liste=Array.isArray(j.amis)?j.amis:[];AMIS.demandes=Array.isArray(j.demandes)?j.demandes:[];AMIS.visible=j.visible!==false;
     AMIS.invitations=(Array.isArray(j.invitations)?j.invitations:[]).filter(function(i){return i&&i.table&&!AMIS.ignorees[i.de+'|'+i.le];});AMIS.charge=true;
-    if(JSON.stringify(AMIS.invitations)!==avant){try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}}
+    majCloche();
+    if(JSON.stringify(AMIS.invitations)!==avant){try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();else if(document.getElementById('lobby-zone')&&!net.mode)majLobby();}catch(e){}}
     return true;}).catch(function(){return false;});
 }
 const nomPropreAmi=function(s){return texteSur(s||'Joueur',14).replace(/[<>&"']/g,'');};
 function rejoindreAmi(i){
   const inv=AMIS.invitations[i];if(!inv)return;
-  AMIS.invitations=[];amisAppel('vu').catch(function(){});
+  AMIS.invitations=[];amisAppel('vu').catch(function(){});majCloche();
   fermeAccueil();ouvre('<h2>Jouer en ligne</h2><div id="lobby-zone"></div>');
   if(inv.ouverte)net.dernierOuverte=String(inv.table);else net.dernierCode=inv.table;
   rejoindreTable(inv.table,nomJoueur()||'',!!inv.ouverte,[1,2,3].includes(+inv.place)?+inv.place:null);
 }
-function ignorerInvitation(i){const inv=AMIS.invitations[i];if(inv)AMIS.ignorees[inv.de+'|'+inv.le]=1;AMIS.invitations.splice(i,1);if(!AMIS.invitations.length)amisAppel('vu').catch(function(){});ouvreAccueil();}
+function ignorerInvitation(i){const inv=AMIS.invitations[i];if(inv)AMIS.ignorees[inv.de+'|'+inv.le]=1;AMIS.invitations.splice(i,1);if(!AMIS.invitations.length)amisAppel('vu').catch(function(){});majCloche();
+  if(document.getElementById('notifs-zone'))ouvreNotifs();else if(document.getElementById('lobby-zone')&&!net.mode)majLobby();else ouvreAccueil();}
+// les invitations reçues, en tête du bloc « Rejoindre » du salon
+function htmlInvitationsLobby(){
+  return (AMIS.invitations||[]).slice(0,3).map(function(inv,i){return '<div class="acc-carte lobby-code lobby-invit"><span class="acc-ico">\u2709</span><span class="acc-txt"><b>'+nomPropreAmi(inv.prenom)+' vous invite</b><i>'+(inv.ouverte?'Table ouverte n\u00b0 '+esc(String(inv.table)):'Sa table priv\u00e9e')+(+inv.place===2?' \u00b7 place de partenaire':'')+'</i><span class="lobby-code-l"><button class="btn primaire" onclick="rejoindreAmi('+i+')">Rejoindre</button><button class="btn ghost" onclick="ignorerInvitation('+i+')">Ignorer</button></span></span></div>';}).join('');
+}
+/* ===== CLOCHE DES NOTIFICATIONS (v141) : invitations à jouer et demandes d'ami, en haut de l'écran ===== */
+function nbNotifs(){return (AMIS.invitations||[]).length+(AMIS.demandes||[]).length;}
+function majCloche(){
+  try{const b=document.getElementById('btn-notifs'),n=document.getElementById('notif-nb');if(!b||!n)return;
+    const c=compteConnecte(),k=c?nbNotifs():0;b.classList.toggle('cache',!c);b.classList.toggle('sonne',k>0);
+    n.textContent=k>9?'9+':String(k);n.classList.toggle('cache',!k);b.title=k?(k+' notification'+(k>1?'s':'')):'Notifications';}catch(e){}
+}
+function ouvreNotifs(){
+  const inv=AMIS.invitations||[],dem=AMIS.demandes||[];
+  let h='<h2>Notifications</h2><div id="notifs-zone">';
+  if(inv.length)h+='<h3>Invitations \u00e0 jouer ('+inv.length+')</h3><ul class="liste-amis">'+inv.map(function(x,i){return '<li><b>'+nomPropreAmi(x.prenom)+'</b> <span class="note">'+(x.ouverte?'table ouverte n\u00b0 '+esc(String(x.table)):'table priv\u00e9e')+'</span> <button class="btn mini primaire" onclick="ferme();rejoindreAmi('+i+')">Rejoindre</button> <button class="btn mini ghost" onclick="ignorerInvitation('+i+')">Ignorer</button></li>';}).join('')+'</ul>';
+  h+=blocDemandes();
+  if(!inv.length&&!dem.length)h+='<p class="note">Aucune notification pour le moment. Les invitations \u00e0 jouer et les demandes d\u2019ami apparaissent ici.</p>';
+  h+='<div class="menu-opts"><button class="btn ghost" onclick="ouvreAmis()">Mes amis</button><button class="btn ghost" onclick="ferme();ouvreEnLigne()">Jouer en ligne</button></div></div>';
+  ouvre(h);
+  rafraichirAmis(true).then(function(ok){if(ok&&document.getElementById('notifs-zone')&&(AMIS.invitations.length!==inv.length||AMIS.demandes.length!==dem.length))ouvreNotifs();});
+}
+// toutes les 45 s quand la page est visible, et au retour sur la page
+setInterval(function(){try{majCloche();if(!document.hidden&&compteConnecte())rafraichirAmis(true);}catch(e){}},45000);
+setTimeout(majCloche,1500);
+try{document.addEventListener('visibilitychange',function(){if(!document.hidden&&compteConnecte())rafraichirAmis(true);});}catch(e){}
 function lienAmi(){return adresseJeu()+'?ami='+encodeURIComponent(AMIS.code);}
 function partagerCodeAmi(){partager('Ajoute-moi comme ami sur Belote Contrée, on pourra s\'inviter \u00e0 jouer : mon code ami est '+AMIS.code+'.',lienAmi());}
 function ouvreAmis(pourInviter){
@@ -4110,7 +4153,8 @@ function repondreDemande(uid,accepter){
   return amisAppel('repondre',{uid:uid,accepter:!!accepter}).then(function(j){
     if(j&&Array.isArray(j.demandes))AMIS.demandes=j.demandes;else AMIS.demandes=(AMIS.demandes||[]).filter(function(x){return x.de!==uid;});
     if(j&&Array.isArray(j.amis))AMIS.liste=j.amis;
-    if(AMIS.annuaire)AMIS.annuaire=null;
+    if(AMIS.annuaire)AMIS.annuaire=null;majCloche();
+    if(document.getElementById('notifs-zone')){ouvreNotifs();return;}
     if(AMIS.dessiner)AMIS.dessiner(j&&j.ok?(accepter?'Demande accept\u00e9e : vous \u00eates maintenant amis.':'Demande refus\u00e9e.'):((j&&j.message)||'Op\u00e9ration impossible.'));
   }).catch(function(){majCompteMsg('Op\u00e9ration impossible : v\u00e9rifiez le r\u00e9seau.');});
 }
@@ -4982,7 +5026,7 @@ function connecterCompte(){
 function oublierCompte(){cadeauVerifie=false;COMPTE.uid=null;COMPTE.nom='';COMPTE.email='';PRO.compte=null;sauverCompteLocal();AMIS.pseudo='';memoPseudo();
   try{majBadgePro();appliquerTheme();if(state){if(!coachAutorise()){state.coach=false;state.appr=false;}renderAll();majBoutonsAide();}}catch(e){}}
 function deconnecterCompte(){
-  return backendCompte().then(function(b){return b.deconnecter();}).catch(function(){}).then(function(){oublierCompte();ouvreCompte();try{if(!document.getElementById('accueil').classList.contains('cache')){ouvreAccueil();ouvreCompte();}}catch(e){}});
+  return backendCompte().then(function(b){return b.deconnecter();}).catch(function(){}).then(function(){oublierCompte();majCloche();ouvreCompte();try{if(!document.getElementById('accueil').classList.contains('cache')){ouvreAccueil();ouvreCompte();}}catch(e){}});
 }
 function supprimerCompte(confirme){
   if(!compteConnecte())return Promise.resolve(false);
