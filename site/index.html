@@ -598,7 +598,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v138"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v138</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v139"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v139</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2225,9 +2225,25 @@ function armerDemo(fn){
 }
 function demoPas(){if(!demoAttente)return;const f=demoAttente;demoAttente=null;f();}
 function arreterDemo(){modeDemo=false;demoAttente=null;demoAuto=false;nouvellePartie(state?state.target:2000);}
+/* En ligne (hôte) : un joueur qui ne joue pas en 90 secondes est remplacé pour ce coup — il passe aux enchères,
+   le jeu joue une carte à sa place. Il est prévenu 15 secondes avant. */
+let DELAI_HUMAIN=90000,AVERTIR_HUMAIN=15000;let delaiH={t1:null,t2:null,cle:''};
+function cleTour(){return [epoch,state.phase,state.turn,(state.auction||[]).length,state.passes,state.trickCount,(state.trick||[]).length,state.donneNo].join('|');}
+function armerDelaiHumain(){
+  if(net.mode!=='hote'||!state||(state.phase!=='encheres'&&state.phase!=='jeu'))return;
+  const cle=cleTour();if(delaiH.cle===cle&&delaiH.t1)return;
+  clearTimeout(delaiH.t1);clearTimeout(delaiH.t2);delaiH.cle=cle;const q=state.turn;
+  delaiH.t2=setTimeout(function(){if(cleTour()!==cle||net.mode!=='hote')return;
+    if(q===0){bulle(0,'\u23f3 Plus que 15 s','fort');log('\u23f3 Plus que 15 s pour jouer, sinon le jeu jouera \u00e0 votre place.');try{vibre([60,60,60]);}catch(e){}}
+    else{const c=net.conns[q];if(c){try{c.send({t:'delai',reste:15});}catch(e){}}}},DELAI_HUMAIN-AVERTIR_HUMAIN);
+  delaiH.t1=setTimeout(function(){delaiH.t1=null;if(cleTour()!==cle||net.mode!=='hote'||busy||!estHumain(state.turn)||state.turn!==q)return;
+    if(state.phase==='encheres'){log(`\u23f3 ${NOM[q]} n'a pas annonc\u00e9 en 90 s : il passe.`);appliquerEnchere(q,{type:'pass'});}
+    else if(state.phase==='jeu'&&state.trick.length<4){log(`\u23f3 ${NOM[q]} n'a pas jou\u00e9 en 90 s : le jeu joue \u00e0 sa place.`);jouerCarte(q,iaJouer(q));}
+  },DELAI_HUMAIN);
+}
 function tourEnchere(){if(state.phase!=='encheres')return;renderAll();
   if(modeDemo){armerDemo(()=>{if(state.phase==='encheres')appliquerEnchere(state.turn,iaDecideEnchere(state.turn));});return;}
-  if(estHumain(state.turn))return;busy=true;const ep=epoch;setTimeout(()=>{if(ep!==epoch)return;busy=false;if(estHumain(state.turn))return;appliquerEnchere(state.turn,iaDecideEnchere(state.turn));},AI_DELAY);}
+  if(estHumain(state.turn)){armerDelaiHumain();return;}busy=true;const ep=epoch;setTimeout(()=>{if(ep!==epoch)return;busy=false;if(estHumain(state.turn))return;appliquerEnchere(state.turn,iaDecideEnchere(state.turn));},AI_DELAY);}
 function appliquerEnchere(p,dec){
   if(!dec||!['pass','bid','contre','surcontre'].includes(dec.type))return;
   if(dec.type==='bid'&&!((dec.value==='CAPOT'||VALEURS.includes(dec.value))&&SUITS.includes(dec.suit)))return;
@@ -2259,7 +2275,7 @@ function tourJeu(){if(state.phase!=='jeu')return;renderAll();
     const q=state.turn,d=MC.on?iaDecideMC(q):iaDecideJeu(q);
     log(`${NOM[q]} \u2014 ${raisonExacte(q,d.card,d.raison)}.`);
     jouerCarte(q,d.card);});return;}
-  if(estHumain(state.turn))return;busy=true;const ep=epoch;setTimeout(()=>{if(ep!==epoch)return;busy=false;if(estHumain(state.turn))return;jouerCarte(state.turn,iaJouer(state.turn));},AI_DELAY);}
+  if(estHumain(state.turn)){armerDelaiHumain();return;}busy=true;const ep=epoch;setTimeout(()=>{if(ep!==epoch)return;busy=false;if(estHumain(state.turn))return;jouerCarte(state.turn,iaJouer(state.turn));},AI_DELAY);}
 function analyserCoup(card){
   if(!state.appr||!MC.on||net.mode==='invite'||modeDemo)return;
   try{
@@ -2888,7 +2904,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v138';
+const VER='v139';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3435,10 +3451,11 @@ function rejoindreTable(code,nom,ouverte){
         if(m&&m.t==='etat'){net.spectateur=!!m.spect;appliquerVue(m);}
         else if(m&&m.t==='pong'){net.lastEtat=Date.now();}
         else if(m&&m.t==='chat'){if(m.siege>=0&&net.monSiege>=0&&messageAdmis(String(m.txt||''))&&!estMuet(((m.siege-net.monSiege)%4+4)%4))bulle(((m.siege-net.monSiege)%4+4)%4,String(m.txt||'').slice(0,60),'chatb');}
+        else if(m&&m.t==='delai'){try{bulle(0,'\u23f3 Plus que '+(+m.reste||15)+' s','fort');log('\u23f3 Plus que '+(+m.reste||15)+' s pour jouer, sinon le jeu jouera \u00e0 votre place.');vibre([60,60,60]);}catch(e){}}
         else if(m&&m.t==='bienvenue'){net.monSiege=m.siege;net.aboHote=m.aboHote===true;net.spectateur=!!m.spec;if(m.ver!==VER){net.statut=`Attention : l'h\u00f4te utilise ${m.ver||'une ancienne version'} et vous ${VER} \u2014 salon et chat peuvent ne pas fonctionner. Ouvrez tous le m\u00eame lien \u00e0 jour.`;majLobby();}}
         else if(m&&m.t==='erreur'){net.exclu=true;net.reco=0;net.statut=texteSur(m.msg,120);net.mode=null;net.connHote=null;net.ouverte=false;try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;nouvellePartie(state?state.target:2000);majChat();ouvreEnLigne();}
       });
-      conn.on('close',()=>{netPerdu();});
+      conn.on('close',()=>{if(net.connHote&&net.connHote!==conn)return;netPerdu();});   // une ancienne connexion qui se ferme ne coupe pas la nouvelle
     });
   });
 }
