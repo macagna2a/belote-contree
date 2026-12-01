@@ -597,7 +597,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v130"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v130</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v131"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v131</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2139,12 +2139,14 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   const sae=document.getElementById('sel-appel-eux');if(sae&&(sae.value==='direct'||sae.value==='indirect'))modeAppelEux=sae.value;
   const sg=document.getElementById('sel-grdg');if(sg&&(sg.value==='groupees'||sg.value==='degroupees'))styleGrDg=sg.value;
   const scb=document.getElementById('sel-cible');if(scb&&[1000,2000,3000].includes(+scb.value))state.target=+scb.value;
-  let expertRefuse=false;
+  let expertRefuse=false,normalRefuse=false;
   for(const q of [1,2,3]){const e=document.getElementById('sel-ia'+q);if(e&&['debutant','normal','expert'].includes(e.value)){
     if(e.value==='expert'&&!expertDisponible()){expertRefuse=true;continue;}                       // essai épuisé : vers l'abonnement
+    if(e.value==='normal'&&iaNiveaux[q]!=='normal'&&!normalAutorise()){normalRefuse=true;continue;}   // sans compte, ou 3 parties en 12 h jouées
     if(iaNiveaux[q]==='expert'&&!expertDisponible()&&e.value===niveauEffectif(q))continue;         // réglage Expert gardé en réserve pour un futur abonné
     iaNiveaux[q]=e.value;}}
   if(expertRefuse)setTimeout(function(){refusFonction('IA de niveau Expert');},0);
+  else if(normalRefuse)setTimeout(function(){ouvreLimiteNormal();},0);
   const sr=document.getElementById('sel-reussi');if(sr&&['contrat','total'].includes(sr.value))regles.reussi=sr.value;
   const sq=document.getElementById('sel-qualite');if(sq&&['souple','stricte'].includes(sq.value))regles.atouts=sq.value;
   const sd=document.getElementById('sel-defm');if(sd)regles.defMarque=(sd.value==='oui');
@@ -2188,7 +2190,7 @@ function clearBulles(){for(let p=0;p<4;p++){const el=document.querySelector('#s'
 function nouvellePartie(target){
   const enLigneHote=net.mode==='hote'&&Object.keys(net.conns).some(function(s){return !!net.conns[s];}),pid=Date.now().toString(36);
   if(enLigneHote&&!compterPartieLigne(net.code+'|'+pid)){refusLigne();return;}
-  state={pid:pid,scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||SYS_DEFAUT):SYS_DEFAUT,sysEux:state?(state.sysEux||SYS_DEFAUT):SYS_DEFAUT,risque:(state&&state.risque)||'normal',histoDonnes:[]};borneSys();optionsParDefautApresEssai();try{majBadgePro();}catch(e){}if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
+  state={pid:pid,scoreNous:0,scoreEux:0,target,dealer:Math.floor(Math.random()*4),donneNo:0,journal:[],ui:{},coach:state?state.coach:false,appr:state?state.appr:false,sysNous:state?(state.sysNous||SYS_DEFAUT):SYS_DEFAUT,sysEux:state?(state.sysEux||SYS_DEFAUT):SYS_DEFAUT,risque:(state&&state.risque)||'normal',histoDonnes:[]};borneSys();optionsParDefautApresEssai();niveauPourNouvelle();try{majBadgePro();}catch(e){}if(jourEnAttente){state.jour=jourEnAttente;state.dealer=graineJour(jourEnAttente)%4;state.coach=false;state.appr=false;jourEnAttente=null;}document.getElementById('journal').innerHTML='';log(`Nouvelle partie en ${target} points.`);donne();}
 function donne(){
   epoch++;busy=false;
   // essai du Coach épuisé : le Coach et l'Apprentissage s'arrêtent à la donne suivante (le jeu, lui, continue normalement)
@@ -2326,7 +2328,7 @@ function finDonne(){
   state.scoreNous+=res.NOUS;state.scoreEux+=res.EUX;state.lastResult={res,cap};
   state.histoDonnes.push({no:state.donneNo,val:state.bid.value,suit:state.atout,taker:state.taker,coef:state.coef,reussi:res.reussi,gN:res.NOUS,gE:res.EUX,totN:state.scoreNous,totE:state.scoreEux,capot:(state.plisNous===8||state.plisEux===8)});
   son('fin');
-  compterPartieEssai();
+  compterPartieEssai();compterPartieNormale();
 
   enregistrerStats();sauverPartie();sauverPrefs();pousserCompte();
   log(`${res.reussi?'Contrat réussi':'Chute (dedans)'} — Nous +${res.NOUS}, Eux +${res.EUX}.`);
@@ -2643,7 +2645,6 @@ function quizRepond(passe){
   const exp=att?`${bidLabel(att.value,att.suit)} \u2014 ${att.detail||''}`:`passe (aucun code du syst\u00e8me ${sy.nom} ne s'applique, et pas \u2248 4 lev\u00e9es)`;
   document.getElementById('qz-fb').innerHTML=`<span class="${ok?'h-ok':'h-ko'}">${ok?'\u2713 Correct !':'\u2717 Non.'}</span> R\u00e9ponse attendue : ${colSym(exp)}`;
   document.getElementById('qz-score').textContent=`${quiz.bonnes} / ${quiz.total}`;
-  if(!proActif()&&!essaiEnCours()){const r=document.getElementById('qz-fb');if(r)r.innerHTML+='<br><span class="note">\u2726 Votre essai est termin\u00e9 : le quiz fait partie de l\u2019abonnement. <a onclick="ouvreDeblocage()">Voir l\u2019abonnement</a></span>';}
 }
 function quizSuivant(){quizTire();ouvreQuiz(true);}
 let edit=null;   // système en cours d'édition
@@ -2817,8 +2818,7 @@ function quizOuvert(){return droit('quiz');}
 function ouvreQuiz(garder){
   if(!proActif()&&!garder){
     if(!droit('quiz')){refusFonction('Quiz d\'annonces');return;}
-    if(!(essaiAccepte==='Quiz d\'annonces')&&!(essaiEnCours()&&essaiExplique())){ouvreEssaiCoach('Quiz d\'annonces',function(){ouvreQuiz();},'quiz');return;}
-    essaiAccepte='';noterOptionEssai('quiz');
+    essaiAccepte='';
   }
   if(!garder)quizTire();
   const sy=SYSTEMES[quizSys()];
@@ -2884,7 +2884,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v130';
+const VER='v131';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3575,8 +3575,8 @@ function ouvreBienvenue(etape){
       '<label class="lbl-inp">Votre pr\u00e9nom<input id="bv-nom" class="inp-nom" maxlength="14" placeholder="Affich\u00e9 \u00e0 la table et en ligne" value="'+texteSur(bvNom||'',14)+'"></label>'+
       '<div class="acc-groupe">Votre niveau</div>'+
       niv('debutant','Je d\u00e9couvre la contr\u00e9e','Adversaires indulgents, pour apprendre sans pression')+
-      niv('habitue','Je joue de temps en temps','Adversaires de niveau normal')+
-      niv('competiteur','Je joue r\u00e9guli\u00e8rement','Niveau normal, et l\'IA Expert \u00e0 l\'essai pour 2 parties');
+      niv('habitue','Je joue de temps en temps','Adversaires de niveau normal (avec un compte gratuit)')+
+      niv('competiteur','Je joue r\u00e9guli\u00e8rement','Niveau normal, et l\'IA Expert \u00e0 l\'essai (avec un compte gratuit)');
   }else if(bvEtape===1){
     h+='<p class="acc-sous">1 \u00b7 Annoncer</p><div class="bv-texte"><p>Vous jouez <b>Sud</b>, avec <b>Nord</b> pour partenaire, contre Est et Ouest.</p><p>Chacun son tour annonce un nombre de points et une couleur d\'atout, par exemple <b>80 \u2660</b>, ou passe. La plus forte annonce devient le contrat.</p><p>Sur t\u00e9l\u00e9phone : touchez la couleur, puis la valeur.</p></div>';
   }else if(bvEtape===2){
@@ -3602,13 +3602,15 @@ function finBienvenue(){
   if(partieEntamee()||net.mode){ouvreAccueil();return;}
   fermeAccueil();try{ferme();}catch(e){}
   jouerDirect();
+  // le niveau Normal demande un compte : on le propose tout de suite (la partie démarre en Débutant en attendant)
+  if(lv==='normal'&&!compteConnecte())setTimeout(function(){try{COMPTE.suite=function(){for(const q of [1,2,3])iaNiveaux[q]='normal';sauverPrefs();nouvellePartie(cibleJeu());};ouvreCompteEssai('IA de niveau Normal');}catch(e){}},300);
   log('\u2660 Premi\u00e8re partie : touchez la couleur puis la valeur pour annoncer, ou \u00ab Passer \u00bb. Le bouton \u2302 Accueil vous ram\u00e8ne aux autres modes de jeu.');
 }
 // invitation à créer son compte, une seule fois (premier lancement, ou joueur déjà installé jamais connecté)
 function proposerCompte(force){
   try{if(compteConnecte())return;if(!force){if(localStorage.getItem('bc.invitCompte')==='1')return;localStorage.setItem('bc.invitCompte','1');}}catch(e){return;}
   ouvre('<h2>Créez votre compte <span class="tag">recommandé</span></h2><p>Gratuit, en un geste. Il vous permet de :</p><ul>'
-    +'<li><b>5 parties d\'essai avec tout ouvert</b> : Coach, IA Expert, tous les syst\u00e8mes d\'annonces, quiz, jeu en ligne ;</li><li>jouer <b>en ligne</b> et choisir votre <b>pseudo</b> ;</li><li>ajouter vos <b>amis</b> et recevoir leurs invitations ;</li><li>retrouver votre <b>progression</b> et vos <b>achats</b> sur tous vos appareils.</li></ul>'
+    +'<li><b>5 parties d\'essai avec tout ouvert</b> : Coach, IA Expert, tous les syst\u00e8mes d\'annonces, jeu en ligne ;</li><li>le <b>quiz d\'annonces</b> et la <b>donne du jour</b>, gratuits ;</li><li>jouer <b>en ligne</b> et choisir votre <b>pseudo</b> ;</li><li>ajouter vos <b>amis</b> et recevoir leurs invitations ;</li><li>retrouver votre <b>progression</b> et vos <b>achats</b> sur tous vos appareils.</li></ul>'
     +'<p class="note">Contre l\'ordinateur, le compte reste facultatif.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" id="btn-plus-tard" onclick="ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
 }
@@ -3694,17 +3696,19 @@ let lanceCible=null,lanceNiv=null;
 function ouvreLancement(){
   if(net.mode)return;
   if(!lanceCible)lanceCible=cibleJeu();
+  if(!lanceNiv&&(iaNiveaux[1]||'normal')==='normal'&&!normalPourNouvelle())lanceNiv='debutant';
   if(!lanceNiv){const n=iaNiveaux[1]||'normal';let remis=false;try{remis=localStorage.getItem('bc.apresEssaiRemis')==='1';}catch(e){}lanceNiv=(n==='expert'&&(!expertDisponible()||(testsSurDemande()&&!remis)))?'normal':n;}
   const b=function(f,v,lib,act,id){return '<button class="btn '+(act?'primaire':'ghost')+'"'+(id?' id="'+id+'"':'')+' onclick="'+f+'(\''+v+'\')">'+lib+'</button>';};
   let sys='';try{sys=SYSTEMES[state.sysNous||SYS_DEFAUT].nom;}catch(e){}
   ouvre('<h2>Nouvelle partie</h2><h3>Objectif</h3><div class="menu-opts" id="lc-cible">'+[1000,2000,3000].map(function(t){return b('lanceChoixCible',t,t+' points',t===lanceCible,'lc-'+t);}).join('')+'</div>'
-    +'<h3>Niveau des joueurs de l\'ordinateur</h3><div class="menu-opts" id="lc-niv">'+b('lanceChoixNiv','debutant','D\u00e9butant',lanceNiv==='debutant','lc-debutant')+b('lanceChoixNiv','normal','Normal',lanceNiv==='normal','lc-normal')
+    +'<h3>Niveau des joueurs de l\'ordinateur</h3><div class="menu-opts" id="lc-niv">'+b('lanceChoixNiv','debutant','D\u00e9butant',lanceNiv==='debutant','lc-debutant')+b('lanceChoixNiv','normal',libelleNormal(),lanceNiv==='normal','lc-normal')
     +b('lanceChoixNiv','expert','Expert \u2726'+(proActif()?'':(essaiEnCours()?' \u00b7 essai':(bonusDispo('expert')?' \u00b7 1 partie test':''))),lanceNiv==='expert','lc-expert')+'</div>'
+    +'<p class="note lc-expert-note">\u2726 <b>IA Expert</b> : avant chaque carte, l\u2019ordinateur simule des centaines de donnes possibles et calcule exactement les fins de coup. Le vrai d\u00e9fi'+(proActif()?'.':(essaiEnCours()?' \u2014 compris dans votre essai.':(bonusDispo('expert')?' \u2014 1 partie test offerte.':' \u2014 avec l\u2019abonnement.')))+'</p>'
     +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 atouts : <b>'+(regles.atouts==='stricte'?'stricte':'souple')+'</b>. Le reste (syst\u00e8me, comptage, appels, noms, ambiance) est dans tous les r\u00e9glages.':'')+'</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-lancer" onclick="lancerDepuisLancement()">\u25b6 Lancer la partie</button><button class="btn ghost" id="lc-reglages" onclick="lanceCible=null;lanceNiv=null;ouvreMenu()">\u2699 Tous les r\u00e9glages</button></div>');
 }
 function lanceChoixCible(t){lanceCible=+t;ouvreLancement();}
-function lanceChoixNiv(n){if(n==='expert'&&!expertDisponible()){refusFonction('IA de niveau Expert');return;}lanceNiv=n;ouvreLancement();}
+function lanceChoixNiv(n){if(n==='expert'&&!expertDisponible()){refusFonction('IA de niveau Expert');return;}if(n==='normal'&&!normalPourNouvelle()){ouvreLimiteNormal();return;}lanceNiv=n;ouvreLancement();}
 function lancerDepuisLancement(){
   const t=[1000,2000,3000].includes(lanceCible)?lanceCible:cibleJeu(),n=lanceNiv||'normal';lanceCible=null;lanceNiv=null;
   if(partieEntamee()&&state.phase!=='fin'&&!state.jour){demanderAbandon("appliquerLancement("+t+",'"+n+"')");return;}
@@ -3714,6 +3718,14 @@ function lancerDepuisLancement(){
 // en niveau Normal, en Classique et avec Nord « normal » (sauf l'Expert choisi à l'instant sur l'écran de lancement)
 let expertChoisi=false;
 function testsSurDemande(){try{return compteConnecte()&&!proActif()&&PRO.partiesEssai<=0&&!net.mode;}catch(e){return false;}}
+function niveauPourNouvelle(){
+  try{if(net.mode||normalPourNouvelle())return;
+    const avait=[1,2,3].some(function(q){return iaNiveaux[q]==='normal';});if(!avait)return;
+    for(const q of [1,2,3])if(iaNiveaux[q]==='normal')iaNiveaux[q]='debutant';
+    if(bienvenueFaite())sauverPrefs();      // premier lancement : rien d'enregistré, sinon la présentation ne s'afficherait pas
+    if(compteConnecte())setTimeout(function(){try{if(document.getElementById('voile').classList.contains('cache'))ouvreLimiteNormal(true);}catch(e){}},400);
+  }catch(e){}
+}
 function optionsParDefautApresEssai(){
   // une seule fois, à la première partie après l'essai : on éteint ce qui restait allumé de l'essai
   let fait=false;try{fait=localStorage.getItem('bc.apresEssaiRemis')==='1';}catch(e){}
@@ -3747,6 +3759,7 @@ function ouvreFinPartie(){
   const invite=net.mode==='invite';
   ouvre('<div class="fin-partie '+(nul?'':(gagne?'gagne':'perdu'))+'"><h2>'+(nul?'Partie nulle':(gagne?'Victoire !':'D\u00e9faite'))+'</h2>'+
     '<p class="fin-score"><span>Nous <b>'+n+'</b></span><i>\u2013</i><span>Eux <b>'+e+'</b></span></p><p class="note">Partie en '+state.target+' points.</p>'+det+(compteConnecte()||net.mode?'':'<p class="note fin-compte"><a id="fin-compte" onclick="proposerCompte(true)">Cr\u00e9ez votre compte</a> (gratuit) pour garder vos r\u00e9sultats sur tous vos appareils et jouer en ligne.</p>')+'<div id="pro-msg" class="note"></div>'+
+    ((gagne&&!invite&&![1,3].some(function(q){return niveauEffectif(q)==='expert';}))?'<p class="note fin-expert">\u2726 Bravo ! Pr\u00eat \u00e0 affronter l\u2019<b>IA Expert</b>, qui simule chaque donne ? <a id="fin-defi-expert" onclick="ferme();lanceChoixNiv(\'expert\')">D\u00e9fier l\u2019Expert</a></p>':'')+
     '<div class="menu-opts">'+(invite?'':'<button class="btn primaire" onclick="ferme();nouvellePartie('+state.target+')">Rejouer</button>')+
     '<button class="btn ghost" onclick="partagerFin()">Partager</button><button class="btn ghost" onclick="ferme();ouvreAccueil()">Accueil</button></div></div>');
   son('fin');
@@ -4046,7 +4059,7 @@ function ouvreMenu(){
 </div>
 <h3>Niveau des IA</h3>
 <div class="noms-grid">
-${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id="sel-ia${q}" class="inp-nom">${['debutant','normal','expert'].map(n=>`<option value="${n}" ${niveauEffectif(q)===n?'selected':''}>${n==='debutant'?'Débutant':(n==='normal'?'Normal':libelleExpert())}</option>`).join('')}</select></label>`).join('')}
+${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id="sel-ia${q}" class="inp-nom">${['debutant','normal','expert'].map(n=>`<option value="${n}" ${niveauEffectif(q)===n?'selected':''}>${n==='debutant'?'Débutant':(n==='normal'?libelleNormal():libelleExpert())}</option>`).join('')}</select></label>`).join('')}
 </div>
 <p class="note">✦ Le niveau Expert (simulation et calcul exact des fins de donne) fait partie de l'abonnement${proActif()?'.':(essaiEnCours()?' — ouvert pendant votre essai gratuit.':(bonusDispo('expert')?' — encore 1 partie test.':(compteConnecte()?' — sans abonnement, ces sièges jouent au niveau Normal.':' — essai gratuit de 5 parties avec un compte.')))}</p>
 <h3>Ambiance</h3>
@@ -4246,7 +4259,7 @@ function ouvreEssaiCoach(fonction,relance,f){
   const prix=(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois';
   let corps;
   if(essaiEnCours())corps=PRO.partiesEssai>0
-    ?'<p>Votre essai gratuit : encore <b>'+pluriel(PRO.partiesEssai,'partie')+' sur '+PARTIES_ESSAI+'</b> avec tout ouvert \u2014 Coach, Apprentissage, IA Expert, tous les syst\u00e8mes d\'annonces, quiz, jeu en ligne. Une partie compte d\u00e8s sa premi\u00e8re donne jou\u00e9e.</p>'
+    ?'<p>Votre essai gratuit : encore <b>'+pluriel(PRO.partiesEssai,'partie')+' sur '+PARTIES_ESSAI+'</b> avec tout ouvert \u2014 Coach, Apprentissage, IA Expert, tous les syst\u00e8mes d\'annonces, jeu en ligne. Une partie compte d\u00e8s sa premi\u00e8re donne jou\u00e9e.</p>'
     :'<p>Votre <b>derni\u00e8re partie d\'essai</b> est en cours : tout reste ouvert jusqu\'\u00e0 sa fin.</p>';
   else corps='<p>Votre essai de '+PARTIES_ESSAI+' parties est termin\u00e9, mais vous pouvez encore essayer <b>'+esc(fonction)+'</b> pendant '+(f==='systemes'?pluriel(PRO.bonus.systemes||0,'partie'):'1 partie')+' (elle compte d\u00e8s sa premi\u00e8re donne).</p>';
   ouvre('<h2>Coach \u2726 \u2014 essai gratuit</h2><p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>'+corps
@@ -4267,13 +4280,14 @@ function ouvreDeblocage(fonction){
   const quoi=fonction?`<p class="note">Fonction demand\u00e9e : <b>${fonction}</b></p>`:'';
   ouvre(`<h2>Abonnement \u2014 Coach et jeu en ligne</h2>
   ${quoi}
-  <p>Contre l'ordinateur, le jeu reste <b>gratuit et illimit\u00e9</b> avec le syst\u00e8me Classique, niveaux D\u00e9butant et Normal. L'abonnement ouvre tout le reste :</p>
+  <p>Contre l'ordinateur, le jeu reste <b>gratuit</b> avec le syst\u00e8me Classique : niveau D\u00e9butant illimit\u00e9, niveau Normal 3 parties par 12 heures avec un compte. L'abonnement ouvre tout le reste :</p>
   <ul class="pro-liste">
     <li><b>Jeu en ligne illimit\u00e9</b> — partie rapide, parties ouvertes et tables entre amis ; <b>vos amis jouent gratuitement \u00e0 votre table</b></li>
     <li><b>IA Expert</b> — des adversaires et un partenaire qui simulent la donne et calculent les fins de coup</li>
+    <li><b>Niveau Normal sans limite</b> — au lieu de 3 parties par 12 heures</li>
     <li><b>Conseils en direct</b> — la carte \u00e0 jouer et pourquoi, pendant la partie</li>
     <li><b>Analyse de la donne</b> — vos coups compar\u00e9s \u00e0 la simulation, avec le co\u00fbt de chaque \u00e9cart</li>
-    <li><b>Quiz d'annonces</b> — des mains tir\u00e9es au sort, corrig\u00e9es selon votre syst\u00e8me</li>
+    <li><b>Quiz d'annonces</b> dans tous les syst\u00e8mes — gratuit avec un compte en Classique</li>
     <li><b>Tous les syst\u00e8mes d'annonces</b> — Convention maison, 80-2 As, Petit jeu, Group\u00e9es/D\u00e9group\u00e9es</li>
     <li><b>\u00c9diteur de syst\u00e8mes</b> — un syst\u00e8me personnel inclus, les suivants \u00e0 ${prixAffiche('systeme_1')}</li>
     <li><b>Style de Nord</b> — un partenaire prudent, normal ou risqu\u00e9</li>
@@ -4682,7 +4696,8 @@ function jetonCompte(){if(!compteConnecte())return Promise.resolve(null);return 
 function droitsPropres(d){
   if(!d||typeof d!=='object')return null;
   return {famille:d.famille===true,offertExpire:+d.offertExpire>0?+d.offertExpire:0,coachExpire:+d.coachExpire>0?+d.coachExpire:0,stripeExpire:+d.stripeExpire>0?+d.stripeExpire:0,stripeAbo:typeof d.stripeAbo==='string'&&!!d.stripeAbo,stripeClient:typeof d.stripeClient==='string'&&!!d.stripeClient,ligne:Math.max(0,parseInt(d.ligne,10)||0),
-    articles:Array.isArray(d.articles)?d.articles.filter(function(x){return typeof x==='string'&&CATALOGUE.some(function(a){return a.id===x;});}):[]};
+    articles:Array.isArray(d.articles)?d.articles.filter(function(x){return typeof x==='string'&&CATALOGUE.some(function(a){return a.id===x;});}):[],
+    normales:Array.isArray(d.normales)?d.normales.map(Number).filter(function(x){return x>0;}).slice(-10):[],normalesCles:Array.isArray(d.normalesCles)?d.normalesCles.map(String).slice(-10):[]};
 }
 function compteActif(){const c=PRO.compte;if(!c)return false;const t=Date.now();return c.famille===true||c.offertExpire>t||(c.coachExpire>0&&t<c.coachExpire+GRACE_HORS_LIGNE)||(c.stripeExpire>0&&t<c.stripeExpire+GRACE_HORS_LIGNE);}
 function chargerCompteLocal(){
@@ -4941,14 +4956,15 @@ function ouvreCompte(){
     if(proActif()){if(/abonnement|accès complet|Coach offert/.test(d))return d;
       const fin=PRO.expire>Date.now()?' (échéance : '+new Date(PRO.expire).toLocaleDateString('fr-FR')+')':'';
       return 'Abonnement Coach \u2726 actif'+(PRO.source==='play'?' via Google Play':PRO.source==='offert'?' (offert)':'')+fin+'.'+(d?' '+d:'');}
-    return texteEssaiCourt()+(d?' '+d:'')+' <a id="compte-abo" onclick="ouvreDeblocage()">Voir l\u2019abonnement</a>';};
+    const nr=normalRestantes();
+    return texteEssaiCourt()+(d?' '+d:'')+(essaiEnCours()?'':' Niveau Normal : <b>'+(nr>0?'encore '+nr+' partie'+(nr>1?'s':'')+' sur '+NORMAL_MAX+' sur 12 heures':'prochaine partie dans '+texteAttente(prochaineNormale()-Date.now()))+'</b> (D\u00e9butant illimit\u00e9).')+' <a id="compte-abo" onclick="ouvreDeblocage()">Voir l\u2019abonnement</a>';};
   if(compteConnecte()){
     ouvre('<h2>Mon compte</h2><p>Connecté : <b>'+texteSur(COMPTE.nom||COMPTE.email,40)+'</b><br><span class="note-l">'+texteSur(COMPTE.email,80)+'</span></p><p>'+(AMIS.pseudo?'Pseudo en ligne : <b>'+esc(AMIS.pseudo)+'</b> · <a onclick="ouvreChoixPseudo(null,true)">modifier</a>':'<a onclick="ouvreChoixPseudo(ouvreCompte)">Choisir mon pseudo pour le jeu en ligne</a>')+'</p>'+((!appliAndroid&&PRO.compte&&PRO.compte.stripeClient)?'<p><a onclick="ouvrePortailWeb()">Gérer mon abonnement et mes reçus (paiement sur le site)</a></p>':'')+'<p id="compte-etat">'+etatCompte()+'</p>'+
       '<p class="note">Votre progression et vos droits vous suivent sur tous les appareils où vous vous connectez.</p><div id="pro-msg" class="note"></div>'+
       '<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button><button class="btn ghost" id="btn-deco" onclick="deconnecterCompte()">Se déconnecter</button></div>'+
       '<p class="compte-bas"><a onclick="supprimerCompte()">Supprimer mon compte</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>'+((PRO.compte&&PRO.compte.famille)?' · <a id="lien-editeur" onclick="ouvreOutilsEditeur()">Outils de l\'éditeur</a>':'')+'</p>');
   }else{
-    ouvre('<h2>Compte joueur</h2><p>Le compte est <b>gratuit</b>, et facultatif pour jouer contre l\'ordinateur. Il vous donne :</p><ul><li><b>5 parties d\'essai avec tout ouvert</b> : Coach, IA Expert, tous les systèmes d\'annonces, quiz, jeu en ligne</li><li>La donne du jour et vos amis</li><li>Votre progression et vos achats sur tous vos appareils, sur le site comme dans l\'application</li></ul>'+
+    ouvre('<h2>Compte joueur</h2><p>Le compte est <b>gratuit</b>, et facultatif pour jouer contre l\'ordinateur. Il vous donne :</p><ul><li><b>5 parties d\'essai avec tout ouvert</b> : Coach, IA Expert, tous les systèmes d\'annonces, jeu en ligne</li><li>Le niveau Normal (3 parties par 12 heures), le quiz d\'annonces, la donne du jour et vos amis, gratuits</li><li>Votre progression et vos achats sur tous vos appareils, sur le site comme dans l\'application</li></ul>'+
       '<p class="note">La connexion se fait avec votre compte Google, ou par un lien reçu par e-mail. Le jeu n\'en reçoit que votre nom et votre adresse e-mail.</p><div id="pro-msg" class="note"></div>'+
       '<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Se connecter avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Recevoir un lien par e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>'+
       '<p class="compte-bas"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>');
@@ -5146,7 +5162,7 @@ function demarrage(){
   majBoutonsAide();
 }
 /* ===== ESSAI GRATUIT PAR COMPTE (v123, grille validée par Antoine) =====
-   · invité (sans compte) : le jeu contre l'ordinateur, système Classique, niveaux Débutant et Normal ;
+   · invité (sans compte) : le jeu contre l'ordinateur, système Classique, niveau Débutant (v131 : le Normal demande un compte, 3 parties / 12 h sans abonnement) ;
    · compte : 5 parties avec tout ouvert (en ligne compris) ; une partie compte dès sa première donne jouée ;
    · après l'essai, sans abonnement : 1 partie test pour chacune des fonctions Coach, Apprentissage, partie coachée,
      donne commentée, IA Expert, style de Nord ; 2 parties test des autres systèmes, en tout ;
@@ -5174,7 +5190,7 @@ function essaiEnCours(){
 function bonusDispo(f){return BONUS_ESSAI[f]!=null&&compteConnecte()&&(((PRO.bonus&&PRO.bonus[f])||0)>0||!!(state&&state.bonusPid&&state.bonusPid[f]===state.pid));}
 function droit(f){
   if(proActif())return true;
-  if(f==='jour'||f==='editeur')return compteConnecte();
+  if(f==='jour'||f==='editeur'||f==='quiz')return compteConnecte();     // gratuits avec un compte (quiz : en Classique sans abonnement)
   if(!compteConnecte())return false;
   if(essaiEnCours())return true;
   return bonusDispo(f);
@@ -5203,7 +5219,6 @@ const SUGGESTIONS_ESSAI=[
   {f:'coachee',titre:'le Coach',texte:'Le Coach vous souffle la bonne annonce et la bonne carte, et l\'Apprentissage analyse vos coups en fin de donne.',faire:function(){state.coach=true;state.appr=true;state.coachee=true;majBoutonsAide();}},
   {f:'expert',titre:'l\'IA Expert',texte:'Vos adversaires simulent chaque donne et calculent les fins de coup : la partie la plus relevée du jeu.',faire:function(){iaNiveaux[1]='expert';iaNiveaux[3]='expert';state.expertVu=expertEnJeu();sauverPrefs();}},
   {f:'systemes',titre:'la Convention maison',texte:'Votre partenaire Nord annonce en Convention maison : demandes d\'atouts, bicolores, deuxi\u00e8me tour. Le m\u00e9mo s\'ouvre pour vous guider.',faire:function(){state.sysNous='maison';ouvreAnnonces();}},
-  {f:'quiz',titre:'le quiz d\'annonces',texte:'Des mains tir\u00e9es au sort \u00e0 annoncer, corrig\u00e9es selon le syst\u00e8me de votre choix.',faire:function(){essaiAccepte='Quiz d\'annonces';ouvreQuiz();}},
   {f:'ligne',titre:'le jeu en ligne',texte:'Une partie rapide avec d\'autres joueurs, ou une table avec vos amis.',faire:function(){ouvreEnLigne();}}];
 let suggestionVue='';
 function proposerOptionEssai(){
@@ -5228,7 +5243,7 @@ function ouvreFinEssai(){
   const sysUtilise=(PRO.essaiUtilise||[]).indexOf('systemes')>=0;
   ouvre('<h2>Votre essai est termin\u00e9</h2>'
     +'<p>'+(u.length?'Pendant vos '+PARTIES_ESSAI+' parties, vous avez essay\u00e9 : <b>'+u.join(', ')+'</b>.':'Vous avez jou\u00e9 vos '+PARTIES_ESSAI+' parties d\'essai.')+'</p>'
-    +'<p>Ce qui reste <b>gratuit et illimit\u00e9</b> : le jeu contre l\'ordinateur avec le syst\u00e8me Classique, niveaux D\u00e9butant et Normal, la donne du jour, vos amis et votre progression.</p>'
+    +'<p>Ce qui reste <b>gratuit et illimit\u00e9</b> : le jeu contre l\'ordinateur avec le syst\u00e8me Classique au niveau D\u00e9butant, le quiz d\'annonces, la donne du jour, vos amis et votre progression. Le niveau Normal : 3 parties par 12 heures.</p>'
     +(reste.length?'<p>Encore possible sans abonnement, <b>une partie test</b> de : '+reste.join(', ')+'.</p>':'')
     +'<p>L\'abonnement (<b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>) garde tout ouvert'+(sysUtilise?' ; ou gardez seulement un syst\u00e8me d\'annonces, '+prixAffiche('sysachat_maison')+' pour toujours':'')+'.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-fin-essai-abo" onclick="acheterCoach()">S\'abonner</button>'+(sysUtilise?'<button class="btn ghost" onclick="ouvreAchatSysteme(\'maison\')">Acheter un syst\u00e8me</button>':'')+'<button class="btn ghost" onclick="ferme()">Continuer en Classique</button></div><div id="pro-msg" class="note"></div>');
@@ -5238,7 +5253,7 @@ function finEssaiAMontrer(){try{return !proActif()&&compteConnecte()&&PRO.partie
 function ouvreCompteEssai(fonction){
   chargerPrix();
   ouvre('<h2>Essai gratuit : 5 parties</h2>'+(fonction?'<p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>':'')
-    +'<p>Cr\u00e9ez votre compte (gratuit) : pendant vos <b>5 premi\u00e8res parties</b>, tout est ouvert \u2014 Coach, IA Expert, tous les syst\u00e8mes d\'annonces, quiz, jeu en ligne et donne du jour.</p>'
+    +'<p>Cr\u00e9ez votre compte (gratuit) : pendant vos <b>5 premi\u00e8res parties</b>, tout est ouvert \u2014 Coach, IA Expert, tous les syst\u00e8mes d\'annonces, jeu en ligne. Le quiz d\'annonces et la donne du jour sont gratuits avec le compte.</p>'
     +'<p>Ensuite, le jeu contre l\'ordinateur reste gratuit et illimit\u00e9 avec le syst\u00e8me Classique ; l\'abonnement ('+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois) garde tout ouvert.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" onclick="COMPTE.suite=null;ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
 }
@@ -5247,7 +5262,7 @@ function refusFonction(fonction){if(!compteConnecte()){COMPTE.suite=SUITE_CONNEX
 // après une connexion demandée par une fonction réservée, on ouvre directement cette fonction
 const SUITE_CONNEXION={'Partie coach\u00e9e':function(){lancerPartieCoachee();},'Quiz d\'annonces':function(){ouvreQuiz();},'Donne comment\u00e9e':function(){lanceDemo();},
   'Donne du jour':function(){lanceDonneDuJour();},'Conseils en direct':function(){if(!state.coach)toggleCoach();},'Apprentissage et analyse de donne':function(){if(!state.appr)toggleAppr();},
-  'Style du partenaire':function(){changerRisque();},'\u00c9diteur de syst\u00e8mes':function(){ouvreEditeurSys();},'IA de niveau Expert':function(){lanceNiv='expert';ouvreLancement();}};
+  'Style du partenaire':function(){changerRisque();},'\u00c9diteur de syst\u00e8mes':function(){ouvreEditeurSys();},'IA de niveau Expert':function(){lanceNiv='expert';ouvreLancement();},'IA de niveau Normal':function(){lanceNiv='normal';ouvreLancement();}};
 function suiteConnexion(){const s=COMPTE.suite;COMPTE.suite=null;if(typeof s!=='function')return;try{ferme();fermeAccueil();s();}catch(e){}}
 function coachAutorise(){
   if(proActif()||essaiEnCours())return true;
@@ -5260,6 +5275,7 @@ const PARTIES_LIGNE_OFFERTES=5;
 function ligneDisponible(){return proActif()||(essaiEnCours()&&PRO.essaisLigne>0);}
 function refusLigne(suite){
   if(proActif())return false;
+  if(net.limiteNormale){net.limiteNormale=false;try{ouvreLimiteNormal();}catch(e){}return true;}
   // l'essai en ligne est tenu par compte : effacer les données du navigateur ne le remet pas à zéro
   if(!compteConnecte()){
     try{ouvre('<h2>Jouer en ligne</h2><p>Le jeu en ligne se joue avec un compte joueur : vos <b>'+PARTIES_LIGNE_OFFERTES+' parties d\'essai</b>, puis votre abonnement, vous suivent sur tous vos appareils.</p><p class="note">Contre l\'ordinateur, aucun compte n\'est n\u00e9cessaire.</p><div id="pro-msg" class="note"></div><div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte().then(function(ok){if(ok)suiteLigne();})">Se connecter avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Recevoir un lien par e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>');}catch(e){}
@@ -5274,10 +5290,11 @@ function suiteLigne(){const s=net.suiteLigne;net.suiteLigne=null;try{ferme();}ca
 // le serveur tient le décompte du compte ; s'il refuse (essai déjà épuisé ailleurs), on quitte la table
 function signalerLigne(cle,table){
   if(!compteConnecte()||typeof fetch!=='function')return;
-  jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ligne',idToken:t,cle:cle,table:table||''})});})
+  jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ligne',idToken:t,cle:cle,table:table||'',essai:essaiEnCours()})});})
     .then(function(r){return r.json();}).then(function(j){
       if(!j||j.illimite||j.invite||proActif())return;
       if(typeof j.reste==='number'&&j.reste<PRO.essaisLigne){PRO.essaisLigne=Math.max(0,j.reste);sauverPro();}
+      if(j.limite){if(net.mode)quitterTable();try{ouvreLimiteNormal();}catch(e){}return;}
       if(j.ok===false){PRO.essaisLigne=0;sauverPro();if(net.mode){quitterTable();}try{ouvreDeblocage('le jeu en ligne \u2014 vos '+PARTIES_LIGNE_OFFERTES+' parties d\'essai sont jou\u00e9es');}catch(e){}}
     }).catch(function(){});
 }
@@ -5291,7 +5308,10 @@ function texteEssaiLigne(){return proActif()?'':(!compteConnecte()?'essai gratui
 // une partie en ligne compte une seule fois, à son début, même après une coupure et une reconnexion
 function compterPartieLigne(cle){
   if(proActif())return true;
-  if(net.mode==='invite'&&net.aboHote&&!net.ouverte&&compteConnecte()){signalerLigne(cle,net.dernierCode||net.code);return true;}
+  if(net.mode==='invite'&&net.aboHote&&!net.ouverte&&compteConnecte()){
+    if(!essaiEnCours()){const k='L'+String(cle||'');
+      if(!lireNormales().some(function(x){return x.k===k;})){if(normalRestantes()<=0){net.limiteNormale=true;return false;}noterNormale(k);}}
+    signalerLigne(cle,net.dernierCode||net.code);return true;}
   let vu='';try{vu=localStorage.getItem('bc.ligneCle')||'';}catch(e){}
   if(cle&&vu===cle)return true;
   if(PRO.essaisLigne<=0||!essaiEnCours())return false;
@@ -5310,8 +5330,55 @@ function expertAutorise(){return expertDisponible()||!!(state&&state.essaiExpert
 // L'IA Expert (simulation Monte-Carlo, solveur de fin de donne) fait partie du module Coach.
 // Sans Coach, un siège réglé sur Expert joue au niveau Normal — le réglage est conservé pour le jour du déblocage.
 function niveauEffectif(p){
-  const n=iaNiveaux[p]||'normal';
-  return (n==='expert'&&!expertAutorise())?'normal':n;
+  let n=iaNiveaux[p]||'normal';
+  if(n==='expert'&&!expertAutorise())n='normal';
+  if(n==='normal'&&!normalAutorise())n='debutant';
+  return n;
+}
+/* ===== NIVEAU NORMAL (v131, choix d'Antoine) =====
+   Débutant : illimité, sans compte. Normal : avec un compte ; sans abonnement, 3 parties par 12 heures glissantes
+   (contre l'ordinateur ou en ligne), hors parties d'essai. Une partie compte dès sa première donne. Le serveur tient le décompte. */
+const NORMAL_MAX=3,NORMAL_FENETRE=12*3600000;
+function lireNormales(){let l=[];try{l=JSON.parse(localStorage.getItem('bc.normales')||'[]');}catch(e){}
+  if(!Array.isArray(l))l=[];
+  try{const c=PRO.compte;if(c&&Array.isArray(c.normales))c.normales.forEach(function(x,i){const k=(c.normalesCles&&c.normalesCles[i])||('s'+x);if(!l.some(function(y){return y.k===k;}))l.push({t:+x,k:k});});}catch(e){}
+  const t=Date.now();return l.filter(function(x){return x&&+x.t>0&&t-x.t<NORMAL_FENETRE;});}
+function noterNormale(cle){const l=lireNormales();if(l.some(function(x){return x.k===cle;}))return;l.push({t:Date.now(),k:String(cle)});
+  try{localStorage.setItem('bc.normales',JSON.stringify(l.slice(-10)));}catch(e){}}
+function normalLibre(){try{return proActif()||(compteConnecte()&&essaiEnCours());}catch(e){return false;}}
+function normalRestantes(){if(normalLibre())return Infinity;if(!compteConnecte())return 0;return Math.max(0,NORMAL_MAX-lireNormales().length);}
+function normalPourNouvelle(){return normalLibre()||normalRestantes()>0;}
+// la partie en cours, déjà comptée, va jusqu'au bout
+function normalAutorise(){if(normalLibre())return true;if(!compteConnecte())return false;if(state&&state.normalPid&&state.normalPid===state.pid)return true;return normalRestantes()>0;}
+function prochaineNormale(){const l=lireNormales().map(function(x){return +x.t;}).sort(function(a,b){return a-b;});return l.length?l[0]+NORMAL_FENETRE:0;}
+function texteAttente(ms){const m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60),r=m%60;return h?(h+' h'+(r?' '+String(r).padStart(2,'0'):'')):(m+' min');}
+function libelleNormal(){
+  if(normalLibre())return 'Normal';
+  if(!compteConnecte())return 'Normal \u2726 (compte gratuit)';
+  const r=normalRestantes();return r>0?'Normal ('+r+'/'+NORMAL_MAX+' sur 12 h)':'Normal (dans '+texteAttente(prochaineNormale()-Date.now())+')';
+}
+// compte la partie au niveau Normal, à la fin de sa première donne (même règle que l'essai)
+function compterPartieNormale(){
+  try{if(!state||state.jour||net.mode||modeDemo||normalLibre()||!compteConnecte())return;
+    if(state.essaiPid===state.pid||state.normalPid===state.pid)return;
+    if(![1,2,3].some(function(q){return !estHumain(q)&&niveauEffectif(q)==='normal';}))return;
+    state.normalPid=state.pid;noterNormale(state.pid);sauverPartie();signalerNormale(state.pid);
+    const r=normalRestantes();log('\u2726 Partie au niveau Normal : '+(r>0?'encore '+pluriel(r,'partie')+' en Normal sur 12 heures.':'c\u2019\u00e9tait la derni\u00e8re avant '+texteAttente(prochaineNormale()-Date.now())+' (D\u00e9butant illimit\u00e9).'));
+  }catch(e){}
+}
+function signalerNormale(cle){
+  if(!compteConnecte()||typeof fetch!=='function')return;
+  jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'normale',idToken:t,cle:String(cle)})});})
+    .then(function(r){return r.json();}).then(function(j){if(j&&Array.isArray(j.normales)&&PRO.compte){PRO.compte.normales=j.normales;PRO.compte.normalesCles=j.normalesCles||[];}}).catch(function(){});
+}
+function ouvreLimiteNormal(info){
+  if(!compteConnecte()){COMPTE.suite=SUITE_CONNEXION['IA de niveau Normal'];ouvreCompteEssai('IA de niveau Normal');return;}
+  chargerPrix();const p=prochaineNormale(),d=new Date(p);
+  ouvre('<h2>Niveau Normal : '+NORMAL_MAX+' parties par 12 h</h2>'
+    +'<p>'+(info?'Cette partie se joue au niveau <b>D\u00e9butant</b> : vos ':'Vos ')+NORMAL_MAX+' parties en Normal des 12 derni\u00e8res heures sont jou\u00e9es. Prochaine partie en Normal '+(p?'\u00e0 <b>'+String(d.getHours()).padStart(2,'0')+' h '+String(d.getMinutes()).padStart(2,'0')+'</b> (dans '+texteAttente(p-Date.now())+')':'bient\u00f4t')+'.</p>'
+    +'<p>Le niveau <b>D\u00e9butant</b> reste illimit\u00e9. L\u2019abonnement ('+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois) ouvre le Normal sans limite et l\u2019<b>IA Expert</b>.</p>'
+    +'<div class="menu-opts">'+(info?'<button class="btn primaire" onclick="ferme()">Continuer en D\u00e9butant</button>':'<button class="btn primaire" id="btn-jouer-debutant" onclick="lanceNiv=\'debutant\';ouvreLancement()">Jouer en D\u00e9butant</button>')
+    +'<button class="btn ghost" id="btn-limite-abo" onclick="ouvreDeblocage(\'le niveau Normal sans limite et l\u2019IA Expert\')">Voir l\u2019abonnement</button></div>');
 }
 // libellé du niveau Expert dans le menu : abonné, en essai, ou essai terminé (mène alors à l'abonnement)
 function libelleExpert(){

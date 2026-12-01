@@ -13,6 +13,15 @@ const G = require('../commun/google.js');
 
 const JOUR = 86400000;
 const LIGNE_OFFERTES = 5;        // parties en ligne offertes par compte, comme dans le jeu
+const NORMAL_MAX = 3, NORMAL_FENETRE = 12 * 3600000;     // niveau Normal sans abonnement : 3 parties par 12 heures
+// compte une partie au niveau Normal ; renvoie false si la limite est atteinte (une même partie ne compte qu'une fois)
+function compterNormale(droits, cle, t) {
+  const garde = []; droits.normales.forEach((x, i) => { if (t - x < NORMAL_FENETRE) garde.push(i); });
+  droits.normales = garde.map((i) => droits.normales[i]); droits.normalesCles = garde.map((i) => droits.normalesCles[i]);
+  if (droits.normalesCles.includes(cle)) return { ok: true, change: false };
+  if (droits.normales.length >= NORMAL_MAX) return { ok: false };
+  droits.normales.push(t); droits.normalesCles.push(cle); return { ok: true, change: true };
+}
 const MOIS_TESTEURS = 3, MAX_TESTEURS = Number(process.env.MAX_TESTEURS) || 30;   // test fermé : accès offert à chaque testeur
 // empreintes des codes : identiques à celles du jeu, les codes eux-mêmes ne figurent nulle part
 const CODES = {
@@ -230,6 +239,16 @@ exports.handler = async (event) => {
       await G.ecrireDoc(acces, 'tables', code, { hote: joueur.uid, le: Date.now() });
       return G.rep(200, { ok: true });
     }
+    if (corps.action === 'normale') {
+      const droits = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
+      const t = Date.now();
+      if (aboActif(droits, t)) return G.rep(200, { ok: true, illimite: true });
+      const cle = String(corps.cle || '').replace(/[^\w|.-]/g, '').slice(0, 48);
+      if (!cle) return G.rep(400, { ok: false });
+      const r = compterNormale(droits, cle, t);
+      if (r.change) await G.ecrireDoc(acces, 'droits', joueur.uid, droits);
+      return G.rep(200, { ok: r.ok, limite: !r.ok, normales: droits.normales, normalesCles: droits.normalesCles });
+    }
     if (corps.action === 'ligne') {
       const droits = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
       const t = Date.now();
@@ -237,7 +256,15 @@ exports.handler = async (event) => {
       const codeT = String(corps.table || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
       if (codeT.length >= 3) {
         const tb = await G.lireDoc(acces, 'tables', codeT).catch(() => null);
-        if (tb && tb.hote && tb.hote !== joueur.uid && t - (+tb.le || 0) < 24 * 3600000 && aboActif(G.normaliserDroits(await G.lireDoc(acces, 'droits', tb.hote)), t)) return G.rep(200, { ok: true, invite: true });
+        if (tb && tb.hote && tb.hote !== joueur.uid && t - (+tb.le || 0) < 24 * 3600000 && aboActif(G.normaliserDroits(await G.lireDoc(acces, 'droits', tb.hote)), t)) {
+          // à la table d'un abonné : gratuit, mais compté dans les 3 parties par 12 heures (sauf pendant l'essai)
+          const cleL = 'L' + String(corps.cle || '').replace(/[^\w|.-]/g, '').slice(0, 46);
+          if (corps.essai === true || cleL === 'L') return G.rep(200, { ok: true, invite: true });
+          const r = compterNormale(droits, cleL, t);
+          if (!r.ok) return G.rep(200, { ok: false, limite: true });
+          if (r.change) await G.ecrireDoc(acces, 'droits', joueur.uid, droits);
+          return G.rep(200, { ok: true, invite: true });
+        }
       }
       const cle = String(corps.cle || '').replace(/[^\w|.-]/g, '').slice(0, 48);
       if (!cle) return G.rep(200, { ok: true, reste: Math.max(0, LIGNE_OFFERTES - droits.ligne) });      // simple consultation
