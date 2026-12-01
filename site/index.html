@@ -597,7 +597,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v126"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v126</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v127"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v127</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -707,7 +707,7 @@ function explicQualite(){
   return '<p><b>Qualité des atouts.</b> Les cartes que l\'annonce promet (le Valet ou le 9) restent obligatoires ; ce réglage dit combien doivent valoir <b>les autres atouts</b> (V 20, 9 14, As 11, 10 10, R 4, D 3, 8 et 7 à 0).</p>'
    +'<ul><li><b>Souple (recommandé)</b> : pas que des petits atouts. Pour un 80, les autres atouts valent au moins 3 points : V-8-7 n\'ouvre pas, V-D-7 ou V-R-8 oui. Pour le 90, V + 9 + n\'importe quel atout.</li>'
    +'<li><b>Stricte</b> : l\'As ou le 10 à côté (au moins 10 points). V-R-7 n\'ouvre plus 80, V-As-7 ou V-10-8 oui. Pour le 90, le 3ᵉ atout doit être au moins la Dame : V-9-7 n\'ouvre plus 90.</li>'
-   +'<li>Dans les deux cas, en réponse au 80 : « 9 + 1 atout » ne compte ni le 7 ni le 8, et « 3 atouts sans le 9 » demande au moins 14 points. Sous le seuil, l\'ouverture libre reste possible si les levées y sont.</li></ul>'
+   +'<li>Dans les deux cas, en réponse au 80 : « 9 + 1 atout » ne compte ni le 7 ni le 8, et « 3 atouts sans le 9 » demande au moins 14 points. Sous le seuil, l\'ouverture libre reste possible si les levées y sont, mais <b>jamais sans le Valet ni le 9 d\'atout</b> (sauf 5 atouts avec l\'As).</li></ul>'
    +'<p>Mesuré sur 40 000 donnes, les 5 systèmes : <b>souple</b> = un peu moins de chutes (16,3 % au lieu de 16,8 %) pour autant de points ; <b>stricte</b> = encore moins de chutes (16 %), mais on laisse plus de contrats à l\'adversaire, soit 1 à 2 points de moins par donne. Le réglage vaut pour l\'ordinateur (partenaire et adversaires), le Coach et le quiz.</p>';
 }
 function seuilsQualite(){try{return regles.atouts==='stricte'?QUAL_STRICTE:QUAL;}catch(e){return QUAL;}}
@@ -715,9 +715,15 @@ let CTXO={p:0,excl:null};
 function reglesNouvelles(p){try{return typeof BANC_NOUV!=='function'||BANC_NOUV(p);}catch(e){return true;}}
 function couleursAdverses(p){const x=new Set();try{if(p==null||!state||!state.auction)return x;
   for(const b of state.auction)if(b&&b.suit&&b.type!=='pass'&&teamOf(b.player)!==teamOf(p))x.add(b.suit);}catch(e){}return x;}
+// ouverture libre sans le Valet ni le 9 d'atout : les deux maîtres sont dehors, le partenaire croit à un vrai atout.
+// Seule exception : 5 atouts ou plus avec l'As.
+function libreSansMaitre(hand,S){try{if(typeof BANC_LIBRE==='function'&&!BANC_LIBRE(CTXO.p))return false;}catch(e){}
+  if(has(hand,S,'V')||has(hand,S,'9'))return false;
+  return !(trumpsOf(hand,S).length>=5&&has(hand,S,'A'));}
 function ptsAtout(hand,S){return trumpsOf(hand,S).reduce(function(t,c){return t+TRUMP_VALUE[c.r];},0);}
 function qualiteAtoutOK(hand,b){
   const k=String(b.kind||''),v=bidRank(b.value);
+  if(k==='libre80'&&libreSansMaitre(hand,b.suit))return false;
   if(k==='libre80'||k==='das80'||k==='bicolore'||v>=100)return true;   // l'ouverture libre juge les levées ; 100 et plus exigent déjà les gros atouts
   const V=has(hand,b.suit,'V'),N=has(hand,b.suit,'9');let pts=ptsAtout(hand,b.suit);
   const Q=seuilsQualite();
@@ -2651,7 +2657,7 @@ function ouvreEditeurSys(){
     <button class="btn mini" onclick="supprimerSys('${s.id}')">Supprimer</button></li>`).join(''):'<li class="note">Aucun système personnel pour l\'instant.</li>';
   ouvre(`<h2>Éditeur de systèmes d'annonces</h2>
   <p class="note">Un système personnel est une liste de règles « <b>si</b> conditions <b>alors</b> annonce », lues de haut en bas : la première qui s'applique gagne — comme sur une fiche papier. Une fois créé, il apparaît dans les sélecteurs de « Nouvelle partie », dans le quiz et dans les statistiques.</p>
-  <p class="note">Systèmes personnels : ${persoSys.length} / ${nbSystemesPermis()===Infinity?'sans limite':nbSystemesPermis()} — ${proActif()?`le premier est inclus dans l'abonnement, les suivants coûtent ${prixAffiche('systeme_1')} chacun.`:`sans abonnement, chaque système personnel coûte ${prixAffiche('syslibre_1')}${essaiEnCours()?' (un est offert pendant votre essai)':''} ; avec l'abonnement, le premier est inclus et les suivants coûtent ${prixAffiche('systeme_1')}.`}</p>
+  <p class="note">Systèmes personnels : ${persoSys.length} / ${nbSystemesPermis()===Infinity?'sans limite':nbSystemesPermis()} — ${proActif()?`le premier est inclus dans l'abonnement, les suivants coûtent ${prixAffiche('systeme_1')} chacun.`:`sans abonnement, chaque système personnel coûte ${prixAffiche('syslibre_1')}${essaiEnCours()?' (un est offert pendant votre essai : <b>apr\u00e8s l\u2019essai, il ne sera plus jouable</b> sauf achat ou abonnement)':''} ; avec l'abonnement, le premier est inclus et les suivants coûtent ${prixAffiche('systeme_1')}.`}</p>
   <ul id="lst-sys">${liste}</ul>
   <div class="menu-opts">
     <button class="btn primaire" onclick="nouveauSys()">Nouveau système</button>
@@ -2878,7 +2884,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v126';
+const VER='v127';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3506,6 +3512,16 @@ function majLobby(){
     <label class="lbl-inp">${pseudoEnLigne()?'Votre pseudo':'Votre pr\u00e9nom'}<input id="inp-nom-invit" class="inp-nom" maxlength="14" value="${pseudoEnLigne()||net.dernierNom||''}"${pseudoEnLigne()?' readonly title="Votre pseudo"':''}></label>
     <div class="menu-opts"><button class="btn primaire" onclick="rejoindreInvitation()">Rejoindre la table</button><button class="btn ghost" onclick="net.invitation=null;majLobby()">Annuler</button></div>
     ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}`;
+  }else if(lobbyLimite()){
+    const nomV=pseudoEnLigne()||net.dernierNom||nomJoueur(),ro=pseudoEnLigne()?' readonly title="Votre pseudo"':'';
+    const nom="document.getElementById('inp-nom-ouv').value";
+    z.innerHTML=`<p class="note">\u2726 Votre essai en ligne est termin\u00e9. Vous pouvez toujours <b>rejoindre gratuitement la table priv\u00e9e d\u2019un ami abonn\u00e9</b>, avec son code ou son invitation. Cr\u00e9er vos tables, la partie rapide et les parties ouvertes demandent l\u2019abonnement.</p>
+    <label class="lbl-inp">${pseudoEnLigne()?'Votre pseudo':'Votre nom \u00e0 la table'}<input id="inp-nom-ouv" class="inp-nom" maxlength="14" placeholder="Votre pr\u00e9nom" value="${nomV}"${ro}></label>
+    <div class="lobby-choix">
+      <div class="acc-carte lobby-code acc-principal" id="lobby-code-limite"><span class="acc-ico">#</span><span class="acc-txt"><b>Rejoindre un ami avec son code</b><span class="lobby-code-l"><input id="inp-code" class="inp-nom" maxlength="12" placeholder="Code de la table" value="${net.dernierCode||''}" onkeydown="if(event.key==='Enter')document.getElementById('btn-rejoindre-code').click()"><button class="btn primaire" id="btn-rejoindre-code" onclick="rejoindreTable(document.getElementById('inp-code').value,${nom})">Rejoindre</button></span></span></div>
+      <button class="acc-carte" id="lobby-abo" onclick="ouvreDeblocage('le jeu en ligne')"><span class="acc-ico">\u2726</span><span class="acc-txt"><b>Voir l\u2019abonnement</b><i>Vos propres tables, partie rapide et parties ouvertes \u2014 vos amis jouent gratuitement chez vous</i></span></button>
+    </div>
+    ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}`;
   }else{
     const lo=net.tablesOuvertes,nomV=pseudoEnLigne()||net.dernierNom||nomJoueur(),ro=pseudoEnLigne()?' readonly title="Votre pseudo"':'';
     const nom="document.getElementById('inp-nom-ouv').value";
@@ -3537,6 +3553,12 @@ function rouvrirTable(){
   creerTable(sv.hote,true);
 }
 /* ===== ACCUEIL : l'écran d'entrée, où le joueur choisit ce qu'il veut faire ===== */
+function libelleCoachAccueil(){
+  if(proActif())return 'Coach \u2726';
+  if(!compteConnecte()||essaiEnCours())return 'Coach \u2726 \u2014 essai gratuit';
+  if(['coach','appr','coachee','demo'].some(function(k){return (PRO.bonus[k]||0)>0;}))return 'Coach \u2726 \u2014 parties test disponibles';
+  return 'Coach \u2726 \u2014 avec l\u2019abonnement';
+}
 function partieEntamee(){return !!state&&(state.donneNo>1||state.scoreNous>0||state.scoreEux>0||state.phase==='jeu'||state.phase==='resultat');}
 function nomJoueur(){return (NOM[0]&&NOM[0]!==DEFAUT_NOMS[0])?NOM[0]:(net.dernierNom||'');}
 function bienvenueFaite(){try{return localStorage.getItem('bc.bienvenue')==='1'||!!localStorage.getItem('bc.prefs')||!!localStorage.getItem('bc.stats');}catch(e){return true;}}
@@ -3599,7 +3621,7 @@ function ouvreAccueil(garderFenetre){
   const carte=function(action,icone,titre,texte,cls){return '<button class="acc-carte '+(cls||'')+'" onclick="'+action+'"><span class="acc-ico">'+icone+'</span><span class="acc-txt"><b>'+titre+'</b><i>'+texte+'</i></span></button>';};
   const prenom=nomJoueur();
   let h='<div class="acc-boite"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div><p class="acc-sous">'+(prenom?'Bonjour '+texteSur(prenom,14)+', que voulez-vous faire ?':'Que voulez-vous faire ?')+'</p>';
-  h+='<div class="acc-compte">'+(compteConnecte()?'<a id="acc-compte" onclick="ouvreCompte()">\u25cf Connect\u00e9 : '+texteSur(COMPTE.nom||COMPTE.email,30)+'</a>':'<a id="acc-compte" onclick="ouvreCompte()">Se connecter \u2014 retrouvez vos achats et votre progression partout</a>')+'</div>';
+  h+='<div class="acc-compte">'+(compteConnecte()?'<a id="acc-compte" onclick="ouvreCompte()">\u25cf Connect\u00e9 : '+texteSur(COMPTE.nom||COMPTE.email,30)+'</a>':'<a id="acc-compte" onclick="ouvreCompte()">Cr\u00e9er mon compte gratuit \u2014 5 parties d\u2019essai avec tout ouvert \u00b7 ou se connecter</a>')+'</div>';
   if(!enTable)AMIS.invitations.slice(0,3).forEach(function(inv,i){h+=carte('rejoindreAmi('+i+')','\u2709',nomPropreAmi(inv.prenom)+' vous invite \u00e0 jouer','Touchez pour rejoindre sa table \u00b7 <a onclick="event.stopPropagation();ignorerInvitation('+i+')">ignorer</a>','acc-principal acc-invit');});
   if(enTable)h+=carte('fermeAccueil()','\u25b6','Retourner \u00e0 la table','Vous \u00eates en ligne'+(net.ouverte?' sur une table ouverte':'')+'.','acc-principal')+
     carte('fermeAccueil();ouvreEnLigne()','\u2665',net.mode==='hote'?'G\u00e9rer ma table':'Ma table',net.mode==='hote'?'Inviter, placer ou exclure un joueur, fermer la table':'Voir la table ou la quitter');
@@ -3609,7 +3631,7 @@ function ouvreAccueil(garderFenetre){
   if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis'+(texteEssaiLigne()?' \u00b7 '+texteEssaiLigne():''));
   if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
     h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',!compteConnecte()?'Les m\u00eames mains pour tous \u00b7 avec un compte (gratuit)':fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
-  h+='<div class="acc-groupe">S\'entra\u00eener'+(proActif()?' <span class="acc-pro">Coach \u2726</span>':' <span class="acc-pro">Coach \u2726 \u2014 essai gratuit</span>')+'</div><div class="acc-duo">'+
+  h+='<div class="acc-groupe">S\'entra\u00eener'+' <span class="acc-pro">'+libelleCoachAccueil()+'</span>'+'</div><div class="acc-duo">'+
      '</div>'+carte('fermeAccueil();lancerPartieCoachee()','\ud83c\udf93','Partie coach\u00e9e','Le Coach vous conseille \u00e0 chaque annonce et chaque carte, et analyse vos coups')+'<div class="acc-duo">'+
      carte('fermeAccueil();ouvreQuiz()','?','Quiz d\'annonces','Des mains \u00e0 annoncer, corrig\u00e9es')+
      carte('fermeAccueil();lanceDemo()','\u2726','Donne comment\u00e9e','Une donne expliqu\u00e9e pas \u00e0 pas')+'</div>';
@@ -3816,17 +3838,39 @@ function lanceDonneDuJour(force){
   log('\u2726 Donne du jour du '+libelleDate(jour)+' \u2014 les m\u00eames mains pour tous les joueurs.');renderAll();
 }
 function finJour(){const t=(state&&state.target)||2000;nouvellePartie(t);sauverPartie();ouvreAccueil();}
-function ouvreEnLigne(){if(!net.mode&&refusLigne())return;
+function lobbyLimite(){return !net.mode&&compteConnecte()&&!proActif()&&!ligneDisponible();}
+function ouvreEnLigne(){if(!net.mode&&!lobbyLimite()&&refusLigne())return;
   if(!net.mode&&compteConnecte()&&!AMIS.pseudo&&!net.pseudoPlusTard){
     if(AMIS.charge){ouvreChoixPseudo(ouvreEnLigne);return;}
     // fiche pas encore lue : on ouvre le salon tout de suite, le pseudo sera demandé dès la réponse du serveur
     rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo&&!net.mode&&!net.pseudoPlusTard&&document.getElementById('lobby-zone'))ouvreChoixPseudo(ouvreEnLigne);});
-  }if(!net.mode&&!proActif())try{lireDroitsCompte();}catch(e){}ouvre('<h2>Jouer en ligne</h2>'+(texteEssaiLigne()?'<p class="note">\u2726 Jeu en ligne : '+texteEssaiLigne()+(ligneDisponible()?', puis avec l\u2019abonnement':'')+'.</p>':'')+'<div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
+  }if(!net.mode&&!proActif())try{lireDroitsCompte();}catch(e){}ouvre('<h2>Jouer en ligne</h2>'+(lobbyLimite()?'':texteEssaiLigne()?'<p class="note">\u2726 Jeu en ligne : '+texteEssaiLigne()+(ligneDisponible()?', puis avec l\u2019abonnement':'')+'.</p>':'')+'<div id="lobby-zone"></div>');majLobby();if(!net.mode)listerTablesOuvertes();}
 
 /* ===== MODALES ===== */
 function ouvre(html){const m=document.getElementById('modale');m.innerHTML='<button class="close" onclick="ferme()">✕</button>'+html;document.getElementById('voile').classList.remove('cache');}
-function ferme(){document.getElementById('voile').classList.add('cache');}
-document.getElementById('voile').addEventListener('click',e=>{if(e.target.id==='voile')ferme();});
+function ferme(){document.getElementById('voile').classList.add('cache');if(connexionObligatoire())setTimeout(ouvreConnexionTest,0);}
+/* Test fermé Google Play : dans l'appli Android, la connexion est demandée dès l'ouverture, pour que chaque testeur ait
+   un compte (accès offert par l'éditeur, essai, retours). Mettre TEST_FERME à false à la sortie publique. */
+let TEST_FERME=true;
+function connexionObligatoire(){try{return TEST_FERME&&appliAndroid&&!compteConnecte()&&!COMPTE.occupe;}catch(e){return false;}}
+// lien e-mail ouvert dans le navigateur : la session y est créée ; au retour dans l'appli, on la reprend
+function connexionRevenue(){
+  if(!connexionObligatoire())return;
+  backendCompte().then(function(b){return b.attendre();}).then(function(u){
+    if(!u||!u.uid||compteConnecte())return;
+    return apresConnexion(u).then(function(){ferme();ouvreAccueil();});
+  }).catch(function(){});
+}
+function ouvreConnexionTest(){
+  if(!connexionObligatoire())return;
+  const v=document.getElementById('voile');if(!v.classList.contains('cache')&&document.getElementById('connexion-test'))return;
+  if(!v.classList.contains('cache')&&!document.getElementById('connexion-test')&&document.getElementById('inp-email'))return;   // écran du lien e-mail en cours
+  ouvre('<h2 id="connexion-test">Bienvenue parmi les testeurs</h2><p>Pendant la phase de test, le jeu se joue <b>connect\u00e9</b> : vos parties d\u2019essai, l\u2019acc\u00e8s offert par l\u2019\u00e9diteur et vos retours sont li\u00e9s \u00e0 votre compte.</p><p class="note">Utilisez de pr\u00e9f\u00e9rence <b>la m\u00eame adresse que celle du groupe des testeurs</b>. Le jeu ne re\u00e7oit que votre nom et votre adresse e-mail.</p><div id="pro-msg" class="note"></div>'
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Se connecter avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Recevoir un lien par e-mail</button></div>'
+    +'<p class="compte-bas"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a></p>');
+  try{const c=document.querySelector('#modale .close');if(c)c.style.display='none';}catch(e){}
+}
+document.getElementById('voile').addEventListener('click',e=>{if(e.target.id==='voile'&&!document.getElementById('connexion-test'))ferme();});
 function carteHTML(card){return `<div class="carte s-${card.s} ${estRouge(card.s)?'rouge':'noir'}"><span class="coin haut">${card.r}<i>${SYM[card.s]}</i></span><span class="pip">${SYM[card.s]}</span><span class="coin bas">${card.r}<i>${SYM[card.s]}</i></span></div>`;}
 function ouvreDernierPli(){
   const dp=state.dernierPli;if(!dp)return;
@@ -4071,7 +4115,7 @@ function ouvreRegles(){ouvre(`<h2>Règles — version maison</h2>
 <li><b>Capot non annoncé</b> (8 plis) : <b>250</b>. <b>Capot annoncé</b> réussi : <b>500</b> (×coef si contré).</li>
 <li>Belote <b>+20</b> en plus, sauf quand elle a servi à remplir le contrat (voir plus haut).</li></ul>
 <p class="note">On ne compte pas pareil chez vous ? Le contrat réussi, la chute, la part de la défense et l'effet du contre se règlent dans « Jouer contre l'ordinateur », rubrique Comptage.</p>`);}
-function ouvreAnnonces(){ouvre(`<h2>Annonces <span class="tag">convention partenaire</span></h2>
+function ouvreAnnonces(){ouvre(`<h2>Annonces <span class="tag">${(state.sysNous||SYS_DEFAUT)==='maison'?'convention partenaire':'votre syst\u00e8me : '+SYSTEMES[state.sysNous||SYS_DEFAUT].nom}</span></h2>
 <div class="menu-opts"><button class="btn ghost" onclick="ouvreCatalogueSys()">\ud83d\udcda Catalogue des systèmes</button><button class="btn ghost" onclick="ouvreQuiz()">\ud83c\udfaf Quiz d'annonces</button><button class="btn ghost" onclick="ouvreEditeurSys()">\u270e \u00c9diteur de syst\u00e8mes</button></div>
 <p>Systèmes en cours — votre camp : <b>${SYSTEMES[state.sysNous||SYS_DEFAUT].nom}</b> · adversaires : <b>${SYSTEMES[state.sysEux||SYS_DEFAUT].nom}</b> (réglables dans « Partie »).</p>
 ${(state.sysNous||SYS_DEFAUT)==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. Une surench\u00e8re de +10 sert \u00e0 garder la main : le partenaire n\u2019y r\u00e9pond pas (\u00e0 partir de +20, il peut r\u00e9pondre).</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo de la <b>Convention maison</b> reste consultable plus bas, replié.</p>`)}
@@ -4165,17 +4209,21 @@ function consommerEssai(){
 // ce qu'apporte l'abonnement) ; « Essayer gratuitement » relance la fonction demandée.
 let essaiAccepte='',relanceEssai=null,fonctionEssai='';
 const CLE_FONCTION={'Conseils en direct':'coach','Apprentissage et analyse de donne':'appr','Analyse de la donne':'appr','Partie coach\u00e9e':'coachee','Donne comment\u00e9e':'demo','Quiz d\'annonces':'quiz'};
+// pendant l'essai, la fenêtre d'explication ne s'affiche qu'une fois : ensuite les fonctions s'ouvrent directement
+function essaiExplique(){try{return localStorage.getItem('bc.essaiExplique')==='1';}catch(e){return false;}}
+function noterEssaiExplique(){try{localStorage.setItem('bc.essaiExplique','1');}catch(e){}}
 function accesCoach(fonction,relance){
   if(proActif())return true;
   const f=CLE_FONCTION[fonction]||'coach';
   if(!droit(f)){refusFonction(fonction);return false;}
   if(essaiAccepte&&essaiAccepte===fonction){essaiAccepte='';return true;}
+  if(essaiEnCours()&&essaiExplique())return true;
   if(typeof relance==='function'){ouvreEssaiCoach(fonction,relance,f);return false;}
   return true;
 }
 function ouvreEssaiCoach(fonction,relance,f){
   chargerPrix();fonctionEssai=fonction;
-  relanceEssai=function(){essaiAccepte=fonction;relance();};
+  relanceEssai=function(){if(essaiEnCours())noterEssaiExplique();essaiAccepte=fonction;relance();};
   const prix=(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois';
   let corps;
   if(essaiEnCours())corps=PRO.partiesEssai>0
@@ -4192,7 +4240,7 @@ function majBadgePro(){borneSys();
     if(proActif()){b.textContent='Coach \u2726';b.style.color='#c9a227';b.title='Coach et IA Expert actifs — touchez pour la boutique';}
     else if(!compteConnecte()){b.textContent='Essai gratuit';b.style.color='rgba(236,230,214,.55)';b.title='Cr\u00e9ez un compte : 5 parties avec tout ouvert';}
     else if(essaiEnCours()){const n=PRO.partiesEssai;b.textContent='Essai : '+n+'/'+PARTIES_ESSAI;b.style.color='rgba(236,230,214,.55)';b.title=n?pluriel(n,'partie')+' d\'essai avec tout ouvert':'Derni\u00e8re partie d\'essai en cours';}
-    else{b.textContent='Abonnement \u2726';b.style.color='#d08a6a';b.title='Essai termin\u00e9 \u2014 touchez pour voir l\'abonnement';}
+    else{b.textContent='S\u2019abonner \u2726';b.style.color='#d08a6a';b.title='Essai termin\u00e9 \u2014 touchez pour voir l\'abonnement';}
   }catch(e){}
 }
 function ouvreDeblocage(fonction){
@@ -4855,17 +4903,22 @@ function creerProduitsPlay(essai){
   return lot(0).then(fin).catch(function(){dire('Serveur injoignable.');return fin(false);});
 }
 function ouvreCompte(){
-  const droits=function(){const c=PRO.compte;if(!c)return 'Aucun droit enregistré sur ce compte pour le moment.';const l=[];
+  const droits=function(){const c=PRO.compte;if(!c)return '';const l=[];
     if(c.famille)l.push('accès complet');if(c.offertExpire>Date.now())l.push('Coach offert jusqu\'au '+new Date(c.offertExpire).toLocaleDateString('fr-FR'));
     if(c.coachExpire>Date.now())l.push('abonnement Coach jusqu\'au '+new Date(c.coachExpire).toLocaleDateString('fr-FR'));if(c.stripeExpire>Date.now())l.push('abonnement Coach (site)'+(c.stripeAbo?' — renouvelé automatiquement, échéance':' jusqu\'au')+' '+new Date(c.stripeExpire).toLocaleDateString('fr-FR'));if(c.articles.length)l.push(c.articles.length+' article'+(c.articles.length>1?'s':'')+' de la boutique');
-    return l.length?('Sur ce compte : '+l.join(' · ')+'.'):'Aucun droit enregistré sur ce compte pour le moment.';};
+    return l.length?('Sur ce compte : '+l.join(' · ')+'.'):'';};
+  const etatCompte=function(){let d='';try{d=droits();}catch(e){}
+    if(proActif()){if(/abonnement|accès complet|Coach offert/.test(d))return d;
+      const fin=PRO.expire>Date.now()?' (échéance : '+new Date(PRO.expire).toLocaleDateString('fr-FR')+')':'';
+      return 'Abonnement Coach \u2726 actif'+(PRO.source==='play'?' via Google Play':PRO.source==='offert'?' (offert)':'')+fin+'.'+(d?' '+d:'');}
+    return texteEssaiCourt()+(d?' '+d:'')+' <a id="compte-abo" onclick="ouvreDeblocage()">Voir l\u2019abonnement</a>';};
   if(compteConnecte()){
-    ouvre('<h2>Mon compte</h2><p>Connecté : <b>'+texteSur(COMPTE.nom||COMPTE.email,40)+'</b><br><span class="note-l">'+texteSur(COMPTE.email,80)+'</span></p><p>'+(AMIS.pseudo?'Pseudo en ligne : <b>'+esc(AMIS.pseudo)+'</b> · <a onclick="ouvreChoixPseudo(null,true)">modifier</a>':'<a onclick="ouvreChoixPseudo(ouvreCompte)">Choisir mon pseudo pour le jeu en ligne</a>')+'</p>'+((!appliAndroid&&PRO.compte&&PRO.compte.stripeClient)?'<p><a onclick="ouvrePortailWeb()">Gérer mon abonnement et mes reçus (paiement sur le site)</a></p>':'')+'<p>'+droits()+'</p>'+
+    ouvre('<h2>Mon compte</h2><p>Connecté : <b>'+texteSur(COMPTE.nom||COMPTE.email,40)+'</b><br><span class="note-l">'+texteSur(COMPTE.email,80)+'</span></p><p>'+(AMIS.pseudo?'Pseudo en ligne : <b>'+esc(AMIS.pseudo)+'</b> · <a onclick="ouvreChoixPseudo(null,true)">modifier</a>':'<a onclick="ouvreChoixPseudo(ouvreCompte)">Choisir mon pseudo pour le jeu en ligne</a>')+'</p>'+((!appliAndroid&&PRO.compte&&PRO.compte.stripeClient)?'<p><a onclick="ouvrePortailWeb()">Gérer mon abonnement et mes reçus (paiement sur le site)</a></p>':'')+'<p id="compte-etat">'+etatCompte()+'</p>'+
       '<p class="note">Votre progression et vos droits vous suivent sur tous les appareils où vous vous connectez.</p><div id="pro-msg" class="note"></div>'+
       '<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button><button class="btn ghost" id="btn-deco" onclick="deconnecterCompte()">Se déconnecter</button></div>'+
       '<p class="compte-bas"><a onclick="supprimerCompte()">Supprimer mon compte</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>'+((PRO.compte&&PRO.compte.famille)?' · <a id="lien-editeur" onclick="ouvreOutilsEditeur()">Outils de l\'éditeur</a>':'')+'</p>');
   }else{
-    ouvre('<h2>Compte joueur</h2><p>Le compte est <b>facultatif</b> contre l\'ordinateur ; il est demandé pour jouer en ligne.</p><ul><li>Retrouvez votre progression sur tous vos appareils</li><li>Retrouvez vos achats et vos codes sur le site comme dans l\'application</li></ul>'+
+    ouvre('<h2>Compte joueur</h2><p>Le compte est <b>gratuit</b>, et facultatif pour jouer contre l\'ordinateur. Il vous donne :</p><ul><li><b>5 parties d\'essai avec tout ouvert</b> : Coach, IA Expert, tous les systèmes d\'annonces, quiz, jeu en ligne</li><li>La donne du jour et vos amis</li><li>Votre progression et vos achats sur tous vos appareils, sur le site comme dans l\'application</li></ul>'+
       '<p class="note">La connexion se fait avec votre compte Google, ou par un lien reçu par e-mail. Le jeu n\'en reçoit que votre nom et votre adresse e-mail.</p><div id="pro-msg" class="note"></div>'+
       '<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Se connecter avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Recevoir un lien par e-mail</button><button class="btn ghost" onclick="ferme()">Plus tard</button></div>'+
       '<p class="compte-bas"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>');
@@ -5229,6 +5282,7 @@ function niveauEffectif(p){
 function libelleExpert(){
   if(proActif())return 'Expert ✦';
   if(essaiEnCours())return 'Expert \u2726 (essai : '+pluriel(PRO.partiesEssai,'partie')+')';
+  if(!compteConnecte())return 'Expert \u2726 (essai gratuit avec un compte)';
   if(bonusDispo('expert'))return 'Tester le mode Expert (1 partie test)';
   return 'Passer au mode Expert ✦ (abonnement)';
 }
@@ -5282,14 +5336,15 @@ function retourApresAbsence(){
     ferme();ouvreAccueil();}catch(e){}
   finally{cacheDepuis=0;}
 }
-try{document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cacheDepuis=Date.now();else retourApresAbsence();});
+try{document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cacheDepuis=Date.now();else{retourApresAbsence();connexionRevenue();}});
   window.addEventListener('pageshow',function(ev){if(ev.persisted)retourApresAbsence();});}catch(e){}
 try{majBadgePro();}catch(e){}
 try{lireLienAmi();}catch(e){}
 try{demarrerCompte();}catch(e){}
 try{if(!compteConnecte()&&localStorage.getItem('bc.amiEnAttente'))setTimeout(function(){try{traiterAmiEnAttente();}catch(e){}},1200);}catch(e){}
 try{terminerLienEmail();}catch(e){}
-try{detecterAppli();}catch(e){}
+try{detecterAppli().then(function(){setTimeout(ouvreConnexionTest,800);});}catch(e){}
+try{setTimeout(ouvreConnexionTest,800);}catch(e){}
 try{restaurerAchats();}catch(e){}
 try{appliquerTheme();}catch(e){}
 function majEtatHorsLigne(txt,ok){
