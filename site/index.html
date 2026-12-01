@@ -596,7 +596,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v119"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v119</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v120"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v120</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -692,7 +692,46 @@ const CODE_FOR={C:110,T:120,K:130},VAL_TO_CODED={110:'C',120:'T',130:'K'};
 const has=(h,s,r)=>h.some(c=>c.s===s&&c.r===r),trumpsOf=(h,s)=>h.filter(c=>c.s===s),outsideAces=(h,a)=>h.filter(c=>c.s!==a&&c.r==='A');
 function bidRank(v){return v==='CAPOT'?1000:v;}
 function decodeBicolore(value,trump){const coded=VAL_TO_CODED[value];return{trump,second:trump===coded?'P':coded};}
+/* ===== QUALITÉ DES ATOUTS ET ANNONCES ADVERSES (v120, règles validées par Antoine) =====
+   · les cartes nomment ce que l'annonce promet (le V, le 9) ; les AUTRES atouts doivent valoir un minimum de points
+     (V 20, 9 14, As 11, 10 10, R 4, D 3, 8 et 7 à 0) : V-8-7 n'ouvre plus 80 ;
+   · jamais d'annonce dans une couleur annoncée par un adversaire (fort chez lui : on contre ou on passe) ;
+   · un adversaire qui a annoncé une couleur y tient au moins 2 cartes : nos honneurs secondaires y valent moins.
+   Sous le seuil, l'ouverture libre reste possible si les levées y sont. Seuils mesurés en donnes appariées. */
+// seuils mesurés (banc apparié, 5 systèmes, 40 000 donnes) : t80 3 et réponses 3/14 = autant de points, moins de chutes ;
+// plus strict (t80 10, t90 3) fait chuter moins mais laisse trop de contrats à l'adversaire (-1 à -2 points par donne)
+const QUAL={t80:3,t90:0,rep9:3,rep3:14};
+let CTXO={p:0,excl:null};
+function reglesNouvelles(p){try{return typeof BANC_NOUV!=='function'||BANC_NOUV(p);}catch(e){return true;}}
+function couleursAdverses(p){const x=new Set();try{if(p==null||!state||!state.auction)return x;
+  for(const b of state.auction)if(b&&b.suit&&b.type!=='pass'&&teamOf(b.player)!==teamOf(p))x.add(b.suit);}catch(e){}return x;}
+function ptsAtout(hand,S){return trumpsOf(hand,S).reduce(function(t,c){return t+TRUMP_VALUE[c.r];},0);}
+function qualiteAtoutOK(hand,b){
+  const k=String(b.kind||''),v=bidRank(b.value);
+  if(k==='libre80'||k==='das80'||k==='bicolore'||v>=100)return true;   // l'ouverture libre juge les levées ; 100 et plus exigent déjà les gros atouts
+  const V=has(hand,b.suit,'V'),N=has(hand,b.suit,'9');let pts=ptsAtout(hand,b.suit);
+  if(v===90){if(V)pts-=20;if(N)pts-=14;return pts>=QUAL.t90;}
+  if(V)pts-=20;else if(N)pts-=14;
+  return pts>=QUAL.t80;
+}
+function ouvPermise(b,hand){
+  if(!b)return false;const p=CTXO.p;if(!reglesNouvelles(p))return true;
+  if(CTXO.excl&&CTXO.excl.has(b.suit))return false;
+  if(b.second&&CTXO.excl&&CTXO.excl.has(b.second)&&b.kind==='bicolore')return false;
+  return qualiteAtoutOK(hand,b);
+}
+function avecContexte(fn,ouverture){return function(hand,a2,a3){
+  const p=ouverture?a2:a3,prec=CTXO;CTXO={p:p==null?0:p,excl:couleursAdverses(p)};
+  try{const r=fn.apply(this,arguments);
+    if(!r||!reglesNouvelles(CTXO.p))return r;
+    if(ouverture)return ouvPermise(r,hand)?r:null;
+    if(r.change&&CTXO.excl.has(r.suit))return null;                  // « je change » : jamais vers la couleur adverse
+    return r;}
+  finally{CTXO=prec;}};}
+function encadrerSysteme(sy){if(!sy||sy.encadre)return sy;sy.opening=avecContexte(sy.opening,true);sy.response=avecContexte(sy.response,false);
+  if(sy.surenchere)sy.surenchere=avecContexte(sy.surenchere,false);sy.encadre=true;return sy;}
 function meilleurOuv(a,b,hand){
+  if(b&&!ouvPermise(b,hand))b=null;
   if(!a)return b;if(!b)return a;
   const ra=bidRank(a.value),rb=bidRank(b.value);
   if(ra!==rb)return ra>rb?a:b;
@@ -704,7 +743,7 @@ function conventionOpening(hand){
     for(const U of SUITS){if(U===T)continue;const uStrong=has(hand,U,'A')&&(has(hand,U,'10')||trumpsOf(hand,U).length>=3);if(!uStrong)continue;
       let value=null;if(U in CODE_FOR)value=CODE_FOR[U];else if(U==='P'&&T in CODE_FOR)value=CODE_FOR[T];if(value==null)continue;
       if(!bico||value>bico.value)bico={value,suit:T,kind:'bicolore',second:U,detail:`bicolore : maître à ${SYM[T]} et ${SYM[U]}, je cherche les As manquants`};}}
-  if(bico)return bico;
+  if(bico&&ouvPermise(bico,hand))return bico;
   let m=null;
   for(const S of SUITS)if(has(hand,S,'V')&&has(hand,S,'9')&&has(hand,S,'A')&&has(hand,S,'10'))m=meilleurOuv(m,{value:100,suit:S,kind:'100',detail:`maître à l'atout ${SYM[S]} (V+9+As+10), je cherche les As`},hand);
   if(m)return m;
@@ -730,8 +769,9 @@ function conventionResponse(hand,open){
   if(open.kind==='80'){const t=trumpsOf(hand,S),h9=has(hand,S,'9'),hV=has(hand,S,'V');
     if(hV)return{value:100,suit:S,detail:`j'ai le Valet d'${SYM[S]}`};
     if(h9&&t.length>=4)return{value:100,suit:S,detail:`le 9 + 3 atouts d'${SYM[S]}`};
-    if(h9&&t.length>=2)return{value:90,suit:S,detail:`le 9 + 1 atout d'${SYM[S]}`};
-    if(!h9&&t.length>=3)return{value:90,suit:S,detail:`3 atouts d'${SYM[S]} sans le 9`};
+    const nouv=reglesNouvelles(CTXO.p),pts=ptsAtout(hand,S);
+    if(h9&&t.length>=2&&(!nouv||pts-14>=QUAL.rep9))return{value:90,suit:S,detail:`le 9 + 1 atout d'${SYM[S]}`};
+    if(!h9&&t.length>=3&&(!nouv||pts>=QUAL.rep3))return{value:90,suit:S,detail:`3 atouts d'${SYM[S]} sans le 9`};
     if(t.length===0){for(const X of SUITS){if(X===S)continue;if(has(hand,X,'V')&&has(hand,X,'9')&&trumpsOf(hand,X).length>=3)return{value:90,suit:X,change:true,detail:`aucun atout à ${SYM[S]}, mais V+9 à ${SYM[X]} — je change`};}}
     return null;}
   if(open.kind==='90'){const n=trumpsOf(hand,S).length;if(n>=4)return{value:120,suit:S,detail:`4 atouts d'${SYM[S]}`};if(n===3)return{value:110,suit:S,detail:`3 atouts d'${SYM[S]}`};if(n===2)return{value:100,suit:S,detail:`2 atouts d'${SYM[S]}`};return null;}
@@ -814,7 +854,7 @@ function dasOpening(hand){
   if(asTot>=2){let best=null;
     for(const S of SUITS){const t=trumpsOf(hand,S);
       if(t.length>=2&&!(has(hand,S,'V')&&has(hand,S,'9'))&&(!best||t.length>best.n))best={S,n:t.length};}
-    if(best)return{value:80,suit:best.S,kind:'das80',detail:'au moins 2 As, pas maître — on cherche l\'atout'};}
+    if(best){const o={value:80,suit:best.S,kind:'das80',detail:'au moins 2 As, pas maître — on cherche l\'atout'};if(ouvPermise(o,hand))return o;}}
   for(const S of SUITS){const t=trumpsOf(hand,S);
     if((has(hand,S,'V')&&has(hand,S,'9')&&t.length>=3)||((has(hand,S,'V')||has(hand,S,'9'))&&t.length>=3&&outsideAces(hand,S).length>=1))
       m=meilleurOuv(m,{value:90,suit:S,kind:'das90',detail:'jeu correct, hors code'},hand);}
@@ -870,6 +910,7 @@ function clSurenchere(hand,cur,p){
   const KIND={40:'cl110',30:'cl100',20:'cl90',10:'cl80'};
   let best=null;
   for(const S of SUITS){if(S===cur.suit)continue;
+    if(reglesNouvelles(CTXO.p)&&CTXO.excl&&CTXO.excl.has(S))continue;
     const t=trumpsOf(hand,S),V=has(hand,S,'V'),N9=has(hand,S,'9');
     const maitre=t.length>=4&&V&&N9&&(has(hand,S,'A')||has(hand,S,'10'));
     const coupe=SUITS.some(u=>u!==S&&hand.filter(c=>c.s===u).length===0);
@@ -965,9 +1006,10 @@ function leveesEstimees(hand,S){
   let lv=0;const t=trumpsOf(hand,S);
   for(const c of t)lv+={V:1,'9':0.8,A:0.7,'10':0.6,R:0.35,D:0.25,'8':0.15,'7':0.1}[c.r];
   lv+=Math.max(0,t.length-3)*0.4;
-  for(const s of SUITS){if(s===S)continue;const cs=hand.filter(c=>c.s===s);
-    if(cs.some(c=>c.r==='A')){lv+=0.9;if(cs.some(c=>c.r==='10'))lv+=0.6;}
-    else if(cs.some(c=>c.r==='10')&&cs.length>=2)lv+=0.3;
+  const adv=reglesNouvelles(CTXO.p)&&CTXO.excl?CTXO.excl:null;
+  for(const s of SUITS){if(s===S)continue;const cs=hand.filter(c=>c.s===s),longueAdv=adv&&adv.has(s);
+    if(cs.some(c=>c.r==='A')){lv+=0.9;if(cs.some(c=>c.r==='10'))lv+=longueAdv?0.3:0.6;}
+    else if(cs.some(c=>c.r==='10')&&cs.length>=2)lv+=longueAdv?0:0.3;
     if(cs.length===0&&t.length>=3)lv+=0.4;}
   return lv;
 }
@@ -995,6 +1037,7 @@ for(const idSys of ['classique','das','petitjeu','grdg']){
   SYSTEMES[idSys].opening=avecRepli(SYSTEMES[idSys].opening);
   if(!SYSTEMES[idSys].surenchere)SYSTEMES[idSys].surenchere=clSurenchere;
 }
+for(const idSys of ['maison','classique','das','petitjeu','grdg'])encadrerSysteme(SYSTEMES[idSys]);
 /* ===== SYSTÈMES PERSONNELS : grilles « SI conditions ALORS annonce » ===== */
 let persoSys=[];   // [{id,nom,ouvertures:[règle],reponses:[règle]}]
 const REGLE_VIDE={atouts:3,valet:false,neuf:false,belote:false,as:0,dix:0,levees:0,valeur:'80'};
@@ -1041,7 +1084,7 @@ function persoResponse(sys){return function(hand,open){
   return null;};}
 function idPerso(s){return 'perso_'+s.id;}
 function enregistrerPerso(s){
-  SYSTEMES[idPerso(s)]={id:idPerso(s),nom:s.nom+' (perso)',opening:avecRepli(persoOpening(s)),response:persoResponse(s),surenchere:clSurenchere,perso:true,src:s};
+  SYSTEMES[idPerso(s)]=encadrerSysteme({id:idPerso(s),nom:s.nom+' (perso)',opening:avecRepli(persoOpening(s)),response:persoResponse(s),surenchere:clSurenchere,perso:true,src:s});
 }
 function chargerSystemes(){
   if(!aStockage)return;
@@ -1886,8 +1929,8 @@ function suiteConvention(hand,S,asDeja){
    · contreSim    (Expert) contre dès 90, défense >= 1,3 levée, chute estimée >= 62 % (68 % sous 120) : 8 contres gagnés
                   sur 13 (seuil de rentabilité 58 %), environ deux fois plus de contres. RETENU, gain non démontré.
                   Version plus large (dès 80, 56/60 %) : 11 gagnés sur 24. ÉCARTÉE. */
-const IAX={relanceSim:false,capotSim:false,capotCertain:true,contreSim:true,relanceForce:false,seuilRelance:0,ecartRelance:0,seuilCapot:1,margeForce:-10,contreV:90,contreLev:1.3,contreHaut:0.62,contreBas:0.68};
-function iax(p){return IAX;}
+const IAX={relanceSim:false,capotSim:false,capotCertain:true,contreSim:true,relanceForce:false,seuilRelance:0,ecartRelance:0,seuilCapot:1,margeForce:-10,contreV:80,contreLev:1.3,contreHaut:0.62,contreBas:0.68};
+function iax(p){try{if(typeof BANC_IAX==='function'){const x=BANC_IAX(p);if(x)return x;}}catch(e){}return IAX;}
 // le contrat en cours, rejoué dans K mondes possibles : points de l'attaque (belote comprise) et nombre de plis
 function simulerContrat(p,cur,K){
   const ctx=mondesPossibles(p),R={n:0,pts:[],plis:[]};
@@ -2811,7 +2854,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v119';
+const VER='v120';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3974,7 +4017,7 @@ function ouvreAnnonces(){ouvre(`<h2>Annonces <span class="tag">convention parten
 ${(state.sysNous||SYS_DEFAUT)==='maison'?`<p>Votre partenaire <b>Nord</b> annonce d'après ce mémo. L'interprétation de chaque annonce s'affiche dans le journal, et le <b>Coach</b> vous souffle la bonne réponse.</p><p class="note">S'y ajoutent une <b>ouverture libre</b> \u00e0 80 (\u2248 4 lev\u00e9es hors code \u2014 r\u00e9ponse : +20 le Valet, +10 le 9, +10 par As) et la <b>surench\u00e8re sur adversaire</b> : +10 \u2248 couple V/9, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. Une surench\u00e8re de +10 sert \u00e0 garder la main : le partenaire n\u2019y r\u00e9pond pas (\u00e0 partir de +20, il peut r\u00e9pondre).</p>`:((MEMO_SYS[state.sysNous]||'')+`<p class="note">Tous les systèmes disposent du même repli : <b>ouverture libre</b> à 80 (\u2248 4 levées hors code) et <b>surenchère commune</b> sur l'adversaire (+10 \u2248 couple, +20 = 4 atouts dont couple, +30 = maître, +40 = maître + coupe).</p><p class="note">Le mémo de la <b>Convention maison</b> reste consultable plus bas, replié.</p>`)}
 ${(state.sysEux||SYS_DEFAUT)!=='maison'&&(state.sysEux||SYS_DEFAUT)!==(state.sysNous||SYS_DEFAUT)?(MEMO_SYS[state.sysEux]||''):''}
 ${(state.sysNous||SYS_DEFAUT)==='maison'?'':'<details class="cat-sys memo-maison"><summary>M\u00e9mo de la Convention maison (pour r\u00e9f\u00e9rence)</summary>'}<h3>Premier tour — demandes</h3><div class="ann-grid">
-<div class="ann-card"><span class="v">80</span><span class="tag">demande</span><div class="dem">V + 2 autres atouts + 1 As d'une autre couleur (ou V + 3 autres atouts, l'atout de plus remplaçant l'As) — ou 9 + 3 autres atouts + 1 As (ou 9 + 4 autres atouts). « Je cherche des atouts. »</div><div class="rep"><b>Réponses :</b> Passe = pas de V ni 9 · +10 = 9 + 1 atout, <i>ou</i> 3 atouts sans le 9 · +20 = 9 + 3 atouts, <i>ou</i> le V, <i>ou</i> force ailleurs (change de partenaire).</div></div>
+<div class="ann-card"><span class="v">80</span><span class="tag">demande</span><div class="dem">V + 2 autres atouts + 1 As d'une autre couleur (ou V + 3 autres atouts, l'atout de plus remplaçant l'As) — ou 9 + 3 autres atouts + 1 As (ou 9 + 4 autres atouts). « Je cherche des atouts. » Les autres atouts doivent valoir quelque chose : V-8-7 ou 9-8-7-x n'ouvrent pas.</div><div class="rep"><b>Réponses :</b> Passe = pas de V ni 9 · +10 = 9 + 1 atout (pas le 7 ni le 8), <i>ou</i> 3 atouts sans le 9 (au moins 14 points d'atout) · +20 = 9 + 3 atouts, <i>ou</i> le V, <i>ou</i> force ailleurs (change de partenaire).</div></div>
 <div class="ann-card"><span class="v">90</span><span class="tag">demande</span><div class="dem">V + 9 + au moins un autre atout + 1 As d'une autre couleur — ou V + 9 + 2 autres atouts sans As (l'atout supplémentaire remplace l'As).</div><div class="rep"><b>Réponses :</b> Passe = pas d'atout · +10 (100) = 2 atouts · +20 (110) = 3 atouts · +30 (120) = 4 atouts.</div></div>
 <div class="ann-card"><span class="v">100</span><span class="tag">demande</span><div class="dem">Maître à l'atout : V + 9 + As + 10. Au 1ᵉʳ tour je cherche les As.</div><div class="rep"><b>Réponse :</b> +10 par As (hors atout).</div></div></div>
 <h3>Bicolore — deux couleurs</h3><p>Maître dans deux couleurs ; je cherche les As manquants pour le <b>capot</b>. La valeur nomme la 2ᵉ couleur, la 1ʳᵉ est l'atout annoncé :</p>
