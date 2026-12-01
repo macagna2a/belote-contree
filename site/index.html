@@ -196,7 +196,7 @@ button{font-family:inherit}.cache{display:none !important}
 .badge-pro:hover{border-color:var(--laiton);color:var(--laiton-clair)}
 .pro-liste{padding-left:18px;margin:8px 0}
 .pro-liste li{margin:6px 0;font-size:13px;color:var(--creme)}
-#maj-banniere{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99;white-space:nowrap;background:rgba(20,13,8,.97);border:1px solid var(--laiton);border-radius:999px;padding:8px 16px;color:var(--creme);font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#maj-banniere{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:1000;display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);background:rgba(20,13,8,.98);border:2px solid #e8b04a;border-radius:16px;padding:9px 10px 9px 14px;color:var(--creme);font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.6);animation:majArrive .4s ease-out}#maj-banniere .maj-txt{display:flex;flex-direction:column;line-height:1.25;min-width:0}#maj-banniere .maj-txt i{font-style:normal;font-size:11.5px;opacity:.85}@keyframes majArrive{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 body.dos-bordeaux .carte.dos{background:repeating-linear-gradient(45deg,rgba(222,178,120,.55) 0 3px,transparent 3px 7px),linear-gradient(135deg,#5a1f2a,#32101a)}
 body.dos-nuit .carte.dos{background:repeating-linear-gradient(45deg,rgba(170,196,232,.5) 0 3px,transparent 3px 7px),linear-gradient(135deg,#1d3050,#0e1626)}
 body.dos-noir .carte.dos{background:repeating-linear-gradient(45deg,rgba(214,176,84,.7) 0 2px,transparent 2px 7px),linear-gradient(135deg,#1c1c1c,#050505)}
@@ -613,7 +613,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v142"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v142</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v144"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v144</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn cache" id="btn-notifs" onclick="ouvreNotifs()" aria-label="Notifications" title="Notifications">🔔<span id="notif-nb" class="notif-nb cache">0</span></button>
@@ -1141,6 +1141,36 @@ function chargerSystemes(){
 function sauverSystemes(){
   if(!aStockage)return;
   try{localStorage.setItem('bc.systemes',JSON.stringify(persoSys));}catch(e){}
+  pousserSystemes();
+}
+/* systèmes personnels gardés sur le compte (v143) : rien n'est perdu à la fin d'un abonnement ni en changeant d'appareil ;
+   seul leur usage dépend des droits (abonnement, achats). */
+let sysSuppr=(function(){try{const l=JSON.parse(localStorage.getItem('bc.systemesSuppr')||'[]');return Array.isArray(l)?l.filter(function(x){return typeof x==='string';}).slice(-200):[];}catch(e){return [];}})();
+let pousseSysTimer=null;
+function appelCompte(action,extra){return jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action,idToken:t},extra||{}))});}).then(function(r){return r.json();});}
+function pousserSystemes(){
+  try{if(!compteConnecte()||typeof fetch!=='function')return;}catch(e){return;}
+  clearTimeout(pousseSysTimer);
+  pousseSysTimer=setTimeout(function(){appelCompte('systemes-ecrire',{liste:persoSys.slice(0,40),supprimes:sysSuppr}).catch(function(){});},1500);
+}
+// à la connexion : union des systèmes de l'appareil et du compte (le plus récent l'emporte, les suppressions sont respectées)
+function synchroniserSystemes(){
+  if(!compteConnecte()||typeof fetch!=='function')return Promise.resolve(false);
+  return appelCompte('systemes-lire').then(function(j){
+    if(!j||!j.ok||!Array.isArray(j.liste))return false;
+    const suppr=sysSuppr.concat((j.supprimes||[]).filter(function(x){return typeof x==='string';}));
+    sysSuppr=Array.from(new Set(suppr)).slice(-200);try{localStorage.setItem('bc.systemesSuppr',JSON.stringify(sysSuppr));}catch(e){}
+    const par={};
+    persoSys.concat(j.liste).forEach(function(x){if(!x||typeof x.id!=='string'||!Array.isArray(x.ouvertures)||sysSuppr.indexOf(x.id)>=0)return;const a=par[x.id];if(!a||(+x.maj||0)>(+a.maj||0))par[x.id]=x;});
+    const ordre=[];persoSys.concat(j.liste).forEach(function(x){if(x&&par[x.id]&&ordre.indexOf(x.id)<0)ordre.push(x.id);});
+    const avant=JSON.stringify(persoSys);
+    persoSys=ordre.map(function(id){return par[id];}).slice(0,40);
+    for(const k in SYSTEMES)if(SYSTEMES[k]&&SYSTEMES[k].perso)delete SYSTEMES[k];
+    for(const x of persoSys)enregistrerPerso(x);
+    try{localStorage.setItem('bc.systemes',JSON.stringify(persoSys));}catch(e){}
+    if(JSON.stringify(persoSys)!==JSON.stringify(j.liste))pousserSystemes();
+    return avant!==JSON.stringify(persoSys);
+  }).catch(function(){return false;});
 }
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 const RESUME_SYS={
@@ -2687,7 +2717,7 @@ let edit=null;   // système en cours d'édition
 function ouvreEditeurSys(){
   if(!droit('editeur')){refusFonction('\u00c9diteur de syst\u00e8mes');return;}
   edit=null;
-  const liste=persoSys.length?persoSys.map(s=>`<li><b>${s.nom}</b> — ${(s.ouvertures||[]).length} ouverture(s), ${(s.reponses||[]).length} réponse(s)
+  const liste=persoSys.length?persoSys.map(s=>`<li><b>${esc(s.nom)}</b>${persoDansQuota(idPerso(s))?'':' <span class="tag" title="Conservé sur votre compte">\ud83d\udd12 conservé, non jouable</span>'} — ${(s.ouvertures||[]).length} ouverture(s), ${(s.reponses||[]).length} réponse(s)
     <button class="btn mini" onclick="editerSys('${s.id}')">Modifier</button>
     <button class="btn mini" onclick="dupliquerSys('${s.id}')">Dupliquer</button>
     <button class="btn mini" onclick="exporterSys('${s.id}')">Partager</button>
@@ -2696,6 +2726,8 @@ function ouvreEditeurSys(){
   <p class="note">Un système personnel est une liste de règles « <b>si</b> conditions <b>alors</b> annonce », lues de haut en bas : la première qui s'applique gagne — comme sur une fiche papier. Une fois créé, il apparaît dans les sélecteurs de « Nouvelle partie », dans le quiz et dans les statistiques.</p>
   <p class="note">Systèmes personnels : ${persoSys.length} / ${nbSystemesPermis()===Infinity?'sans limite':nbSystemesPermis()} — ${proActif()?`le premier est inclus dans l'abonnement, les suivants coûtent ${prixAffiche('systeme_1')} chacun.`:`sans abonnement, chaque système personnel coûte ${prixAffiche('syslibre_1')}${essaiEnCours()?' (un est offert pendant votre essai : <b>apr\u00e8s l\u2019essai, il ne sera plus jouable</b> sauf achat ou abonnement)':''} ; avec l'abonnement, le premier est inclus et les suivants coûtent ${prixAffiche('systeme_1')}.`}</p>
   <ul id="lst-sys">${liste}</ul>
+  ${persoSys.some(s=>!persoDansQuota(idPerso(s)))?`<p class="note">\ud83d\udd12 Les systèmes marqués sont <b>conservés</b> : vous pouvez les modifier, les partager ou les supprimer. Ils redeviennent jouables avec l\u2019abonnement ou l\u2019achat d\u2019un emplacement.</p>`:''}
+  <p class="note">${compteConnecte()?'\u2601 Vos systèmes sont enregistrés sur votre compte : ils vous suivent sur tous vos appareils et ne sont jamais effacés à la fin d\u2019un abonnement.':'Sans compte, vos systèmes restent sur cet appareil seulement. <a onclick="ouvreCompte()">Créer un compte</a> pour les garder.'}</p>
   <div class="menu-opts">
     <button class="btn primaire" onclick="nouveauSys()">Nouveau système</button>
     <button class="btn ghost" onclick="importerSys()">Importer un code…</button>
@@ -2739,6 +2771,7 @@ function dupliquerSys(id){if(!creationSysPermise())return;const s=persoSys.find(
 function supprimerSys(id){
   const s=persoSys.find(x=>x.id===id);if(!s)return;
   persoSys=persoSys.filter(x=>x.id!==id);
+  sysSuppr.push(id);sysSuppr=sysSuppr.slice(-200);try{localStorage.setItem('bc.systemesSuppr',JSON.stringify(sysSuppr));}catch(e){}
   delete SYSTEMES[idPerso(s)];
   if(state){if(state.sysNous===idPerso(s))state.sysNous='maison';if(state.sysEux===idPerso(s))state.sysEux='maison';}
   sauverSystemes();sauverPrefs();ouvreEditeurSys();
@@ -2794,6 +2827,7 @@ function enregistrerSys(){
   edit.nom=String(edit.nom||'').trim().slice(0,28)||'Mon système';
   const i=persoSys.findIndex(x=>x.id===edit.id);
   if(i<0&&!creationSysPermise())return;
+  edit.maj=Date.now();
   if(i>=0)persoSys[i]=edit;else persoSys.push(edit);
   enregistrerPerso(edit);
   sauverSystemes();
@@ -2845,7 +2879,7 @@ function validerImport(){
   }catch(e){s=null;}
   if(!s||!s.nom||!Array.isArray(s.ouvertures)){if(msg)msg.textContent='Code illisible — vérifiez le copier-coller.';return;}
   s.id='s'+Date.now().toString(36);
-  s.ouvertures=s.ouvertures.slice(0,20);s.reponses=Array.isArray(s.reponses)?s.reponses.slice(0,20):[];
+  s.ouvertures=s.ouvertures.slice(0,20);s.reponses=Array.isArray(s.reponses)?s.reponses.slice(0,20):[];s.maj=Date.now();
   persoSys.push(s);enregistrerPerso(s);sauverSystemes();ouvreEditeurSys();
 }
 // essai du quiz : 5 questions corrigées, à part des 5 donnes de Coach
@@ -2920,7 +2954,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v142';
+const VER='v144';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -4984,9 +5018,30 @@ function sauverCompteLocal(){
 }
 function appliquerDroitsCompte(d){
   PRO.compte=droitsPropres(d);sauverCompteLocal();
+  try{setTimeout(verifierFinAbonnement,4000);}catch(e){}
   try{if(PRO.compte){const r=Math.max(0,PARTIES_LIGNE_OFFERTES-PRO.compte.ligne);if(r<PRO.essaisLigne){PRO.essaisLigne=r;sauverPro();}}}catch(e){}   // l'essai en ligne suit le compte
   try{majBadgePro();appliquerTheme();if(state){if(!coachAutorise()){state.coach=false;state.appr=false;}renderAll();majBoutonsAide();}}catch(e){}
   majAccueilSiOuvert();
+}
+// abonnement terminé : on le dit une fois, avec ce que le joueur garde (rien n'est effacé)
+function verifierFinAbonnement(){
+  try{
+    if(!compteConnecte())return;
+    const cle='bc.aboVu.'+COMPTE.uid,etait=localStorage.getItem(cle)==='1',est=proActif();
+    if(est){localStorage.setItem(cle,'1');return;}
+    if(!etait)return;
+    // preuve d'une fin : une échéance connue, passée, et aucun droit en cours (évite une fausse alerte pendant le chargement des droits)
+    const c=PRO.compte||{},fins=[c.offertExpire,c.coachExpire,c.stripeExpire,PRO.expire].map(function(x){return +x||0;}),der=Math.max.apply(null,fins);
+    if(!(der>0&&der<Date.now())||(c.famille===true))return;
+    localStorage.setItem(cle,'0');
+    const verr=persoSys.filter(function(s){return !persoDansQuota(idPerso(s));}).length;
+    ouvre('<h2>Votre abonnement est termin\u00e9</h2><p>Merci d\u2019avoir jou\u00e9 avec le Coach \u2726. <b>Rien n\u2019est effac\u00e9</b> : tout reste sur votre compte.</p>'
+      +'<h3>Vous gardez</h3><ul><li>Vos statistiques, votre progression et vos donnes du jour</li><li>Vos amis et votre pseudo</li><li>Vos achats : th\u00e8mes, tapis, syst\u00e8mes achet\u00e9s</li>'
+      +(persoSys.length?'<li>'+(persoSys.length>1?'Vos '+persoSys.length+' syst\u00e8mes personnels':'Votre syst\u00e8me personnel')+(verr?(persoSys.length>1?' \u2014 '+verr+' en pause : modifiables, mais non jouables':' \u2014 en pause : modifiable, mais non jouable'):'')+'</li>':'')+'</ul>'
+      +'<h3>En pause jusqu\u2019\u00e0 un nouvel abonnement</h3><ul><li>Le Coach, l\u2019apprentissage et l\u2019IA Expert</li><li>Le jeu en ligne illimit\u00e9 (vous pouvez toujours rejoindre la table d\u2019un ami abonn\u00e9)</li><li>Les syst\u00e8mes d\u2019annonces au-del\u00e0 du Classique, sauf ceux achet\u00e9s</li></ul>'
+      +'<p class="note">D\u00e9butant reste illimit\u00e9, Normal reste ouvert ('+NORMAL_MAX+' parties par 12 heures).</p>'
+      +'<div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Reprendre l\u2019abonnement</button><button class="btn ghost" onclick="ferme()">Continuer sans</button></div>');
+  }catch(e){}
 }
 // accueil affiché : on le redessine (compte connecté, essais, abonnement) sans fermer la fenêtre éventuellement ouverte
 function majAccueilSiOuvert(){try{const a=document.getElementById('accueil');if(a&&!a.classList.contains('cache')&&bienvenueFaite())ouvreAccueil(true);}catch(e){}}
@@ -5060,7 +5115,7 @@ function apresConnexion(u){
   return synchroniserCompte().then(function(){
     // le prénom de joueur déjà choisi (ici ou sur un autre appareil) passe avant le nom du compte Google
     if(NOM[0]===DEFAUT_NOMS[0]&&COMPTE.nom){NOM[0]=nomPropre(COMPTE.nom.split(' ')[0],0);net.dernierNom=NOM[0];sauverPrefs();pousserCompte();try{renderAll();}catch(e){}}
-    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo)ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();suiteConnexion();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();suiteConnexion();}});});
+    return lireDroitsCompte();}).then(function(){return synchroniserAchatsCompte();}).then(function(){synchroniserSystemes();rafraichirAmis(true).then(function(ok){if(ok&&!AMIS.pseudo)ouvreChoixPseudo(function(){traiterAmiEnAttente();paiementEnAttente();suiteConnexion();});else{if(ok&&appliAndroid)notifsAuto();traiterAmiEnAttente();paiementEnAttente();suiteConnexion();}});});
 }
 function connecterCompte(){
   if(COMPTE.occupe)return Promise.resolve(false);
@@ -5219,11 +5274,11 @@ function creerProduitsPlay(essai){
 function ouvreCompte(){
   if(!compteConnecte())COMPTE.suite=null;      // connexion choisie depuis « Mon compte » : pas de fonction en attente
   const droits=function(){const c=PRO.compte;if(!c)return '';const l=[];
-    if(c.famille)l.push('accès complet');if(c.offertExpire>Date.now())l.push('Coach offert jusqu\'au '+new Date(c.offertExpire).toLocaleDateString('fr-FR'));
+    if(c.famille)l.push('accès complet');if(c.offertExpire>Date.now())l.push('abonnement offert jusqu\'au '+new Date(c.offertExpire).toLocaleDateString('fr-FR'));
     if(c.coachExpire>Date.now())l.push('abonnement Coach jusqu\'au '+new Date(c.coachExpire).toLocaleDateString('fr-FR'));if(c.stripeExpire>Date.now())l.push('abonnement Coach (site)'+(c.stripeAbo?' — renouvelé automatiquement, échéance':' jusqu\'au')+' '+new Date(c.stripeExpire).toLocaleDateString('fr-FR'));if(c.articles.length)l.push(c.articles.length+' article'+(c.articles.length>1?'s':'')+' de la boutique');
     return l.length?('Sur ce compte : '+l.join(' · ')+'.'):'';};
   const etatCompte=function(){let d='';try{d=droits();}catch(e){}
-    if(proActif()){if(/abonnement|accès complet|Coach offert/.test(d))return d;
+    if(proActif()){if(/abonnement|accès complet/.test(d))return d;
       const fin=PRO.expire>Date.now()?' (échéance : '+new Date(PRO.expire).toLocaleDateString('fr-FR')+')':'';
       return 'Abonnement Coach \u2726 actif'+(PRO.source==='play'?' via Google Play':PRO.source==='offert'?' (offert)':'')+fin+'.'+(d?' '+d:'');}
     const nr=normalRestantes();
@@ -5246,7 +5301,7 @@ function demarrerCompte(){
   setTimeout(function(){
     backendCompte().then(function(b){return b.attendre();}).then(function(u){
       if(!u||u.uid!==COMPTE.uid){oublierCompte();try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();}catch(e){}return;}
-      return synchroniserCompte().then(function(){return lireDroitsCompte();}).then(function(){return rafraichirAmis(true);}).then(function(){traiterAmiEnAttente();});
+      return synchroniserCompte().then(function(){return lireDroitsCompte();}).then(function(){return rafraichirAmis(true);}).then(function(){traiterAmiEnAttente();synchroniserSystemes();});
     }).catch(function(){});       // hors ligne : on garde ce que l'appareil connaît déjà
   },2500);
 }
@@ -5745,19 +5800,30 @@ try{
       if(w.state==='activated'&&avaitControleur)montrerMaj();});}
     reg.addEventListener('updatefound',function(){guetter(reg.installing);});
     guetter(reg.installing);
+    // v144 : l'appli reste souvent ouverte des heures (téléphone, appli Android) : on demande régulièrement s'il existe une version plus récente
+    let derniere=Date.now();
+    const verifier=function(force){if(!force&&Date.now()-derniere<120000)return;derniere=Date.now();try{if(navigator.onLine!==false)reg.update().catch(function(){});}catch(e){}};
+    setInterval(function(){if(!document.hidden)verifier(true);},10*60000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden){verifier(false);if(majEnAttente&&!document.getElementById('maj-banniere'))montrerMaj();}});
+    window.verifierMaj=verifier;
   }).catch(function(err){majEtatHorsLigne('hors ligne : \u00e9chec',false);try{console.warn('service worker :',err);}catch(e){}});
   navigator.serviceWorker.addEventListener('controllerchange',function(){if(avaitControleur)montrerMaj();});
   }
 }catch(e){}
+let majEnAttente=false;
 function montrerMaj(){
   try{
+    majEnAttente=true;
     if(document.getElementById('maj-banniere'))return;
     // le joueur est encore sur l'accueil, hors ligne de jeu : on recharge tout de suite la nouvelle version (une seule fois)
     const acc=document.getElementById('accueil');
     if(acc&&!acc.classList.contains('cache')&&!net.mode&&sessionStorage.getItem('bc.majAuto')!==VER){sessionStorage.setItem('bc.majAuto',VER);location.reload();return;}
     const b=document.createElement('div');b.id='maj-banniere';
-    b.innerHTML='Nouvelle version install\u00e9e \u2014 <button onclick="location.reload()">Recharger</button><button class="maj-fermer" title="Plus tard" onclick="this.parentNode.remove()">\u2715</button>';
+    const enLigne=!!net.mode,enPartie=!enLigne&&typeof partieEntamee==='function'&&partieEntamee();
+    b.innerHTML='<span class="maj-txt"><b>\u2728 Nouvelle version disponible<span id="maj-ver"></span></b><i>'+(enLigne?'Actualisez \u00e0 la fin de la partie en ligne.':enPartie?'Votre partie en cours est gard\u00e9e.':'Touchez Actualiser pour en profiter.')+'</i></span><button id="btn-maj" onclick="location.reload()">Actualiser</button><button class="maj-fermer" title="Plus tard" aria-label="Plus tard" onclick="this.parentNode.remove()">\u2715</button>';
     document.body.appendChild(b);
+    // le numéro de la nouvelle version, lu dans la copie qui vient d'être installée
+    try{caches.keys().then(function(ks){const k=ks.filter(function(x){return /^bc-v\d+$/.test(x)&&x!=='bc-'+VER;}).pop();return k?caches.open(k).then(function(c){return c.match('./index.html');}):null;}).then(function(r){return r?r.text():'';}).then(function(t){const m=/const VER='(v\d+)'/.exec(t||'');const el=document.getElementById('maj-ver');if(m&&m[1]!==VER&&el)el.textContent=' ('+m[1]+')';}).catch(function(){});}catch(e){}
   }catch(e){}
 }
 </script>

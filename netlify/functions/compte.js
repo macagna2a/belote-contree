@@ -239,6 +239,21 @@ exports.handler = async (event) => {
       await G.ecrireDoc(acces, 'tables', code, { hote: joueur.uid, le: Date.now() });
       return G.rep(200, { ok: true });
     }
+    // systèmes d'annonces personnels : gardés sur le compte, quel que soit l'abonnement (seul leur usage dépend des droits)
+    if (corps.action === 'systemes-lire') {
+      const d = await G.lireDoc(acces, 'systemes', joueur.uid);
+      return G.rep(200, { ok: true, liste: d && Array.isArray(d.liste) ? d.liste : [], supprimes: d && Array.isArray(d.supprimes) ? d.supprimes : [] });
+    }
+    if (corps.action === 'systemes-ecrire') {
+      const liste = Array.isArray(corps.liste) ? corps.liste : null;
+      const supprimes = (Array.isArray(corps.supprimes) ? corps.supprimes : []).filter((x) => typeof x === 'string' && /^[\w-]{1,40}$/.test(x)).slice(-200);
+      if (!liste || liste.length > 40) return G.rep(400, { ok: false, message: 'Liste de systèmes invalide.' });
+      const propre = liste.filter((x) => x && typeof x === 'object' && typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id) && typeof x.nom === 'string' && Array.isArray(x.ouvertures) && Array.isArray(x.reponses));
+      if (propre.length !== liste.length) return G.rep(400, { ok: false, message: 'Liste de systèmes invalide.' });
+      if (JSON.stringify(propre).length > 200000) return G.rep(413, { ok: false, message: 'Systèmes trop volumineux.' });
+      await G.ecrireDoc(acces, 'systemes', joueur.uid, { liste: propre, supprimes, maj: Date.now() });
+      return G.rep(200, { ok: true });
+    }
     if (corps.action === 'normale') {
       const droits = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
       const t = Date.now();
@@ -294,6 +309,7 @@ exports.handler = async (event) => {
         await G.supprimerDoc(acces, 'amis', joueur.uid);
       }
       await G.supprimerDoc(acces, 'joueurs', joueur.uid);
+      await G.supprimerDoc(acces, 'systemes', joueur.uid);
       await G.supprimerDoc(acces, 'droits', joueur.uid);
       const ce = cleEmail(joueur.email); if (ce) await G.supprimerDoc(acces, 'cadeaux', ce);
       await G.supprimerUtilisateur(acces, joueur.uid);
