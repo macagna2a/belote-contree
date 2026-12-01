@@ -47,6 +47,7 @@ function decrire(d) {
 // ventes sur le site (Stripe), en centimes, remboursements déduits : total, 30 derniers jours, mois en cours, par type
 // parcours d'achat (v123) : essai de 5 parties lu dans la progression des joueurs (compteur et options essayées)
 const OPTIONS_ESSAI = ['coach', 'appr', 'coachee', 'demo', 'expert', 'style', 'systemes', 'quiz', 'ligne'];
+function aboActif(d, t) { return !!(d.famille || d.offertExpire > t || d.coachExpire > t || d.stripeExpire > t); }
 function resumeParcours(joueurs, droits, t) {
   const r = { comptes: joueurs.length, essaisCommences: 0, essaisEnCours: 0, essaisTermines: 0, abonnes: 0, acheteursSysteme: 0, options: {} };
   for (const o of OPTIONS_ESSAI) r.options[o] = 0;
@@ -193,10 +194,24 @@ exports.handler = async (event) => {
     }
 
     // essai du jeu en ligne : le décompte est tenu ici, par compte, pour qu'effacer les données du navigateur ne le remette pas à zéro
+    // table privée d'un abonné : il l'annonce, ses amis y jouent sans abonnement ni essai (vérifié ici, jamais sur la parole du jeu)
+    if (corps.action === 'table') {
+      const code = String(corps.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      if (code.length < 3) return G.rep(400, { ok: false });
+      const dh = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
+      if (!aboActif(dh, Date.now())) return G.rep(200, { ok: false });
+      await G.ecrireDoc(acces, 'tables', code, { hote: joueur.uid, le: Date.now() });
+      return G.rep(200, { ok: true });
+    }
     if (corps.action === 'ligne') {
       const droits = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
       const t = Date.now();
-      if (droits.famille || droits.offertExpire > t || droits.coachExpire > t || droits.stripeExpire > t) return G.rep(200, { ok: true, illimite: true });
+      if (aboActif(droits, t)) return G.rep(200, { ok: true, illimite: true });
+      const codeT = String(corps.table || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      if (codeT.length >= 3) {
+        const tb = await G.lireDoc(acces, 'tables', codeT).catch(() => null);
+        if (tb && tb.hote && tb.hote !== joueur.uid && t - (+tb.le || 0) < 24 * 3600000 && aboActif(G.normaliserDroits(await G.lireDoc(acces, 'droits', tb.hote)), t)) return G.rep(200, { ok: true, invite: true });
+      }
       const cle = String(corps.cle || '').replace(/[^\w|.-]/g, '').slice(0, 48);
       if (!cle) return G.rep(200, { ok: true, reste: Math.max(0, LIGNE_OFFERTES - droits.ligne) });      // simple consultation
       if (droits.ligneCle === cle) return G.rep(200, { ok: true, reste: Math.max(0, LIGNE_OFFERTES - droits.ligne) });   // même partie : déjà comptée

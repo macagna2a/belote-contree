@@ -596,7 +596,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v124"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v124</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v125"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v125</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -2875,7 +2875,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v124';
+const VER='v125';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3083,8 +3083,8 @@ function deplacerJoueur(de,vers){
     const n=NOM[de];NOM[de]=NOM[vers];NOM[vers]=n;
   }else{delete net.conns[de];net.conns[vers]=a;a._siege=vers;
     NOM[vers]=NOM[de];NOM[de]=DEFAUT_NOMS[de];}
-  try{a.send({t:'bienvenue',siege:vers,ver:VER});a.send(vuePour(vers));}catch(e){}
-  if(b){try{b.send({t:'bienvenue',siege:de,ver:VER});b.send(vuePour(de));}catch(e){}}
+  try{a.send({t:'bienvenue',siege:vers,ver:VER,aboHote:aboHoteTable()});a.send(vuePour(vers));}catch(e){}
+  if(b){try{b.send({t:'bienvenue',siege:de,ver:VER,aboHote:aboHoteTable()});b.send(vuePour(de));}catch(e){}}
   log(`${NOM[vers]} s'assied en ${['Sud','Est','Nord','Ouest'][vers]}${b?` — ${NOM[de]} passe en ${['Sud','Est','Nord','Ouest'][de]}`:''}.`);
   renderAll();majLobby();
 }
@@ -3132,7 +3132,7 @@ function hostRecoit(siege,msg){
     if(msg.nom&&net.partis){const k=String(nomPropre(msg.nom,siege)).toLowerCase(),p=net.partis[k];
       if(p&&Date.now()-p.t<10*60000&&p.siege!==siege&&!net.conns[p.siege]&&p.siege!==0){const cx=net.conns[siege];
         if(cx){delete net.conns[siege];NOM[siege]=DEFAUT_NOMS[siege];net.conns[p.siege]=cx;cx._siege=p.siege;siege=p.siege;delete net.partis[k];
-          try{cx.send({t:'bienvenue',siege:siege,ver:VER});cx.send(vuePour(siege));}catch(e){}}}
+          try{cx.send({t:'bienvenue',siege:siege,ver:VER,aboHote:aboHoteTable()});cx.send(vuePour(siege));}catch(e){}}}
       else if(p&&p.siege===siege)delete net.partis[k];}
     if(msg.nom)NOM[siege]=nomPropre(msg.nom,siege);
     log(`${NOM[siege]} ${net.partis===undefined?'a rejoint':'a rejoint'} la table (${['Sud','Est','Nord','Ouest'][siege]}).`);
@@ -3318,7 +3318,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
     const code=ouverte?String(emplacement):(perso||codeAleatoire());
     net.peer=new Peer(idTable(code,ouverte));
     const garde=setTimeout(()=>{if(net.mode!=='hote'){net.statut='Le service de mise en relation ne répond pas (réseau qui bloque le WebRTC ?). Réessayez, ou changez de réseau (4G).';majLobby();}},9000);
-    net.peer.on('open',()=>{clearTimeout(garde);net.mode='hote';net.code=code;net.ouverte=!!ouverte;net.statut='';garderEcran();sauverPrefs();if(reprise){renderAll();log('Table '+code+' rouverte — la partie reprend, vos invités peuvent rejoindre.');}else{entrerAttente();log(ouverte?'Table ouverte n° '+code+' créée — elle apparaît dans la liste des parties ouvertes. En attente des joueurs.':'Table en ligne créée — code '+code+'. En attente des joueurs.');}majChat();majLobby();});
+    net.peer.on('open',()=>{clearTimeout(garde);net.mode='hote';net.code=code;net.ouverte=!!ouverte;net.statut='';garderEcran();sauverPrefs();annoncerTableAbonne();if(reprise){renderAll();log('Table '+code+' rouverte — la partie reprend, vos invités peuvent rejoindre.');}else{entrerAttente();log(ouverte?'Table ouverte n° '+code+' créée — elle apparaît dans la liste des parties ouvertes. En attente des joueurs.':'Table en ligne créée — code '+code+'. En attente des joueurs.');}majChat();majLobby();});
     net.peer.on('error',e=>{
       if(e&&e.type==='unavailable-id'&&ouverte){          // emplacement pris : on essaie le suivant
         clearTimeout(garde);try{net.peer.destroy();}catch(x){}net.peer=null;
@@ -3346,7 +3346,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
         conn._siege=libre;net.conns[libre]=conn;
         conn.on('data',m=>hostRecoit(conn._siege,m));
         conn.on('close',()=>{const s=conn._siege;if(net.conns[s]!==conn)return;net.partis=net.partis||{};net.partis[String(NOM[s]).toLowerCase()]={siege:s,t:Date.now()};delete net.conns[s];NOM[s]=DEFAUT_NOMS[s];log(`${['Sud','Est','Nord','Ouest'][s]} : joueur déconnecté — l'IA reprend le siège.`);renderAll();majLobby();});
-        try{conn.send({t:'bienvenue',siege:libre,ver:VER});conn.send(vuePour(libre));}catch(e){}
+        try{conn.send({t:'bienvenue',siege:libre,ver:VER,aboHote:aboHoteTable()});conn.send(vuePour(libre));}catch(e){}
         renderAll();majLobby();
       });
     });
@@ -3356,7 +3356,7 @@ function rejoindreTable(code,nom,ouverte){
   net.quitte=false;
   if(pseudoEnLigne())nom=pseudoEnLigne();
   net.cibleLien={code:String(code),ouverte:!!ouverte};
-  if(!net.perdu&&refusLigne(function(){rejoindreTable(code,nom,ouverte);}))return;
+  if(!net.perdu&&!(!ouverte&&compteConnecte())&&refusLigne(function(){rejoindreTable(code,nom,ouverte);}))return;
   net.cibleLien=null;
   net.exclu=false;
   if(ouverte){code=String(parseInt(code,10)||0);if(!(+code>=1&&+code<=NB_EMPLACEMENTS))return;net.dernierOuverte=code;}
@@ -3376,7 +3376,7 @@ function rejoindreTable(code,nom,ouverte){
         if(m&&m.t==='etat'){net.spectateur=!!m.spect;appliquerVue(m);}
         else if(m&&m.t==='pong'){net.lastEtat=Date.now();}
         else if(m&&m.t==='chat'){if(m.siege>=0&&net.monSiege>=0&&messageAdmis(String(m.txt||''))&&!estMuet(((m.siege-net.monSiege)%4+4)%4))bulle(((m.siege-net.monSiege)%4+4)%4,String(m.txt||'').slice(0,60),'chatb');}
-        else if(m&&m.t==='bienvenue'){net.monSiege=m.siege;net.spectateur=!!m.spec;if(m.ver!==VER){net.statut=`Attention : l'h\u00f4te utilise ${m.ver||'une ancienne version'} et vous ${VER} \u2014 salon et chat peuvent ne pas fonctionner. Ouvrez tous le m\u00eame lien \u00e0 jour.`;majLobby();}}
+        else if(m&&m.t==='bienvenue'){net.monSiege=m.siege;net.aboHote=m.aboHote===true;net.spectateur=!!m.spec;if(m.ver!==VER){net.statut=`Attention : l'h\u00f4te utilise ${m.ver||'une ancienne version'} et vous ${VER} \u2014 salon et chat peuvent ne pas fonctionner. Ouvrez tous le m\u00eame lien \u00e0 jour.`;majLobby();}}
         else if(m&&m.t==='erreur'){net.exclu=true;net.reco=0;net.statut=texteSur(m.msg,120);net.mode=null;net.connHote=null;net.ouverte=false;try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;nouvellePartie(state?state.target:2000);majChat();ouvreEnLigne();}
       });
       conn.on('close',()=>{netPerdu();});
@@ -3481,7 +3481,7 @@ function majLobby(){
     ${net.perdu&&net.dernierOuverte?`<p><button class="btn primaire" onclick="rejoindreTable('${net.dernierOuverte}',${nom},true)">Reprendre ma place \u00e0 la table n\u00b0 ${net.dernierOuverte}</button></p>`:''}
     <div class="lobby-choix">
       <button class="acc-carte acc-principal" id="lobby-rapide" onclick="partieRapide(${nom})"><span class="acc-ico">\u26a1</span><span class="acc-txt"><b>Partie rapide</b><i>Avec d'autres joueurs, tout de suite \u2014 l'IA tient les places vides</i></span></button>
-      <button class="acc-carte" id="lobby-amis" onclick="net.dernierNom=${nom};creerTable('')"><span class="acc-ico">\u263a</span><span class="acc-txt"><b>Jouer avec des amis</b><i>Votre table priv\u00e9e : vous les invitez par un lien ou depuis vos amis</i></span></button>
+      <button class="acc-carte" id="lobby-amis" onclick="net.dernierNom=${nom};creerTable('')"><span class="acc-ico">\u263a</span><span class="acc-txt"><b>Jouer avec des amis</b><i>${proActif()?'Votre table priv\u00e9e : vos amis y jouent gratuitement, m\u00eame sans abonnement':'Votre table priv\u00e9e : vous les invitez par un lien ou depuis vos amis'}</i></span></button>
       <div class="acc-carte lobby-code"><span class="acc-ico">#</span><span class="acc-txt"><b>Rejoindre avec un code</b><span class="lobby-code-l"><input id="inp-code" class="inp-nom" maxlength="12" placeholder="Code de la table" value="${net.dernierCode||''}" onkeydown="if(event.key==='Enter')document.getElementById('btn-rejoindre-code').click()"><button class="btn primaire" id="btn-rejoindre-code" onclick="rejoindreTable(document.getElementById('inp-code').value,${nom})">Rejoindre</button></span></span></div>
     </div>
     ${net.statut?`<p class="note statut-net">${net.statut}</p>`:''}
@@ -4168,7 +4168,7 @@ function ouvreDeblocage(fonction){
   ${quoi}
   <p>Contre l'ordinateur, le jeu reste <b>gratuit et illimit\u00e9</b> avec le syst\u00e8me Classique, niveaux D\u00e9butant et Normal. L'abonnement ouvre tout le reste :</p>
   <ul class="pro-liste">
-    <li><b>Jeu en ligne illimit\u00e9</b> — partie rapide, parties ouvertes et tables entre amis</li>
+    <li><b>Jeu en ligne illimit\u00e9</b> — partie rapide, parties ouvertes et tables entre amis ; <b>vos amis jouent gratuitement \u00e0 votre table</b></li>
     <li><b>IA Expert</b> — des adversaires et un partenaire qui simulent la donne et calculent les fins de coup</li>
     <li><b>Conseils en direct</b> — la carte \u00e0 jouer et pourquoi, pendant la partie</li>
     <li><b>Analyse de la donne</b> — vos coups compar\u00e9s \u00e0 la simulation, avec le co\u00fbt de chaque \u00e9cart</li>
@@ -5146,19 +5146,26 @@ function refusLigne(suite){
 }
 function suiteLigne(){const s=net.suiteLigne;net.suiteLigne=null;try{ferme();}catch(e){}lireDroitsCompte().then(function(){if(typeof s==='function')s();else ouvreEnLigne();});}
 // le serveur tient le décompte du compte ; s'il refuse (essai déjà épuisé ailleurs), on quitte la table
-function signalerLigne(cle){
+function signalerLigne(cle,table){
   if(!compteConnecte()||typeof fetch!=='function')return;
-  jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ligne',idToken:t,cle:cle})});})
+  jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ligne',idToken:t,cle:cle,table:table||''})});})
     .then(function(r){return r.json();}).then(function(j){
-      if(!j||j.illimite||proActif())return;
+      if(!j||j.illimite||j.invite||proActif())return;
       if(typeof j.reste==='number'&&j.reste<PRO.essaisLigne){PRO.essaisLigne=Math.max(0,j.reste);sauverPro();}
       if(j.ok===false){PRO.essaisLigne=0;sauverPro();if(net.mode){quitterTable();}try{ouvreDeblocage('le jeu en ligne \u2014 vos '+PARTIES_LIGNE_OFFERTES+' parties d\'essai sont jou\u00e9es');}catch(e){}}
     }).catch(function(){});
+}
+// table privée d'un abonné : ses amis y jouent sans abonnement (partie rapide et tables ouvertes restent réservées)
+function aboHoteTable(){try{return proActif()&&net.mode==='hote'&&!net.ouverte;}catch(e){return false;}}
+function annoncerTableAbonne(){
+  if(!aboHoteTable()||!compteConnecte()||typeof fetch!=='function')return;
+  jetonCompte().then(function(t){return fetch(URL_COMPTE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'table',idToken:t,code:net.code})});}).catch(function(){});
 }
 function texteEssaiLigne(){return proActif()?'':(!compteConnecte()?'essai gratuit avec un compte':(ligneDisponible()?'compris dans votre essai ('+pluriel(PRO.partiesEssai,'partie')+')':'abonnement n\u00e9cessaire'));}
 // une partie en ligne compte une seule fois, à son début, même après une coupure et une reconnexion
 function compterPartieLigne(cle){
   if(proActif())return true;
+  if(net.mode==='invite'&&net.aboHote&&!net.ouverte&&compteConnecte()){signalerLigne(cle,net.dernierCode||net.code);return true;}
   let vu='';try{vu=localStorage.getItem('bc.ligneCle')||'';}catch(e){}
   if(cle&&vu===cle)return true;
   if(PRO.essaisLigne<=0||!essaiEnCours())return false;
