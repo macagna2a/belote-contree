@@ -294,7 +294,7 @@ body.th-pirate .siege:not(.actif) .nom,body.th-bistrot .siege:not(.actif) .nom,b
 @media (orientation:landscape) and (max-height:500px){#btn-ligne,#btn-annonces,#btn-regles,#btn-menu{display:none}}
 @media (orientation:landscape) and (max-height:500px){
   #accueil{padding-top:8px;padding-bottom:8px}.acc-boite{max-width:760px;gap:6px}.acc-titre{font-size:24px;margin:0}.acc-sous{display:none}
-  .acc-carte{padding:7px 11px}.acc-txt i{display:none}.acc-txt i:has(#acc-reglages){display:block}.acc-ico{flex-basis:28px;height:28px;font-size:14px}.acc-groupe{margin-top:2px}
+  .acc-carte{padding:7px 11px}.acc-txt i{display:none}.acc-txt i:has(#acc-reglages),.acc-txt i:has(#acc-terminer){display:block}.acc-ico{flex-basis:28px;height:28px;font-size:14px}.acc-groupe{margin-top:2px}
   .acc-boite{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}.acc-titre,.acc-groupe,.acc-pied{grid-column:1 / -1}.acc-duo{grid-column:1 / -1;grid-template-columns:1fr 1fr}
 }
 /* ===== confort des cartes ===== */
@@ -596,7 +596,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v118"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v118</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v119"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v119</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
@@ -606,6 +606,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
     <button class="enteteBtn" id="btn-annonces">Annonces</button>
     <button class="enteteBtn" id="btn-regles">Règles</button>
     <button class="enteteBtn" id="btn-menu">Nouvelle partie</button>
+    <button class="enteteBtn" id="btn-terminer" onclick="terminerPartie()">Terminer la partie</button>
     <button class="enteteBtn" id="btn-plus" onclick="ouvrePlus()" title="Menu" aria-label="Menu">⋯<span class="plus-txt"> Menu</span></button>
   </div>
 </header>
@@ -2132,7 +2133,10 @@ function donne(){
   log(`— Donne ${state.donneNo} — ${NOM[state.dealer]} distribue.`);
   renderAll();tourEnchere();
 }
-function donneSuivante(){if(state.jour){finJour();return;}state.dealer=(state.dealer+1)%4;donne();sauverPartie();}
+// objectif atteint : la partie est finie, quoi que dise une sauvegarde plus ancienne (appli fermée pendant le résultat)
+function objectifAtteint(){return !!state&&!state.jour&&state.target>0&&(state.scoreNous>=state.target||state.scoreEux>=state.target);}
+function donneSuivante(){if(state.jour){finJour();return;}
+  if(objectifAtteint()&&net.mode!=='invite'){state.phase='fin';sauverPartie();renderAll();ouvreFinPartie();return;}state.dealer=(state.dealer+1)%4;donne();sauverPartie();}
 function armerDemo(fn){
   demoAttente=fn;
   if(demoAuto){const ep=epoch,f=fn;setTimeout(()=>{if(ep===epoch&&modeDemo&&demoAttente===f){demoAttente=null;f();}},AI_DELAY);}
@@ -2254,7 +2258,7 @@ function finDonne(){
   }
   enregistrerStats();sauverPartie();sauverPrefs();pousserCompte();
   log(`${res.reussi?'Contrat réussi':'Chute (dedans)'} — Nous +${res.NOUS}, Eux +${res.EUX}.`);
-  if(state.scoreNous>=state.target||state.scoreEux>=state.target){state.phase='fin';enregistrerPartieFinie();const epf=epoch;setTimeout(function(){if(epf===epoch&&state&&state.phase==='fin')ouvreFinPartie();},1400);}
+  if(state.scoreNous>=state.target||state.scoreEux>=state.target){state.phase='fin';enregistrerPartieFinie();sauverPartie();const epf=epoch;setTimeout(function(){if(epf===epoch&&state&&state.phase==='fin')ouvreFinPartie();},1400);}
   if(state.jour)enregistrerJour(res);
   if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;log('\u2014 Fin de la donne comment\u00e9e. \u00c0 vous de jouer !');}
   enregistrerMarque();
@@ -2265,7 +2269,7 @@ function finDonne(){
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
 function btn(txt,onclick,cls){const b=el('button','btn '+(cls||''),txt);b.onclick=onclick;return b;}
 function elCarte(card){const d=el('div','carte s-'+card.s+' '+(estRouge(card.s)?'rouge':'noir'));const r=card.r;d.innerHTML=`<span class="coin haut">${r}<i>${SYM[card.s]}</i></span><span class="pip">${SYM[card.s]}</span><span class="coin bas">${r}<i>${SYM[card.s]}</i></span>`;return d;}
-function renderAll(){renderSieges();renderTapis();renderPlaque();renderArdoise();renderBarre();renderMainSud();netDiffuser();}
+function renderAll(){try{majBoutonTerminer();}catch(e){}renderSieges();renderTapis();renderPlaque();renderArdoise();renderBarre();renderMainSud();netDiffuser();}
 function renderSieges(){for(let p=0;p<4;p++){const s=document.getElementById('s'+p);s.querySelector('.nom').textContent=nomSiege(p);s.classList.toggle('actif',(state.phase==='encheres'||state.phase==='jeu')&&state.turn===p);s.classList.toggle('preneur',state.taker===p&&state.phase!=='encheres');s.classList.toggle('donneur',state.dealer===p);if(p!==0){const dz=s.querySelector('.dos-zone');const n=state.hands[p].length;if(dz.children.length!==n){dz.innerHTML='';for(let k=0;k<n;k++)dz.appendChild(el('div','carte dos'));}}}}
 function renderTapis(){document.querySelectorAll('.pli-slot').forEach(s=>s.innerHTML='');for(const pl of state.trick){const slot=document.querySelector('.slot-'+SLOT[pl.p]);const c=elCarte(pl.card);c.classList.add('posee');slot.appendChild(c);}}
 function colSym(t){return String(t).replace(/([\u2665\u2666])/g,'<span class="rge">$1</span>');}
@@ -2533,14 +2537,18 @@ function toggleAppr(){
   state.appr=!state.appr;sauverPrefs();const b=document.getElementById('btn-appr');b.textContent='Apprentissage : '+(state.appr?'on':'off');b.classList.toggle('on',state.appr);renderBarre();}
 let quiz={main:null,type:'ouverture',ouvSuit:null,bonnes:0,total:0};
 const KIND80={maison:'80',classique:'cl80',das:'das80',petitjeu:'pj80',grdg:'gr80'};
+// système du quiz : choisi dans le quiz (abonnés), sinon celui de votre camp ; sans abonnement, le Classique
+function quizSys(){const id=quiz.sys||(state&&state.sysNous)||SYS_DEFAUT;return (SYSTEMES[id]&&sysPermis(id))?id:'classique';}
+function quizChoixSys(id){if(!SYSTEMES[id])return;if(!sysPermis(id)){ouvreDeblocage('Syst\u00e8mes d\'annonces');return;}quiz.sys=id;quizSuivant();}
 function quizTire(){
+  quiz.repondu=false;
   const d=[];for(const s of SUITS)for(const r of RANKS)d.push({s,r});
   for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
   quiz.main=d.slice(0,8);sortHand(quiz.main,null);
   quiz.ouvSuit=SUITS[Math.floor(Math.random()*4)];
 }
 function quizAttendu(){
-  const sy=SYSTEMES[(state&&state.sysNous)||SYS_DEFAUT]||SYSTEMES.maison;
+  const sy=SYSTEMES[quizSys()]||SYSTEMES.maison;
   if(quiz.type==='ouverture')return sy.opening(quiz.main);
   const kind=KIND80[sy.id]||'80';
   return sy.response(quiz.main,{value:80,suit:quiz.ouvSuit,kind});
@@ -2553,12 +2561,17 @@ function quizVerifie(passe,v,s){
 function quizRepond(passe){
   const v=passe?null:+document.getElementById('qz-val').value;
   const s=passe?null:document.getElementById('qz-suit').value;
+  if(quiz.repondu)return;                                   // une réponse par main
+  if(!quizOuvert()){ouvreDeblocage('Quiz d\'annonces \u2014 vos '+QUESTIONS_QUIZ_OFFERTES+' questions d\'essai sont faites');return;}
   const{ok,att}=quizVerifie(passe,v,s);
+  quiz.repondu=true;
   quiz.total++;if(ok)quiz.bonnes++;
-  const sy=SYSTEMES[(state&&state.sysNous)||SYS_DEFAUT];
+  if(!proActif()){PRO.essaisQuiz=Math.max(0,PRO.essaisQuiz-1);sauverPro();}
+  const sy=SYSTEMES[quizSys()];
   const exp=att?`${bidLabel(att.value,att.suit)} \u2014 ${att.detail||''}`:`passe (aucun code du syst\u00e8me ${sy.nom} ne s'applique, et pas \u2248 4 lev\u00e9es)`;
   document.getElementById('qz-fb').innerHTML=`<span class="${ok?'h-ok':'h-ko'}">${ok?'\u2713 Correct !':'\u2717 Non.'}</span> R\u00e9ponse attendue : ${colSym(exp)}`;
   document.getElementById('qz-score').textContent=`${quiz.bonnes} / ${quiz.total}`;
+  if(!proActif()){const r=document.getElementById('qz-fb');if(r)r.innerHTML+=PRO.essaisQuiz>0?'<br><span class="note">\u2726 Essai : '+pluriel(PRO.essaisQuiz,'question')+' restante'+(PRO.essaisQuiz>1?'s':'')+'.</span>':'<br><span class="note">\u2726 Essai du quiz termin\u00e9. <a onclick="ouvreDeblocage()">Voir l\u2019abonnement</a></span>';}
 }
 function quizSuivant(){quizTire();ouvreQuiz(true);}
 let edit=null;   // système en cours d'édition
@@ -2725,16 +2738,24 @@ function validerImport(){
   s.ouvertures=s.ouvertures.slice(0,20);s.reponses=Array.isArray(s.reponses)?s.reponses.slice(0,20):[];
   persoSys.push(s);enregistrerPerso(s);sauverSystemes();ouvreEditeurSys();
 }
+// essai du quiz : 5 questions corrigées, à part des 5 donnes de Coach
+const QUESTIONS_QUIZ_OFFERTES=5;
+function quizOuvert(){return proActif()||PRO.essaisQuiz>0;}
 function ouvreQuiz(garder){
-  if(!accesCoach('Quiz d\'annonces',garder?null:function(){ouvreQuiz();}))return;
+  if(!proActif()&&!garder){
+    if(PRO.essaisQuiz<=0){ouvreDeblocage('Quiz d\'annonces \u2014 vos '+QUESTIONS_QUIZ_OFFERTES+' questions d\'essai sont faites');return;}
+    if(!(essaiAccepte==='Quiz d\'annonces')){ouvreEssaiCoach('Quiz d\'annonces',function(){ouvreQuiz();});return;}
+    essaiAccepte='';
+  }
   if(!garder)quizTire();
-  const sy=SYSTEMES[(state&&state.sysNous)||SYS_DEFAUT];
+  const sy=SYSTEMES[quizSys()];
   const cartes=quiz.main.map(c=>`<span class="qz-c ${(c.s==='C'||c.s==='K')?'r':''}">${c.r}${SYM[c.s]}</span>`).join(' ');
   const consigne=quiz.type==='ouverture'?`Vous ouvrez les ench\u00e8res (syst\u00e8me <b>${sy.nom}</b>). Qu'annoncez-vous ?`:`Votre partenaire ouvre <b>${colSym('80 '+SYM[quiz.ouvSuit])}</b> (${sy.nom}). Votre r\u00e9ponse ?`;
   ouvre(`<h2>Quiz d'annonces</h2>
   <div class="menu-opts"><button class="btn ${quiz.type==='ouverture'?'primaire':'ghost'}" onclick="quiz.type='ouverture';quizSuivant()">Ouvertures</button>
   <button class="btn ${quiz.type==='reponse'?'primaire':'ghost'}" onclick="quiz.type='reponse';quizSuivant()">R\u00e9ponses au 80</button>
   <span class="note">Score : <b id="qz-score">${quiz.bonnes} / ${quiz.total}</b></span></div>
+  <label class="lbl-inp">Syst\u00e8me d'annonces<select id="qz-sys" class="inp-nom" onchange="quizChoixSys(this.value)">${Object.keys(SYSTEMES).map(id=>`<option value="${id}"${id===quizSys()?' selected':''}>${esc(SYSTEMES[id].nom)}${sysPermis(id)?'':' \u2726'}</option>`).join('')}</select></label>
   <p>${consigne}</p>
   <div class="qz-main">${cartes}</div>
   <div class="menu-opts">
@@ -2745,7 +2766,7 @@ function ouvreQuiz(garder){
   <button class="btn ghost" onclick="quizSuivant()">Main suivante \u2192</button>
   </div>
   <div id="qz-fb" class="note"></div>
-  <p class="note">Le quiz suit le syst\u00e8me de votre camp (r\u00e9glable dans \u00ab Nouvelle partie \u00bb).</p>`);
+  <p class="note">${proActif()?'Changez de syst\u00e8me ici pour vous entra\u00eener, sans toucher \u00e0 votre partie.':'Sans abonnement, le quiz se joue avec le syst\u00e8me Classique ; les autres (\u2726) font partie de l\u2019abonnement.'}</p>`);
 }
 function ouvreAnalyse(){
   if(!accesCoach('Analyse de la donne'))return;
@@ -2790,7 +2811,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v118';
+const VER='v119';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3476,7 +3497,7 @@ function ouvreAccueil(garderFenetre){
   const a=document.getElementById('accueil');if(!a)return;
   if(!garderFenetre)try{ferme();}catch(e){}
   if(!bienvenueFaite()){ouvreBienvenue(0);return;}
-  const enTable=!!net.mode,entamee=partieEntamee()&&!state.jour;
+  const enTable=!!net.mode,entamee=partieEntamee()&&!state.jour&&state.phase!=='fin';
   const carte=function(action,icone,titre,texte,cls){return '<button class="acc-carte '+(cls||'')+'" onclick="'+action+'"><span class="acc-ico">'+icone+'</span><span class="acc-txt"><b>'+titre+'</b><i>'+texte+'</i></span></button>';};
   const prenom=nomJoueur();
   let h='<div class="acc-boite"><div class="acc-titre"><span class="s n">\u2660</span> Belote <em>Contr\u00e9e</em> <span class="s r">\u2665</span></div><p class="acc-sous">'+(prenom?'Bonjour '+texteSur(prenom,14)+', que voulez-vous faire ?':'Que voulez-vous faire ?')+'</p>';
@@ -3485,8 +3506,8 @@ function ouvreAccueil(garderFenetre){
   if(enTable)h+=carte('fermeAccueil()','\u25b6','Retourner \u00e0 la table','Vous \u00eates en ligne'+(net.ouverte?' sur une table ouverte':'')+'.','acc-principal')+
     carte('fermeAccueil();ouvreEnLigne()','\u2665',net.mode==='hote'?'G\u00e9rer ma table':'Ma table',net.mode==='hote'?'Inviter, placer ou exclure un joueur, fermer la table':'Voir la table ou la quitter');
   else if(state&&state.jour&&state.phase!=='resultat')h+=carte('fermeAccueil()','\u25b6','Continuer la donne du jour','Elle est en cours','acc-principal');
-  else if(entamee)h+=carte('fermeAccueil()','\u25b6','Reprendre la partie','Nous '+state.scoreNous+' \u2013 Eux '+state.scoreEux+' \u00b7 partie en '+state.target+' points','acc-principal');
-  if(!enTable)h+=carte('fermeAccueil();jouerDirect()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Partie en '+cibleJeu()+' points, avec vos r\u00e9glages \u00b7 <a id="acc-reglages" onclick="event.stopPropagation();fermeAccueil();ouvreMenu()">modifier les r\u00e9glages</a>',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
+  else if(entamee)h+=carte('fermeAccueil()','\u25b6','Reprendre la partie','Nous '+state.scoreNous+' \u2013 Eux '+state.scoreEux+' \u00b7 partie en '+state.target+' points \u00b7 <a id="acc-terminer" onclick="event.stopPropagation();terminerPartie()">terminer cette partie</a>','acc-principal');
+  if(!enTable)h+=carte('fermeAccueil();ouvreLancement()','\u2660',entamee?'Nouvelle partie':'Jouer contre l\'ordinateur','Choisissez l\'objectif et le niveau, puis c\'est parti',(entamee||(state&&state.jour&&state.phase!=='resultat'))?'':'acc-principal');
   if(!enTable)h+=carte('fermeAccueil();ouvreEnLigne()','\u2665','Jouer en ligne','Partie rapide, parties ouvertes, ou table entre amis'+(texteEssaiLigne()?' \u00b7 '+texteEssaiLigne():''));
   if(!enTable){const jj=dateJour(),fait=lireJours()[jj],s=serieJours();
     h+=carte('fermeAccueil();lanceDonneDuJour()','\u2605','Donne du jour',fait?('Jou\u00e9e : '+pointsJour(jj)+(s>1?' \u00b7 s\u00e9rie de '+s+' jours':'')):('Les m\u00eames mains pour tous les joueurs'+(s>0?' \u00b7 s\u00e9rie de '+s+' jour'+(s>1?'s':''):'')),'acc-jour'+(fait?' fait':''));}
@@ -3524,10 +3545,54 @@ function jouerDirect(){
 // menu de l'en-tête sur téléphone : les boutons de l'en-tête, en liste
 function ouvrePlus(){
   let h='<h2>Menu</h2><div class="plus-liste">';
-  ['btn-menu','btn-ligne','btn-coach','btn-appr','btn-annonces','btn-regles'].forEach(function(id){const b=document.getElementById(id);
+  majBoutonTerminer();
+  ['btn-terminer','btn-menu','btn-ligne','btn-coach','btn-appr','btn-annonces','btn-regles'].forEach(function(id){const b=document.getElementById(id);
     if(!b||b.classList.contains('cache')||b.style.display==='none'||b.hidden)return;
     h+='<button class="btn ghost'+(b.classList.contains('on')?' on':'')+'" id="plus-'+id.slice(4)+'" onclick="ferme();document.getElementById(\''+id+'\').click()">'+esc(b.textContent)+'</button>';});
   ouvre(h+'</div><p class="note">Belote Contr\u00e9e '+VER+'</p>');
+}
+// « Terminer la partie » : un geste, une confirmation, retour à l'accueil (en ligne : quitter la table)
+function majBoutonTerminer(){try{const b=document.getElementById('btn-terminer');if(!b)return;
+  const enCours=net.mode||(partieEntamee()&&state.phase!=='fin')||(state&&state.jour&&state.phase!=='resultat');
+  b.textContent=net.mode?'Quitter la table':'Terminer la partie';b.classList.toggle('cache',!enCours);}catch(e){}}
+function terminerPartie(){
+  if(net.mode){ouvre('<h2>Quitter la table ?</h2><p>Vous quittez la partie en ligne'+(net.mode==='hote'?' : la table se ferme pour tous les joueurs':'')+'.</p><div class="menu-opts"><button class="btn ghost" onclick="ferme()">Rester</button><button class="btn primaire" id="btn-terminer-ok" onclick="ferme();quitterTable();ouvreAccueil()">Quitter la table</button></div>');return;}
+  const sc=state&&!state.jour?'<p>Nous <b>'+state.scoreNous+'</b> \u2013 Eux <b>'+state.scoreEux+'</b>, partie en '+state.target+' points. Elle ne comptera ni comme gagn\u00e9e ni comme perdue.</p>':'';
+  ouvre('<h2>Terminer la partie ?</h2>'+sc+'<div class="menu-opts"><button class="btn ghost" onclick="ferme()">Continuer la partie</button><button class="btn primaire" id="btn-terminer-ok" onclick="terminerPartieOk()">Terminer la partie</button></div>');
+}
+function terminerPartieOk(){
+  ferme();
+  if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;}
+  jourEnAttente=null;
+  try{localStorage.removeItem('bc.partie');}catch(e){}
+  nouvellePartie(cibleJeu());sauverPartie();
+  ouvreAccueil();
+}
+// lancement d'une partie contre l'ordinateur : l'essentiel en un écran (objectif, niveau), le reste dans « tous les réglages »
+let lanceCible=null,lanceNiv=null;
+function ouvreLancement(){
+  if(net.mode)return;
+  if(!lanceCible)lanceCible=cibleJeu();
+  if(!lanceNiv){const n=iaNiveaux[1]||'normal';lanceNiv=(n==='expert'&&!expertDisponible())?'normal':n;}
+  const b=function(f,v,lib,act,id){return '<button class="btn '+(act?'primaire':'ghost')+'"'+(id?' id="'+id+'"':'')+' onclick="'+f+'(\''+v+'\')">'+lib+'</button>';};
+  let sys='';try{sys=SYSTEMES[state.sysNous||SYS_DEFAUT].nom;}catch(e){}
+  ouvre('<h2>Nouvelle partie</h2><h3>Objectif</h3><div class="menu-opts" id="lc-cible">'+[1000,2000,3000].map(function(t){return b('lanceChoixCible',t,t+' points',t===lanceCible,'lc-'+t);}).join('')+'</div>'
+    +'<h3>Niveau des joueurs de l\'ordinateur</h3><div class="menu-opts" id="lc-niv">'+b('lanceChoixNiv','debutant','D\u00e9butant',lanceNiv==='debutant','lc-debutant')+b('lanceChoixNiv','normal','Normal',lanceNiv==='normal','lc-normal')
+    +b('lanceChoixNiv','expert','Expert \u2726'+(proActif()?'':' \u00b7 essai : '+pluriel(PRO.essaisExpert,'partie')),lanceNiv==='expert','lc-expert')+'</div>'
+    +'<p class="note">'+(sys?'Syst\u00e8me d\'annonces : <b>'+sys+'</b> \u00b7 ':'')+'<a id="lc-reglages" onclick="lanceCible=null;lanceNiv=null;ouvreMenu()">tous les r\u00e9glages</a> (syst\u00e8me, comptage, noms, ambiance\u2026)</p>'
+    +'<div class="menu-opts"><button class="btn primaire" id="btn-lancer" onclick="lancerDepuisLancement()">\u25b6 Lancer la partie</button></div>');
+}
+function lanceChoixCible(t){lanceCible=+t;ouvreLancement();}
+function lanceChoixNiv(n){if(n==='expert'&&!expertDisponible()){ouvreDeblocage('IA de niveau Expert');return;}lanceNiv=n;ouvreLancement();}
+function lancerDepuisLancement(){
+  const t=[1000,2000,3000].includes(lanceCible)?lanceCible:cibleJeu(),n=lanceNiv||'normal';lanceCible=null;lanceNiv=null;
+  if(partieEntamee()&&state.phase!=='fin'&&!state.jour){demanderAbandon("appliquerLancement("+t+",'"+n+"')");return;}
+  appliquerLancement(t,n);
+}
+function appliquerLancement(t,n){
+  for(const q of [1,2,3])iaNiveaux[q]=n;
+  if(modeDemo){modeDemo=false;demoAttente=null;demoAuto=false;}
+  ferme();nouvellePartie(t);sauverPrefs();
 }
 function fermeAccueil(){const a=document.getElementById('accueil');if(a)a.classList.add('cache');}
 function ouvreFinPartie(){
@@ -3933,7 +3998,7 @@ const DUREE_OFFERTE=90*86400000;
 const OFFRES=[{h:CODES.offert,duree:DUREE_OFFERTE,mois:3,vu:'bc.offertVu'},{h:CODES.offert6,duree:2*DUREE_OFFERTE,mois:6,vu:'bc.offertVu6'}];
 function empreinte(str){let h1=0xdeadbeef^0x5bc0,h2=0x41c6ce57^0x5bc0;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);}
-const PRO={compte:null,actif:false,essais:5,essaisExpert:2,essaisLigne:5,source:null,confirme:false,expire:0,achats:[],achatsOk:[]};
+const PRO={compte:null,actif:false,essais:5,essaisExpert:2,essaisLigne:5,essaisQuiz:5,source:null,confirme:false,expire:0,achats:[],achatsOk:[]};
 const ESSAIS_OFFERTS=5;          // Coach : donnes d'essai
 const PARTIES_EXPERT_OFFERTES=2; // IA Expert : parties complètes d'essai
 function chargerPro(){
@@ -3953,11 +4018,13 @@ function chargerPro(){
     if(!isNaN(x)&&x>=0&&x<=PARTIES_EXPERT_OFFERTES)PRO.essaisExpert=x;
     const xl=parseInt(localStorage.getItem('bc.essaisLigne'),10);
     if(!isNaN(xl)&&xl>=0&&xl<=PARTIES_LIGNE_OFFERTES)PRO.essaisLigne=xl;
+    const xq=parseInt(localStorage.getItem('bc.essaisQuiz'),10);
+    if(!isNaN(xq)&&xq>=0&&xq<=QUESTIONS_QUIZ_OFFERTES)PRO.essaisQuiz=xq;
   }catch(e){}
 }
 function sauverPro(){
   if(!aStockage)return;
-  try{localStorage.setItem('bc.pro',PRO.actif?'1':'0');localStorage.setItem('bc.essais',String(PRO.essais));localStorage.setItem('bc.essaisExp',String(PRO.essaisExpert));localStorage.setItem('bc.essaisLigne',String(PRO.essaisLigne));
+  try{localStorage.setItem('bc.pro',PRO.actif?'1':'0');localStorage.setItem('bc.essais',String(PRO.essais));localStorage.setItem('bc.essaisExp',String(PRO.essaisExpert));localStorage.setItem('bc.essaisLigne',String(PRO.essaisLigne));localStorage.setItem('bc.essaisQuiz',String(PRO.essaisQuiz));
     localStorage.setItem('bc.proSrc',PRO.source||'');localStorage.setItem('bc.proOk',PRO.confirme?'1':'0');
     localStorage.setItem('bc.proExp',String(PRO.expire||0));localStorage.setItem('bc.achats',JSON.stringify(PRO.achats));localStorage.setItem('bc.achatsOk',JSON.stringify(PRO.achatsOk));}catch(e){}
 }
@@ -3995,7 +4062,8 @@ function ouvreEssaiCoach(fonction,relance){
   const n=essaisRestants();
   ouvre('<h2>Coach \u2726 \u2014 essai gratuit</h2><p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>'
     +'<p>Le Coach fait partie de l\u2019abonnement (<b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>). Sans abonnement, vous pouvez l\u2019essayer gratuitement :</p>'
-    +'<ul class="pro-liste"><li><b>'+pluriel(n,'donne')+' de Coach</b> sur '+ESSAIS_OFFERTS+' \u2014 conseils en direct, apprentissage et analyse, partie coach\u00e9e, quiz et donne comment\u00e9e. Une donne est d\u00e9compt\u00e9e quand elle est jou\u00e9e jusqu\u2019au bout avec le Coach ou l\u2019Apprentissage.</li>'
+    +'<ul class="pro-liste"><li><b>'+pluriel(n,'donne')+' de Coach</b> sur '+ESSAIS_OFFERTS+' \u2014 conseils en direct, apprentissage et analyse, partie coach\u00e9e et donne comment\u00e9e. Une donne est d\u00e9compt\u00e9e quand elle est jou\u00e9e jusqu\u2019au bout avec le Coach ou l\u2019Apprentissage.</li>'
+    +'<li><b>'+pluriel(PRO.essaisQuiz,'question')+' de quiz</b> sur '+QUESTIONS_QUIZ_OFFERTES+'</li>'
     +'<li><b>'+pluriel(PRO.essaisExpert,'partie')+' contre l\u2019IA Expert</b> sur '+PARTIES_EXPERT_OFFERTES+'</li>'
     +'<li><b>'+pluriel(PRO.essaisLigne,'partie')+' en ligne</b> sur '+PARTIES_LIGNE_OFFERTES+'</li></ul>'
     +'<p>L\u2019abonnement rend tout cela illimit\u00e9, et ajoute le style du partenaire, tous les syst\u00e8mes d\u2019annonces et l\u2019\u00e9diteur de syst\u00e8mes. Contre l\u2019ordinateur, le jeu reste gratuit et illimit\u00e9.</p>'
@@ -4445,7 +4513,7 @@ function lireDroitsCompte(){
 // ce que le joueur emporte d'un appareil à l'autre
 function progressionLocale(){
   let stats={};try{stats=JSON.parse(localStorage.getItem('bc.stats')||'{}')||{};}catch(e){}
-  return {prenom:nomJoueur(),stats:stats,jours:lireJours(),essais:{coach:PRO.essais,expert:PRO.essaisExpert,ligne:PRO.essaisLigne},maj:Date.now(),ver:VER};
+  return {prenom:nomJoueur(),stats:stats,jours:lireJours(),essais:{coach:PRO.essais,expert:PRO.essaisExpert,ligne:PRO.essaisLigne,quiz:PRO.essaisQuiz},maj:Date.now(),ver:VER};
 }
 // fusion : jamais de perte — les statistiques les plus avancées, toutes les donnes du jour, et l'essai le plus entamé
 function fusionnerProgression(loc,dist){
@@ -4456,7 +4524,7 @@ function fusionnerProgression(loc,dist){
   f.jours=Object.assign({},loc.jours||{},(dist.jours&&typeof dist.jours==='object')?dist.jours:{});
   const ed=(dist.essais&&typeof dist.essais==='object')?dist.essais:{};
   const borne=function(v,max,defaut){v=parseInt(v,10);return (v>=0&&v<=max)?v:defaut;};
-  f.essais={coach:Math.min(loc.essais.coach,borne(ed.coach,ESSAIS_OFFERTS,loc.essais.coach)),expert:Math.min(loc.essais.expert,borne(ed.expert,PARTIES_EXPERT_OFFERTES,loc.essais.expert)),ligne:Math.min(loc.essais.ligne,borne(ed.ligne,PARTIES_LIGNE_OFFERTES,loc.essais.ligne))};
+  f.essais={coach:Math.min(loc.essais.coach,borne(ed.coach,ESSAIS_OFFERTS,loc.essais.coach)),expert:Math.min(loc.essais.expert,borne(ed.expert,PARTIES_EXPERT_OFFERTES,loc.essais.expert)),ligne:Math.min(loc.essais.ligne,borne(ed.ligne,PARTIES_LIGNE_OFFERTES,loc.essais.ligne)),quiz:Math.min(loc.essais.quiz!=null?loc.essais.quiz:QUESTIONS_QUIZ_OFFERTES,borne(ed.quiz,QUESTIONS_QUIZ_OFFERTES,QUESTIONS_QUIZ_OFFERTES))};
   return f;
 }
 function appliquerProgression(f){
@@ -4465,7 +4533,7 @@ function appliquerProgression(f){
     localStorage.setItem('bc.stats',JSON.stringify(f.stats||{}));
     const j={};Object.keys(f.jours||{}).sort().slice(-90).forEach(function(k){const r=f.jours[k];if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&r&&typeof r==='object')j[k]={n:+r.n||0,e:+r.e||0,c:texteSur(r.c,12),p:r.p==='EUX'?'EUX':'NOUS',r:r.r===true};if(r.pn!=null&&r.pe!=null){j[k].pn=Math.max(0,Math.min(182,+r.pn||0));j[k].pe=Math.max(0,Math.min(182,+r.pe||0));}});
     localStorage.setItem('bc.jour',JSON.stringify(j));
-    PRO.essais=f.essais.coach;PRO.essaisExpert=f.essais.expert;if(f.essais.ligne!=null)PRO.essaisLigne=f.essais.ligne;sauverPro();sauverPrefs();majBadgePro();
+    PRO.essais=f.essais.coach;PRO.essaisExpert=f.essais.expert;if(f.essais.ligne!=null)PRO.essaisLigne=f.essais.ligne;if(f.essais.quiz!=null)PRO.essaisQuiz=f.essais.quiz;sauverPro();sauverPrefs();majBadgePro();
   }catch(e){}
 }
 function synchroniserCompte(){
@@ -4816,6 +4884,7 @@ function demarrage(){
       state.joues=state.joues||[[],[],[],[]];state.analyse=state.analyse||[];state.ui=state.ui||{};
       state.histoDonnes=state.histoDonnes||[];state.journal=state.journal||[];state.histo=state.histo||[];
       if(!coachAutorise()){state.coach=false;state.appr=false;}
+      if(state.phase==='resultat'&&objectifAtteint()){state.phase='fin';sauverPartie();}
       epoch++;busy=false;renderAll();
       reconstruireJournal();
       log('Partie reprise là où vous l\'aviez laissée.');
@@ -4931,6 +5000,17 @@ try{if(!lireInvitation()&&(typeof location==='undefined'||location.hash!=='#jeu'
 try{if(typeof location!=='undefined'&&/[?&]paiement=/.test(location.search||''))setTimeout(function(){try{retourPaiement();}catch(e){}},600);else setTimeout(function(){try{paiementEnAttente();}catch(e){}},2500);}catch(e){}
 try{if(typeof location!=='undefined'&&/[?&]jour=1/.test(location.search||'')&&bienvenueFaite()){try{history.replaceState(null,'',location.pathname);}catch(e){}setTimeout(function(){try{lanceDonneDuJour();}catch(e){}},500);}}catch(e){}
 try{if(typeof location!=='undefined'&&location.hash!=='#jeu'&&bienvenueFaite()&&!/[?&](table|ouverte|ami|jour|paiement)=/.test(location.search||''))setTimeout(function(){try{if(document.getElementById('voile').classList.contains('cache'))proposerCompte();}catch(e){}},1200);}catch(e){}
+// onglet ou appli rouverte après une longue absence (le navigateur a gardé la page en mémoire, sans la recharger) :
+// on repasse par l'accueil, comme à une vraie ouverture ; la partie en cours reste disponible (« Reprendre la partie »)
+const ABSENCE_ACCUEIL=20*60000;let cacheDepuis=0;
+function retourApresAbsence(){
+  try{if(!cacheDepuis||Date.now()-cacheDepuis<ABSENCE_ACCUEIL||net.mode||modeDemo)return;
+    if(!document.getElementById('accueil').classList.contains('cache'))return;
+    ferme();ouvreAccueil();}catch(e){}
+  finally{cacheDepuis=0;}
+}
+try{document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cacheDepuis=Date.now();else retourApresAbsence();});
+  window.addEventListener('pageshow',function(ev){if(ev.persisted)retourApresAbsence();});}catch(e){}
 try{majBadgePro();}catch(e){}
 try{lireLienAmi();}catch(e){}
 try{demarrerCompte();}catch(e){}
