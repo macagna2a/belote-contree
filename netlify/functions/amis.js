@@ -248,15 +248,15 @@ exports.handler = async (event) => {
     }
     if (corps.action === 'vu') { m.invitations = []; await ecrire(moi, m); return G.rep(200, { ok: true }); }
     if (corps.action === 'inviter') {
-      const uid = String(corps.uid || ''), table = String(corps.table || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12), ouverte = corps.ouverte === true;
+      const uid = String(corps.uid || ''), table = String(corps.table || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12), ouverte = corps.ouverte === true, place = [1, 2, 3].includes(+corps.place) ? +corps.place : 0;
       if (!m.liste.includes(uid)) return G.rep(200, { ok: false, message: 'Ce joueur n\'est pas dans vos amis.' });
       if (!table || (ouverte && !/^\d{1,2}$/.test(table))) return G.rep(400, { ok: false });
       if (m.envois.length >= MAX_ENVOIS_HEURE) return G.rep(200, { ok: false, message: 'Trop d\'invitations envoyées : réessayez dans une heure.' });
       const lui = await lire(uid);
       if (!lui.liste.includes(moi)) return G.rep(200, { ok: false, message: 'Ce joueur n\'est pas dans vos amis.' });
       const qui = m.pseudo || m.prenom || 'Un ami';
-      lui.invitations = lui.invitations.filter((x) => x.de !== moi).concat([{ de: moi, prenom: qui, table, ouverte, le: Date.now() }]).slice(-MAX_INVIT);
-      const lien = 'https://belote-verveine.netlify.app/?' + (ouverte ? 'ouverte=' : 'table=') + table;
+      lui.invitations = lui.invitations.filter((x) => x.de !== moi).concat([{ de: moi, prenom: qui, table, ouverte, place, le: Date.now() }]).slice(-MAX_INVIT);
+      const lien = 'https://belote-verveine.netlify.app/?' + (ouverte ? 'ouverte=' : 'table=') + table + (place ? '&place=' + place : '');
       const n = await envoyerNotif(lui.jetons, 'Belote Contrée', qui + ' vous invite à sa table. Touchez pour la rejoindre.', lien);
       if (n.morts.length) lui.jetons = lui.jetons.filter((x) => !n.morts.includes(x));
       await ecrire(uid, lui);
