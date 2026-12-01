@@ -92,6 +92,12 @@ exports.handler = async (event) => {
     try { const a = await G.jetonFirebase(); await G.lireDoc(a, 'compteurs', 'codes'); return G.rep(200, { ok: true }); }
     catch (e) { return G.rep(200, { ok: false, etape: String(e && e.message || 'inconnue') }); }
   }
+  // places restantes de l'offre des testeurs : l'écran de connexion de l'appli ne l'annonce que s'il en reste (ne révèle qu'un nombre)
+  if (corps.action === 'places') {
+    if (String(process.env.TESTEURS_OFFERTS || '').toLowerCase() === 'non') return G.rep(200, { ok: true, places: 0 });
+    try { const a = await G.jetonFirebase(); const c = (await G.lireDoc(a, 'compteurs', 'codes')) || {}; return G.rep(200, { ok: true, places: Math.max(0, MAX_TESTEURS - (Number(c.TESTEUR) || 0)) }); }
+    catch (e) { return G.rep(200, { ok: false, places: 0 }); }
+  }
   try {
     const joueur = await G.verifierJoueur(corps.idToken);
     if (!joueur) return G.rep(401, { ok: false, message: 'Connexion expirée : reconnectez-vous.' });
