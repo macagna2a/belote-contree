@@ -153,7 +153,7 @@ button{font-family:inherit}.cache{display:none !important}
 .menu-opts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .menu-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #menu-avance{margin:14px 0 4px;border:1px solid rgba(198,161,91,.3);border-radius:12px;padding:2px 12px}#menu-avance>summary{cursor:pointer;padding:10px 0;color:var(--laiton-clair);font-weight:600;list-style-position:inside}#menu-avance[open]>summary{border-bottom:1px solid rgba(198,161,91,.25);margin-bottom:6px}
-.liste-amis{list-style:none;padding:0;margin:6px 0}.liste-amis li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid rgba(198,161,91,.18)}.liste-amis li b{flex:1;min-width:110px}.acc-invit i a{text-decoration:underline;margin-left:4px}
+.liste-amis .bloquer{opacity:.7;font-size:.85em}.liste-amis{list-style:none;padding:0;margin:6px 0}.liste-amis li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid rgba(198,161,91,.18)}.liste-amis li b{flex:1;min-width:110px}.acc-invit i a{text-decoration:underline;margin-left:4px}
 .noms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}
 .noms-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--creme-off)}
 .inp-nom{background:rgba(0,0,0,.28);border:1px solid rgba(198,161,91,.35);border-radius:8px;color:var(--creme);padding:8px 10px;font-size:14px;font-family:inherit;text-transform:none;letter-spacing:0}
@@ -211,6 +211,7 @@ body.face-parchemin{--carte:#ecdcb4;--carte-bord:#b79d62}
 .bq-ok{font-size:11.5px;color:var(--ok)}
 .btn.mini.bq-achat{border-color:var(--laiton);color:var(--laiton-clair)}
 .pro-prix{font-size:15px;color:var(--laiton-clair);margin:8px 0 4px}
+.formules{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}.formule{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border-radius:14px;border:1px solid rgba(198,161,91,.5);background:rgba(20,13,8,.55);color:var(--creme);font:inherit;cursor:pointer}.formule b{font-size:16px}.formule span{font-size:22px;font-weight:700;color:var(--laiton-clair)}.formule i{font-style:normal;font-size:11.5px;opacity:.8;text-align:center}.formule-an{border:2px solid #e8b04a;background:rgba(232,176,74,.14)}.formule-an em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#e8b04a;color:#1d1408;font-style:normal;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px}
 #apercu-bandeau{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:98;white-space:nowrap;background:rgba(20,13,8,.97);border:1px solid var(--laiton);border-radius:999px;padding:6px 12px;color:var(--creme);font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #apercu-bandeau button{margin-left:8px;background:var(--laiton);border:none;border-radius:999px;padding:4px 11px;font-weight:700;cursor:pointer;color:#1d1408;font-size:12px}
 #apercu-bandeau .maj-fermer{background:transparent;color:var(--creme-off);border:1px solid rgba(236,230,214,.3)}
@@ -613,7 +614,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v145"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v145</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v146"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v146</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn cache" id="btn-notifs" onclick="ouvreNotifs()" aria-label="Notifications" title="Notifications">🔔<span id="notif-nb" class="notif-nb cache">0</span></button>
@@ -2954,7 +2955,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v145';
+const VER='v146';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -2995,7 +2996,10 @@ function chargerPrefs(){
 }
 function sauverPartie(){
   if(!aStockage||net.mode==='invite')return;
-  try{localStorage.setItem('bc.partie',JSON.stringify({etat:state,hote:(net.mode==='hote'&&!net.ouverte)?net.code:null,t:Date.now()}));}catch(e){}
+  let table=null;
+  if(net.mode==='hote'){const ids=Object.assign({},net.idsSieges||{});for(const k in net.conns){const c=net.conns[k];if(c&&c.metadata&&typeof c.metadata.id==='string')ids[k]=c.metadata.id;}net.idsSieges=ids;
+    table={ouverte:!!net.ouverte,publiee:net.publiee!==false,places:net.places||null,coach:!!net.coachTable,ids:ids};}
+  try{localStorage.setItem('bc.partie',JSON.stringify({etat:state,hote:(net.mode==='hote'&&(!net.ouverte||table))?net.code:null,table:table,t:Date.now()}));}catch(e){}
 }
 function chargerPartie(){
   if(!aStockage)return null;
@@ -3169,6 +3173,7 @@ function appliquerVue(v){
   renderAll();
 }
 function netDiffuser(){
+  if(net.mode==='hote'){try{clearTimeout(net.sauveT);net.sauveT=setTimeout(sauverPartie,300);}catch(e){}}   // l'hôte garde la partie à jour : s'il recharge, la table se rouvre là où elle en était
   if(net.mode!=='hote')return;
   for(const s in net.conns){const c=net.conns[s];try{c.send(vuePour(+s));}catch(e){}}
   if(net.specs.length){const v=vuePourSpec();for(const c of net.specs){try{c.send(v);}catch(e){}}}
@@ -3297,18 +3302,21 @@ function netPerdu(){
   net.statut='Connexion à la table perdue — rejoignez pour reprendre votre siège.';
   try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;
   majChat();renderBarre();majLobby();
-  net.reco=0;setTimeout(function(){tenterReconnexion();},1500);
+  net.reco=0;
+  if(net.hoteFerme){net.hoteFerme=false;net.statut='L\u2019h\u00f4te a ferm\u00e9 la table.';renderBarre();majLobby();return;}
+  setTimeout(function(){tenterReconnexion();},1500);
 }
 // Trois tentatives automatiques pour reprendre son siège avant de rendre la main au joueur
 function tenterReconnexion(){
   if(net.mode||!net.perdu||net.exclu||net.quitte)return;
   const ouverte=!!net.dernierOuverte,code=ouverte?net.dernierOuverte:net.dernierCode;
-  if(!code||net.reco>=3){net.reco=0;renderBarre();return;}
+  if(!code||net.reco>=10){net.reco=0;net.statut='L\u2019h\u00f4te n\u2019est pas revenu. Rejoignez la table plus tard avec son code.';renderBarre();majLobby();return;}
   net.reco++;const essai=net.reco;
   try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;
   rejoindreTable(code,net.dernierNom||nomJoueur(),ouverte);
   net.perdu=true;renderBarre();                       // tant que le siège n'est pas repris, la barre reste sur « reconnexion »
-  setTimeout(function(){if(net.mode==='invite'||net.reco!==essai||net.exclu)return;try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;net.perdu=true;tenterReconnexion();},[0,7000,9000,12000][essai]);
+  if(essai>=2)net.statut='Connexion \u00e0 la table perdue \u2014 si l\u2019h\u00f4te a recharg\u00e9 le jeu, on attend son retour (essai '+essai+' sur 10)\u2026';
+  setTimeout(function(){if(net.mode==='invite'||net.reco!==essai||net.exclu)return;try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;net.perdu=true;tenterReconnexion();},[0,7000,9000,12000][essai]||14000);
 }
 let quatreCouleurs=false,grandesCartes=false;
 function appliquerConfort(){try{document.body.classList.toggle('c4',!!quatreCouleurs);document.body.classList.toggle('gc',!!grandesCartes);}catch(e){}}
@@ -3421,10 +3429,19 @@ if(typeof window!=='undefined'){
 }
 function netEnvoyerHote(msg){if(net.connHote)try{net.connHote.send(msg);}catch(e){}}
 /* ---- PeerJS (chargé à la demande) ---- */
+// relais TURN (v146) : identifiants temporaires demandés au serveur ; sans réponse en 2,5 s, connexion habituelle
+function chargerRelais(){
+  try{if(net.ice&&net.iceExpire>Date.now())return Promise.resolve(net.ice);if(!compteConnecte()||typeof fetch!=='function')return Promise.resolve(null);}catch(e){return Promise.resolve(null);}
+  const req=jetonCompte().then(function(t){if(!t)return null;return fetch('/.netlify/functions/relais',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:t})}).then(function(r){return r.json();});})
+    .then(function(j){if(j&&j.ok&&Array.isArray(j.iceServers)&&j.iceServers.length){net.ice=j.iceServers.concat([{urls:'stun:stun.l.google.com:19302'}]);net.iceExpire=+j.expire||Date.now()+3600000;return net.ice;}return null;}).catch(function(){return null;});
+  return Promise.race([req,new Promise(function(r){setTimeout(function(){r(null);},2500);})]);
+}
+function nouveauPeer(id){const o=net.ice?{config:{iceServers:net.ice}}:undefined;return id?new Peer(id,o):new Peer(o);}
 function chargerPeer(cb){
-  if(typeof Peer!=='undefined')return cb(true);
+  const suite=function(ok){if(!ok)return cb(false);chargerRelais().then(function(){cb(true);});};
+  if(typeof Peer!=='undefined')return suite(true);
   const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-  s.onload=()=>cb(true);s.onerror=()=>cb(false);
+  s.onload=()=>suite(true);s.onerror=()=>cb(false);
   try{document.head.appendChild(s);}catch(e){cb(false);}
 }
 function codePropre(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);}
@@ -3441,9 +3458,9 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
   chargerPeer(ok=>{
     if(!ok){net.statut='Impossible de charger PeerJS — vérifiez le réseau puis réessayez.';majLobby();return;}
     const code=ouverte?String(emplacement):(perso||codeAleatoire());
-    net.peer=new Peer(idTable(code,ouverte));
+    net.peer=nouveauPeer(idTable(code,ouverte));
     const garde=setTimeout(()=>{if(net.mode!=='hote'){net.statut='Le service de mise en relation ne répond pas (réseau qui bloque le WebRTC ?). Réessayez, ou changez de réseau (4G).';majLobby();}},9000);
-    net.peer.on('open',()=>{clearTimeout(garde);net.mode='hote';net.code=code;net.ouverte=!!ouverte;net.statut='';if(!reprise){net.coachTable=!!net.coachVoulu&&proActif();net.coachVoulu=false;net.places=null;net.attente={};net.feuille=null;net.publiee=!(ouverte&&net.preparerOuverte);}net.preparerOuverte=false;if(!net.coachTable&&state){state.coach=false;state.appr=false;majBoutonsAide();}garderEcran();sauverPrefs();annoncerTableAbonne();if(reprise){renderAll();log('Table '+code+' rouverte — la partie reprend, vos invités peuvent rejoindre.');}else{entrerAttente();log(ouverte?(net.publiee===false?'Table ouverte n° '+code+' préparée — réservez vos places, puis ouvrez-la à tous.':'Table ouverte n° '+code+' créée — elle apparaît dans la liste des parties ouvertes. En attente des joueurs.'):'Table en ligne créée — code '+code+'. En attente des joueurs.');}majChat();majLobby();});
+    net.peer.on('open',()=>{clearTimeout(garde);net.mode='hote';net.code=code;net.ouverte=!!ouverte;net.statut='';if(!reprise){net.coachTable=!!net.coachVoulu&&proActif();net.coachVoulu=false;net.places=null;net.attente={};net.feuille=null;net.publiee=!(ouverte&&net.preparerOuverte);}net.preparerOuverte=false;if(!net.coachTable&&state){state.coach=false;state.appr=false;majBoutonsAide();}garderEcran();sauverPrefs();annoncerTableAbonne();if(reprise){renderAll();log('Table '+code+' rouverte — vos joueurs reprennent leur place.');if(net.relancerTour){net.relancerTour=false;attendreRetourJoueurs();}}else{entrerAttente();log(ouverte?(net.publiee===false?'Table ouverte n° '+code+' préparée — réservez vos places, puis ouvrez-la à tous.':'Table ouverte n° '+code+' créée — elle apparaît dans la liste des parties ouvertes. En attente des joueurs.'):'Table en ligne créée — code '+code+'. En attente des joueurs.');}majChat();majLobby();});
     net.peer.on('error',e=>{
       if(e&&e.type==='unavailable-id'&&ouverte){          // emplacement pris : on essaie le suivant
         clearTimeout(garde);try{net.peer.destroy();}catch(x){}net.peer=null;
@@ -3463,7 +3480,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
         // table ouverte en préparation : seuls les invités attendus à une place entrent
         if(net.ouverte&&net.publiee===false){const pv=conn.metadata&&+conn.metadata.place,att=net.attente&&net.attente[pv];
           if(!(att&&Date.now()-att.t<15*60000&&!net.conns[pv])){try{conn.send({t:'erreur',msg:'Cette table n\u2019est pas encore ouverte : l\u2019h\u00f4te la pr\u00e9pare.'});}catch(e){}setTimeout(()=>{try{conn.close();}catch(e){}},300);return;}}
-        const libre=choisirPlace(conn.metadata&&conn.metadata.place);
+        const libre=choisirPlace(conn.metadata&&conn.metadata.place,conn.metadata&&typeof conn.metadata.id==='string'?conn.metadata.id:'');
         if(libre==null){
           conn._siege='spec';net.specs.push(conn);
           conn.on('data',m=>{if(conn._siege==='spec')hostRecoitSpec(conn,m);});
@@ -3472,6 +3489,7 @@ function creerTable(codeVoulu,reprise,ouverte,emplacement){
           majLobby();return;
         }
         conn._siege=libre;net.conns[libre]=conn;try{if(net.attente)delete net.attente[libre];}catch(e){}
+        try{if(net.repriseT&&net.idsSieges&&net.idsSieges[libre]&&conn.metadata&&net.idsSieges[libre]===conn.metadata.id)log(NOM_PLACE[libre]+' : le joueur a retrouv\u00e9 sa place.');sauverPartie();}catch(e){}
         conn.on('data',m=>hostRecoit(conn._siege,m));
         conn.on('close',()=>{const s=conn._siege;if(net.conns[s]!==conn)return;net.partis=net.partis||{};net.partis[String(NOM[s]).toLowerCase()]={siege:s,t:Date.now()};delete net.conns[s];NOM[s]=DEFAUT_NOMS[s];log(`${['Sud','Est','Nord','Ouest'][s]} : joueur déconnecté — l'IA reprend le siège.`);renderAll();majLobby();});
         try{conn.send({t:'bienvenue',siege:libre,ver:VER,aboHote:aboHoteTable()});conn.send(vuePour(libre));}catch(e){}
@@ -3494,7 +3512,7 @@ function rejoindreTable(code,nom,ouverte,place){
   net.statut='Connexion à la table…';majLobby();
   chargerPeer(ok=>{
     if(!ok){net.statut='Impossible de charger PeerJS — vérifiez le réseau puis réessayez.';majLobby();return;}
-    net.peer=new Peer();
+    net.peer=nouveauPeer();
     const garde=setTimeout(()=>{if(net.mode!=='invite'){net.statut='Pas de réponse de la table (code erroné, hôte parti, ou réseau qui bloque le WebRTC).';majLobby();}},10000);
     net.peer.on('error',e=>{net.statut='Erreur : '+(e&&e.type||e);majLobby();});
     net.peer.on('open',()=>{
@@ -3507,6 +3525,7 @@ function rejoindreTable(code,nom,ouverte,place){
         else if(m&&m.t==='chat'){if(m.siege>=0&&net.monSiege>=0&&messageAdmis(String(m.txt||''))&&!estMuet(((m.siege-net.monSiege)%4+4)%4))bulle(((m.siege-net.monSiege)%4+4)%4,String(m.txt||'').slice(0,60),'chatb');}
         else if(m&&m.t==='delai'){try{bulle(0,'\u23f3 Plus que '+(+m.reste||15)+' s','fort');log('\u23f3 Plus que '+(+m.reste||15)+' s pour jouer, sinon le jeu jouera \u00e0 votre place.');vibre([60,60,60]);}catch(e){}}
         else if(m&&m.t==='bienvenue'){net.monSiege=m.siege;net.aboHote=m.aboHote===true;net.spectateur=!!m.spec;if(m.ver!==VER){net.statut=`Attention : l'h\u00f4te utilise ${m.ver||'une ancienne version'} et vous ${VER} \u2014 salon et chat peuvent ne pas fonctionner. Ouvrez tous le m\u00eame lien \u00e0 jour.`;majLobby();}}
+        else if(m&&m.t==='fermee'){net.hoteFerme=true;}
         else if(m&&m.t==='erreur'){net.exclu=true;net.reco=0;net.statut=texteSur(m.msg,120);net.mode=null;net.connHote=null;net.ouverte=false;try{if(net.peer)net.peer.destroy();}catch(e){}net.peer=null;nouvellePartie(state?state.target:2000);majChat();ouvreEnLigne();}
       });
       conn.on('close',()=>{if(net.connHote&&net.connHote!==conn)return;netPerdu();});   // une ancienne connexion qui se ferme ne coupe pas la nouvelle
@@ -3524,7 +3543,7 @@ function listerTablesOuvertes(cb){
     const terminer=()=>{if(fini)return;fini=true;try{if(p)p.destroy();}catch(e){}
       net.tablesOuvertes=trouvees.filter(t=>t.libres>0).sort((a,b)=>(a.phase==='attente'?0:1)-(b.phase==='attente'?0:1)||a.n-b.n);net.sonde=false;majLobby();const f=net.cbSonde;net.cbSonde=null;if(f){try{f(net.tablesOuvertes);}catch(e){}}};
     const compte=()=>{if(++reponses>=NB_EMPLACEMENTS)terminer();};
-    try{p=new Peer();}catch(e){terminer();return;}
+    try{p=nouveauPeer();}catch(e){terminer();return;}
     setTimeout(terminer,5000);
     p.on('error',e=>{if(e&&e.type==='peer-unavailable')compte();else if(e&&e.type!=='peer-unavailable'&&!reponses&&!trouvees.length&&e.type!=='webrtc'){/* service injoignable : on rend la main au délai */}});
     p.on('open',()=>{
@@ -3559,9 +3578,13 @@ function placesTable(){net.places=net.places||{1:'ouvert',2:'ouvert',3:'ouvert'}
 function placeOuverte(s){return placesTable()[s]!=='ia';}
 // arrivée d'un joueur : la place demandée (lien ou invitation) si elle est libre, sinon une place ouverte (partenaire d'abord),
 // en évitant les places qui attendent un invité ; aucune place ouverte : spectateur
-function choisirPlace(voulue){placesTable();const v=parseInt(voulue,10);
+function choisirPlace(voulue,id){placesTable();const v=parseInt(voulue,10);
+  const ids=net.idsSieges||{};
+  if(id){const s=[1,2,3].find(function(x){return ids[x]===id&&!net.conns[x];});if(s)return s;}
   if([1,2,3].includes(v)&&!net.conns[v])return v;
-  const ouvertes=SIEGES_LIBRES.filter(function(s){return !net.conns[s]&&placeOuverte(s);});
+  // table rouverte : pendant 3 minutes, la place d'un joueur pas encore revenu lui reste gardée
+  const garde=function(x){return net.repriseT&&Date.now()-net.repriseT<180000&&ids[x]&&ids[x]!==id;};
+  const ouvertes=SIEGES_LIBRES.filter(function(s){return !net.conns[s]&&placeOuverte(s)&&!garde(s);});
   const sansAttente=ouvertes.filter(function(s){const a=net.attente[s];return !(a&&Date.now()-a.t<15*60000);});
   return sansAttente.length?sansAttente[0]:(ouvertes.length?ouvertes[0]:undefined);}
 const NOM_PLACE={1:'Est (adversaire)',2:'Nord (partenaire)',3:'Ouest (adversaire)'};
@@ -3691,9 +3714,12 @@ function rejoindreInvitation(){
 }
 function quitterTable(){
   lacherEcran();net.perdu=false;net.quitte=true;   // départ volontaire : pas de reconnexion automatique
-  try{if(net.peer)net.peer.destroy();}catch(e){}
+  if(net.mode==='hote'){for(const k in net.conns){try{net.conns[k].send({t:'fermee'});}catch(e){}}for(const c of (net.specs||[])){try{c.send({t:'fermee'});}catch(e){}}}   // les invités savent que l'hôte est parti exprès : ils n'attendent pas son retour
+  {const pr=net.peer,hote=net.mode==='hote';if(pr){if(hote)setTimeout(function(){try{pr.destroy();}catch(e){}},400);else try{pr.destroy();}catch(e){}}}   // l'hôte laisse partir le message « fermée »
   const etaitInvite=net.mode==='invite',etaitHoteAttente=(net.mode==='hote'&&state&&state.phase==='attente');
-  net.mode=null;net.peer=null;net.conns={};net.connHote=null;net.code=null;net.statut='';net.ouverte=false;net.exclus=null;net.muets=null;net.reco=0;
+  const etaitHote=net.mode==='hote';
+  net.mode=null;net.peer=null;net.conns={};net.connHote=null;net.code=null;net.statut='';net.ouverte=false;net.exclus=null;net.muets=null;net.reco=0;net.idsSieges={};net.repriseT=0;
+  if(etaitHote)sauverPartie();
   if(etaitInvite||etaitHoteAttente){nouvellePartie(state?state.target:2000);}
   majChat();majLobby();renderAll();
 }
@@ -3761,7 +3787,30 @@ function rouvrirTable(){
   const sv=chargerPartie();
   if(!sv||!sv.hote||!sv.etat)return;
   state=sv.etat;epoch++;busy=false;renderAll();
-  creerTable(sv.hote,true);
+  const tb=sv.table||{};
+  net.places=tb.places||null;net.coachTable=!!tb.coach;net.idsSieges=tb.ids||{};net.publiee=tb.publiee!==false;net.attente={};net.repriseT=Date.now();
+  net.relancerTour=true;
+  if(tb.ouverte)creerTable('',true,true,parseInt(sv.hote,10)||1);else creerTable(sv.hote,true);
+}
+// table rouverte : le jeu attend (jusqu'à 60 s) que les joueurs présents avant la coupure reviennent, puis reprend
+function attendreRetourJoueurs(){
+  const debut=Date.now(),ids=net.idsSieges||{};net.enAttenteRetour=true;
+  const verif=function(){
+    if(net.mode!=='hote'){net.enAttenteRetour=false;return;}
+    const manquent=[1,2,3].filter(function(x){return ids[x]&&!net.conns[x];});
+    if(manquent.length&&Date.now()-debut<60000){net.statut='En attente du retour de vos joueurs\u2026 ('+Math.ceil((60000-(Date.now()-debut))/1000)+' s)';majLobby();setTimeout(verif,1000);return;}
+    net.enAttenteRetour=false;net.statut='';majLobby();
+    if(manquent.length)log('Joueur(s) absent(s) : l\u2019ordinateur reprend leur place en attendant leur retour.');
+    try{if(state.phase==='encheres')tourEnchere();else if(state.phase==='jeu')tourJeu();}catch(e){}
+  };
+  setTimeout(verif,800);
+}
+// au démarrage : l'hôte avait une partie en ligne en cours il y a moins de 20 minutes (rechargement, appli fermée) -> on rouvre la table
+function repriseTableAuto(){
+  try{const sv=chargerPartie();
+    if(!sv||!sv.hote||!sv.table||!sv.etat||sv.etat.phase==='fin'||Date.now()-(+sv.t||0)>20*60000)return false;
+    if(sv.etat.phase!=='attente'&&!sauvegardeValide(sv.etat))return false;
+    rouvrirTable();return true;}catch(e){return false;}
 }
 /* ===== ACCUEIL : l'écran d'entrée, où le joueur choisit ce qu'il veut faire ===== */
 function libelleCoachAccueil(){
@@ -4126,7 +4175,7 @@ function ouvreDernierPli(){
    l'ouverture du jeu) et, si l'ami a accepté les notifications, l'envoie sur son téléphone. */
 const URL_AMIS='/.netlify/functions/amis';
 const FCM_VAPID='BMsA-B46qr0RMhUgNhrPEtlxMR8vPEjplU_R7dJZrDy_oeqPh6YccjZGivM_wmtG8FdiT0PdVWDW6qrwWx7MHIc';            // clé publique « Web Push » du projet Firebase (Paramètres du projet > Cloud Messaging) : vide = notifications désactivées
-const AMIS={demandes:[],visible:true,annuaire:null,cherche:'',code:'',pseudo:(function(){try{return texteSur(localStorage.getItem('bc.pseudo')||'',14);}catch(e){return '';}})(),liste:[],invitations:[],maj:0,charge:false,ignorees:{}};
+const AMIS={demandes:[],bloques:[],visible:true,annuaire:null,cherche:'',code:'',pseudo:(function(){try{return texteSur(localStorage.getItem('bc.pseudo')||'',14);}catch(e){return '';}})(),liste:[],invitations:[],maj:0,charge:false,ignorees:{}};
 function memoPseudo(){try{if(AMIS.pseudo)localStorage.setItem('bc.pseudo',AMIS.pseudo);else localStorage.removeItem('bc.pseudo');}catch(e){}}
 // pseudo unique des parties en ligne (choisi à la première connexion) : c'est aussi par lui qu'on trouve un ami
 function pseudoEnLigne(){return (compteConnecte()&&AMIS.pseudo)?AMIS.pseudo:'';}
@@ -4163,7 +4212,7 @@ function rafraichirAmis(force){
   if(!force&&Date.now()-AMIS.maj<60000)return Promise.resolve(false);
   AMIS.maj=Date.now();
   return amisAppel('etat').then(function(j){if(!j||!j.ok)return false;
-    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';memoPseudo();try{if(net.invitation&&!net.mode)majLobby();}catch(e){}AMIS.rappel=j.rappel===true;AMIS.liste=Array.isArray(j.amis)?j.amis:[];AMIS.demandes=Array.isArray(j.demandes)?j.demandes:[];AMIS.visible=j.visible!==false;
+    const avant=JSON.stringify(AMIS.invitations);AMIS.code=j.code||'';AMIS.pseudo=typeof j.pseudo==='string'?j.pseudo:'';memoPseudo();try{if(net.invitation&&!net.mode)majLobby();}catch(e){}AMIS.rappel=j.rappel===true;AMIS.liste=Array.isArray(j.amis)?j.amis:[];AMIS.demandes=Array.isArray(j.demandes)?j.demandes:[];AMIS.bloques=Array.isArray(j.bloques)?j.bloques:[];AMIS.visible=j.visible!==false;
     AMIS.invitations=(Array.isArray(j.invitations)?j.invitations:[]).filter(function(i){return i&&i.table&&!AMIS.ignorees[i.de+'|'+i.le];});AMIS.charge=true;
     majCloche();
     if(JSON.stringify(AMIS.invitations)!==avant){try{if(!document.getElementById('accueil').classList.contains('cache'))ouvreAccueil();else if(document.getElementById('lobby-zone')&&!net.mode)majLobby();}catch(e){}}
@@ -4214,7 +4263,7 @@ function ouvreAmis(pourInviter){
   const table=net.mode==='hote'?net.code:null;
   const dessiner=function(msg){
     const l=AMIS.liste.length?('<ul class="liste-amis">'+AMIS.liste.map(function(a){
-      return '<li><b>'+nomPropreAmi(a.prenom)+'</b>'+(a.info?' <span class="note">'+esc(texteSur(a.info,40))+'</span>':'')+' '+(table?'<button class="btn mini primaire" onclick="inviterAmi(\''+a.uid+'\',this)">Inviter</button> ':'')+'<button class="btn mini ghost" onclick="retirerAmi(\''+a.uid+'\')">Retirer</button></li>';}).join('')+'</ul>')
+      return '<li><b>'+nomPropreAmi(a.prenom)+'</b>'+(a.info?' <span class="note">'+esc(texteSur(a.info,40))+'</span>':'')+' '+(table?'<button class="btn mini primaire" onclick="inviterAmi(\''+a.uid+'\',this)">Inviter</button> ':'')+'<button class="btn mini ghost" onclick="retirerAmi(\''+a.uid+'\')">Retirer</button> <button class="btn mini ghost bloquer" onclick="confirmerBlocage({uid:\''+a.uid+'\'},\''+nomPropreAmi(a.prenom)+'\')">Bloquer</button></li>';}).join('')+'</ul>')
       :'<p class="note">Pas encore d\'ami. Ajoutez-les avec leur pseudo, leur adresse e-mail ou leur code.</p>';
     const notif=FCM_VAPID?('<h3>Notifications</h3>'+blocNotifs()+(AMIS.rappel?'<p class="note">\ud83d\udd14 Rappel de la donne du jour activé. <a onclick="reglerRappel(false)">Désactiver</a></p>':'<div class="menu-opts"><button class="btn ghost" onclick="reglerRappel(true)">\ud83d\udd14 Me rappeler chaque soir la donne du jour</button></div>')):'';
     ouvre('<h2>Mes amis</h2>'+(table?'<p>Touchez <b>Inviter</b> : votre ami re\u00e7oit l\'invitation \u00e0 votre table <b>'+texteSur(table,12)+'</b>.</p>':'')+
@@ -4222,17 +4271,38 @@ function ouvreAmis(pourInviter){
       '<p>Votre code ami : <b class="code-table" id="mon-code-ami">'+(AMIS.code||'\u2026')+'</b></p><div class="menu-opts"><button class="btn ghost" onclick="partagerCodeAmi()"'+(AMIS.code?'':' disabled')+'>Partager mon code</button></div>'+
       blocDemandes()+
       '<h3>Ajouter un ami</h3><label class="lbl-inp">Son pseudo, son adresse e-mail ou son code ami<input id="inp-code-ami" class="inp-nom" maxlength="120" autocapitalize="off" autocomplete="off" placeholder="pseudo, adresse ou code"></label><p class="note">Avec un pseudo ou une adresse, votre ami re\u00e7oit une demande \u00e0 accepter ; avec son code ami, il est ajout\u00e9 tout de suite.</p><div class="menu-opts"><button class="btn primaire" id="btn-ajout-ami" onclick="ajouterAmi()">Ajouter</button></div>'+
-      '<div id="pro-msg" class="note">'+(msg||'')+'</div><h3>Mes amis ('+AMIS.liste.length+')</h3>'+l+blocAnnuaire()+notif+
+      '<div id="pro-msg" class="note">'+(msg||'')+'</div><h3>Mes amis ('+AMIS.liste.length+')</h3>'+l+blocAnnuaire()+blocBloques()+notif+
       '<div class="menu-opts"><button class="btn ghost" onclick="'+(table?'ferme();ouvreEnLigne()':'ferme()')+'">Fermer</button></div>');
   };
-  AMIS.dessiner=dessiner;dessiner(AMIS.charge?'':'Chargement\u2026');
-  rafraichirAmis(true).then(function(ok){if(document.getElementById('inp-code-ami')&&!document.getElementById('inp-code-ami').value)dessiner(ok?'':'Liste indisponible : v\u00e9rifiez le r\u00e9seau.');});
+  const msgA=AMIS.msgAttente||'';AMIS.msgAttente='';
+  AMIS.dessiner=dessiner;dessiner(AMIS.charge?msgA:'Chargement\u2026');
+  rafraichirAmis(true).then(function(ok){if(document.getElementById('inp-code-ami')&&!document.getElementById('inp-code-ami').value)dessiner(ok?msgA:'Liste indisponible : v\u00e9rifiez le r\u00e9seau.');});
+}
+// bloquer un joueur (v146) : plus d'amitié, de demande ni d'invitation ; chacun disparaît de la liste de l'autre ; il n'est pas prévenu
+function confirmerBlocage(cible,nom){
+  window.__cibleBlocage=cible;
+  ouvre('<h2>Bloquer '+esc(nom)+' ?</h2><p>'+esc(nom)+' ne pourra plus vous demander en ami ni vous inviter \u00e0 sa table, et vous ne vous verrez plus dans la liste des joueurs. S\u2019il \u00e9tait votre ami, il est retir\u00e9 de vos amis.</p><p class="note">Il n\u2019est pas pr\u00e9venu. Vous pourrez le d\u00e9bloquer \u00e0 tout moment dans \u00ab Mes amis \u00bb.</p><div class="menu-opts"><button class="btn primaire" id="btn-confirmer-blocage" onclick="bloquerJoueur(window.__cibleBlocage)">Bloquer</button><button class="btn ghost" onclick="ouvreAmis()">Annuler</button></div><div id="pro-msg" class="note"></div>');
+}
+function bloquerJoueur(cible){
+  return amisAppel('bloquer',cible||{}).then(function(j){
+    if(!j||!j.ok){majCompteMsg((j&&j.message)||'Blocage impossible.');return false;}
+    if(Array.isArray(j.amis))AMIS.liste=j.amis;if(Array.isArray(j.demandes))AMIS.demandes=j.demandes;if(Array.isArray(j.bloques))AMIS.bloques=j.bloques;
+    AMIS.invitations=(AMIS.invitations||[]).filter(function(i){return !(cible&&cible.uid&&i.de===cible.uid);});
+    AMIS.annuaire=null;majCloche();AMIS.msgAttente=esc(j.nom||'Ce joueur')+' est bloqu\u00e9.';ouvreAmis();return true;
+  }).catch(function(){majCompteMsg('Blocage impossible : v\u00e9rifiez le r\u00e9seau.');return false;});
+}
+function debloquerJoueur(uid){
+  return amisAppel('debloquer',{uid:uid}).then(function(j){if(j&&Array.isArray(j.bloques))AMIS.bloques=j.bloques;AMIS.annuaire=null;if(AMIS.dessiner)AMIS.dessiner('Joueur d\u00e9bloqu\u00e9.');}).catch(function(){majCompteMsg('Op\u00e9ration impossible : v\u00e9rifiez le r\u00e9seau.');});
+}
+function blocBloques(){
+  const b=AMIS.bloques||[];if(!b.length)return '';
+  return '<details class="cat-sys" id="bloc-bloques"><summary>Joueurs bloqu\u00e9s ('+b.length+')</summary><ul class="liste-amis">'+b.map(function(x){const u=String(x.uid||'').replace(/[^A-Za-z0-9_-]/g,'');return '<li><b>'+nomPropreAmi(x.nom)+'</b> <button class="btn mini ghost" onclick="debloquerJoueur(\''+u+'\')">D\u00e9bloquer</button></li>';}).join('')+'</ul></details>';
 }
 // demandes d'ami reçues : accepter ou refuser
 function blocDemandes(){
   const d=AMIS.demandes||[];if(!d.length)return '';
   return '<h3>Demandes d\u2019ami ('+d.length+')</h3><ul class="liste-amis">'+d.map(function(x){const u=String(x.de||'').replace(/[^A-Za-z0-9_-]/g,'');
-    return '<li><b>'+nomPropreAmi(x.nom)+'</b> <button class="btn mini primaire" onclick="repondreDemande(\''+u+'\',true)">Accepter</button> <button class="btn mini ghost" onclick="repondreDemande(\''+u+'\',false)">Refuser</button></li>';}).join('')+'</ul>';
+    return '<li><b>'+nomPropreAmi(x.nom)+'</b> <button class="btn mini primaire" onclick="repondreDemande(\''+u+'\',true)">Accepter</button> <button class="btn mini ghost" onclick="repondreDemande(\''+u+'\',false)">Refuser</button> <button class="btn mini ghost bloquer" onclick="confirmerBlocage({uid:\''+u+'\'},\''+nomPropreAmi(x.nom)+'\')">Bloquer</button></li>';}).join('')+'</ul>';
 }
 function repondreDemande(uid,accepter){
   return amisAppel('repondre',{uid:uid,accepter:!!accepter}).then(function(j){
@@ -4253,7 +4323,7 @@ function blocAnnuaire(){
   if(!lignes.length)return h+'<p class="note">'+(AMIS.cherche?'Aucun joueur trouv\u00e9.':'Pas encore d\u2019autre joueur dans la liste.')+'</p>';
   h+='<ul class="liste-amis" id="liste-joueurs">'+lignes.map(function(x,i){const lib={ami:'Ami \u2713',envoyee:'Demande envoy\u00e9e',recue:'Accepter'}[x.etat]||'Demander en ami';
     const actif=x.etat===''||x.etat==='recue';
-    return '<li><b>'+nomPropreAmi(x.pseudo)+'</b> <button class="btn mini '+(actif?'primaire':'ghost')+'"'+(actif?' onclick="demanderJoueur('+i+',this)"':' disabled')+'>'+lib+'</button></li>';}).join('')+'</ul>';
+    return '<li><b>'+nomPropreAmi(x.pseudo)+'</b> <button class="btn mini '+(actif?'primaire':'ghost')+'"'+(actif?' onclick="demanderJoueur('+i+',this)"':' disabled')+'>'+lib+'</button> <button class="btn mini ghost bloquer" onclick="confirmerBlocage({pseudo:AMIS.annuaire.joueurs['+i+'].pseudo},\''+nomPropreAmi(x.pseudo)+'\')">Bloquer</button></li>';}).join('')+'</ul>';
   if(AMIS.annuaire.total>lignes.length)h+='<p class="note">'+AMIS.annuaire.total+' joueurs : affinez la recherche pour voir les autres.</p>';
   return h;
 }
@@ -4560,7 +4630,7 @@ function accesCoach(fonction,relance){
 function ouvreEssaiCoach(fonction,relance,f){
   chargerPrix();fonctionEssai=fonction;
   relanceEssai=function(){if(essaiEnCours())noterEssaiExplique();essaiAccepte=fonction;relance();};
-  const prix=(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois';
+  const prix=prixAbo();
   let corps;
   if(essaiEnCours())corps=PRO.partiesEssai>0
     ?'<p>Votre essai gratuit : encore <b>'+pluriel(PRO.partiesEssai,'partie')+' sur '+PARTIES_ESSAI+'</b> avec tout ouvert \u2014 Coach, Apprentissage, IA Expert, tous les syst\u00e8mes d\'annonces, jeu en ligne. Une partie compte d\u00e8s sa premi\u00e8re donne jou\u00e9e.</p>'
@@ -4597,11 +4667,14 @@ function ouvreDeblocage(fonction){
     <li><b>Style de Nord</b> — un partenaire prudent, normal ou risqu\u00e9</li>
     <li><b>Donne comment\u00e9e</b> — une donne jou\u00e9e pas \u00e0 pas, mains d\u00e9voil\u00e9es et choix expliqu\u00e9s</li>
   </ul>
-  <p class="pro-prix"><b>${prixStore[SKU_COACH]||PRIX_COACH_INDICATIF} tous les 3 mois</b> — abonnement renouvel\u00e9 automatiquement.${appliAndroid?'':' <span class="note">TVA non applicable, art. 293 B du CGI.</span>'}</p>
+  <div class="formules">
+    <button class="formule" id="btn-abo-3mois" onclick="acheter(SKU_COACH)"><b>3 mois</b><span>${prixStore[SKU_COACH]||PRIX_COACH_INDICATIF}</span><i>renouvel\u00e9 tous les 3 mois</i></button>
+    ${annuelDispo()?`<button class="formule formule-an" id="btn-abo-an" onclick="acheter(SKU_COACH_AN)"><em>Le plus avantageux</em><b>1 an</b><span>${prixStore[SKU_COACH_AN]||PRIX_AN_INDICATIF}</span><i>soit ${moisAn()} par mois \u00b7 renouvel\u00e9 chaque ann\u00e9e</i></button>`:''}
+  </div>
+  <p class="note">Abonnement renouvel\u00e9 automatiquement.${appliAndroid?'':' TVA non applicable, art. 293 B du CGI.'}</p>
   <p class="note">Sans abonnement, un syst\u00e8me d'annonces du jeu ou un syst\u00e8me personnel s'ach\u00e8te aussi \u00e0 l'unit\u00e9, ${prixAffiche('sysachat_maison')}, pour toujours.</p>
   <p class="note">${appliAndroid?'Un code promotionnel Google Play se saisit sur l\'\u00e9cran de paiement, apr\u00e8s « S\'abonner ». ':''}R\u00e9siliable \u00e0 tout moment ${appliAndroid?'dans Google Play, rubrique Abonnements':'dans « Mon compte », lien « G\u00e9rer mon abonnement »'} : le Coach reste alors actif jusqu'\u00e0 la fin de la p\u00e9riode pay\u00e9e. ${texteEssaiCourt()}</p>
   <div class="menu-opts">
-    <button class="btn primaire" onclick="acheterCoach()">S'abonner</button>
     ${appliAndroid?'':`<button class="btn ghost" onclick="ouvreCode()">J'ai un code</button>`}
     <button class="btn ghost" onclick="ferme()">Plus tard</button>
   </div>
@@ -4617,7 +4690,12 @@ function ouvreDeblocage(fonction){
    relit les droits du compte à chaque lancement : renouvellement, résiliation, remboursement,
    réinstallation, nouveau téléphone. */
 const SKU_COACH='coach';
-const PRIX_COACH_INDICATIF='4,99 €';
+const PRIX_COACH_INDICATIF='5,99 €';
+const SKU_COACH_AN='coach_an',PRIX_AN_INDICATIF='19,99 €';     // formule annuelle (v146)
+function estAboSku(sku){return sku===SKU_COACH||sku===SKU_COACH_AN;}
+// prix affichés de l'abonnement ; l'annuel n'est proposé dans l'appli Android que si Google Play le connaît
+function annuelDispo(){return !appliAndroid||!!prixStore[SKU_COACH_AN];}
+function prixAbo(){return (prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois'+(annuelDispo()?' ou '+(prixStore[SKU_COACH_AN]||PRIX_AN_INDICATIF)+' par an':'');}
 const GRACE_HORS_LIGNE=7*86400000;       // sans réseau, l'abonnement reste actif 7 jours après son échéance connue
 const URL_CONFIRMATION='/.netlify/functions/confirmer-achat';
 const URL_ABONNEMENTS='https://play.google.com/store/account/subscriptions';
@@ -4681,7 +4759,7 @@ function ouvreAchatSysteme(id){
   chargerPrix();const sku='sysachat_'+id,b=(PRO.bonus.systemes||0);
   ouvre('<h2>'+esc(sy.nom)+' \u2726</h2><p>Ce syst\u00e8me d\'annonces fait partie de l\'abonnement. Sans abonnement, vous pouvez&nbsp;:</p><ul>'
     +(b>0?'<li>l\'<b>essayer</b> : encore '+pluriel(b,'partie test')+' avec les autres syst\u00e8mes ;</li>':'')
-    +'<li>l\'<b>acheter pour toujours</b> : '+prixAffiche(sku)+', une fois pour toutes ;</li><li>ou prendre l\'<b>abonnement</b> ('+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois), qui ouvre tous les syst\u00e8mes et tout le reste.</li></ul>'
+    +'<li>l\'<b>acheter pour toujours</b> : '+prixAffiche(sku)+', une fois pour toutes ;</li><li>ou prendre l\'<b>abonnement</b> ('+prixAbo()+'), qui ouvre tous les syst\u00e8mes et tout le reste.</li></ul>'
     +'<div class="menu-opts">'+(b>0?'<button class="btn primaire" id="btn-sys-essai" onclick="ferme();ouvreMenu()">Essayer (dans Nouvelle partie)</button>':'')
     +'<button class="btn '+(b>0?'ghost':'primaire')+'" id="btn-sys-achat" onclick="acheter(\''+sku+'\')">Acheter \u2014 '+prixAffiche(sku)+'</button><button class="btn ghost" onclick="ouvreDeblocage(\'Syst\u00e8mes d\\\'annonces\')">Voir l\'abonnement</button></div><div id="pro-msg" class="note"></div>');
 }
@@ -4729,7 +4807,7 @@ function chargerPrix(){
   if(prixDemandes)return;prixDemandes=true;
   serviceAchats().then(function(svc){
     if(!svc||typeof svc.getDetails!=='function')return;
-    return svc.getDetails([SKU_COACH].concat(CATALOGUE.map(function(a){return a.id;}))).then(function(liste){
+    return svc.getDetails([SKU_COACH,SKU_COACH_AN].concat(CATALOGUE.map(function(a){return a.id;}))).then(function(liste){
       (liste||[]).forEach(function(d){try{prixStore[d.itemId]=new Intl.NumberFormat('fr-FR',{style:'currency',currency:d.price.currency}).format(+d.price.value);}catch(e){}});
       if(document.getElementById('boutique'))ouvreBoutique();
     });
@@ -4747,7 +4825,7 @@ function confirmerAchat(sku,jeton){
     .catch(function(){return {etat:'injoignable',expire:0};});
 }
 function accorder(sku,confirme,expire){
-  if(sku===SKU_COACH){
+  if(estAboSku(sku)){
     if(PRO.actif&&PRO.source==='famille')return;       // accès famille : rien à changer
     PRO.actif=true;PRO.source='play';PRO.confirme=!!confirme;
     if(expire)PRO.expire=expire;else if(!PRO.expire)PRO.expire=Date.now()+3*86400000;   // à confirmer : 3 jours, le délai de Google
@@ -4761,12 +4839,13 @@ function accorder(sku,confirme,expire){
 /* ===== PAIEMENT SUR LE SITE (Stripe Checkout) — jamais proposé dans l'appli Android ===== */
 const URL_STRIPE='/.netlify/functions/stripe';
 function stripeAppel(action,extra){return jetonCompte().then(function(t){if(!t)throw new Error('connexion');return fetch(URL_STRIPE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action,idToken:t},extra||{}))});}).then(function(r){return r.json().catch(function(){return {ok:false};});});}
-function nomAchat(sku){if(sku===SKU_COACH)return 'Abonnement de 3 mois \u2014 jeu en ligne, Coach et niveau Expert';const a=CATALOGUE.find(function(x){return x.id===sku;});return a?a.nom:sku;}
-function prixWeb(sku){return (sku===SKU_COACH||/^(pack_|sysachat_|syslibre_)/.test(sku))?'4,99 \u20ac':'1,99 \u20ac';}
+function nomAchat(sku){if(sku===SKU_COACH)return 'Abonnement de 3 mois \u2014 jeu en ligne, Coach et niveau Expert';if(sku===SKU_COACH_AN)return 'Abonnement d\u2019un an \u2014 jeu en ligne, Coach et niveau Expert';const a=CATALOGUE.find(function(x){return x.id===sku;});return a?a.nom:sku;}
+function prixWeb(sku){return sku===SKU_COACH_AN?PRIX_AN_INDICATIF:sku===SKU_COACH?PRIX_COACH_INDICATIF:/^(pack_|sysachat_|syslibre_)/.test(sku)?'4,99 \u20ac':'1,99 \u20ac';}
+function moisAn(){const v=parseFloat(String(prixStore[SKU_COACH_AN]||PRIX_AN_INDICATIF).replace(/[^0-9,.]/g,'').replace(',','.'))||19.99;return (Math.floor(v/12*100)/100).toFixed(2).replace('.',',')+' \u20ac';}
 function ouvreAchatWeb(sku){
   if(appliAndroid)return;
   if(!compteConnecte()){ouvre('<h2>Achat sur le site</h2><p>Connectez-vous d\'abord : votre achat sera rattaché à votre compte et vous suivra sur tous vos appareils, y compris l\'appli Android.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreCompte()">Se connecter</button><button class="btn ghost" onclick="ferme()">Annuler</button></div>');return;}
-  ouvre('<h2>Achat sur le site</h2><p><b>'+esc(nomAchat(sku))+'</b> \u2014 <b>'+prixWeb(sku)+'</b>'+(sku===SKU_COACH?' tous les 3 mois, renouvelé automatiquement, résiliable à tout moment':', une fois pour toutes')+'.</p><p class="note">Prix net : TVA non applicable, art. 293 B du CGI.</p>'
+  ouvre('<h2>Achat sur le site</h2><p><b>'+esc(nomAchat(sku))+'</b> \u2014 <b>'+prixWeb(sku)+'</b>'+(sku===SKU_COACH?' tous les 3 mois, renouvelé automatiquement, résiliable à tout moment':sku===SKU_COACH_AN?' par an, renouvelé automatiquement chaque année, résiliable à tout moment':', une fois pour toutes')+'.</p><p class="note">Prix net : TVA non applicable, art. 293 B du CGI.</p>'
     +'<p class="note">Paiement par carte sur la page sécurisée de notre prestataire <b>Stripe</b> : le jeu ne voit jamais vos coordonnées bancaires.</p>'
     +'<label class="case-renonce"><input type="checkbox" id="chk-renonce"> Je demande l\'accès immédiat au contenu et je renonce à mon droit de rétractation de 14 jours.</label>'
     +'<p class="note">Voir les <a href="conditions.html" target="_blank" rel="noopener">conditions d\'utilisation et de vente</a>.</p>'
@@ -4796,7 +4875,7 @@ function confirmerPaiementWeb(id){
   try{localStorage.removeItem('bc.paiementAttente');}catch(e){}
   ouvre('<h2>Paiement</h2><p>Vérification du paiement\u2026</p><div id="pro-msg" class="note"></div>');
   const essai=function(n){return stripeAppel('confirmer',{session:id}).then(function(r){
-    if(r&&r.ok){return lireDroitsCompte().then(function(){const abo=r.sku===SKU_COACH;
+    if(r&&r.ok){return lireDroitsCompte().then(function(){const abo=estAboSku(r.sku);
       ouvre('<h2>Merci ! \u2726</h2><p>'+(abo?'Votre abonnement est actif : jeu en ligne, Coach et niveau Expert.':'Votre achat est disponible : <b>'+esc(nomAchat(r.sku))+'</b>.')+'</p><p class="note">Un reçu vous a été envoyé par e-mail. '+(abo?'Gérez ou résiliez votre abonnement dans « Mon compte ».':'')+'</p><div class="menu-opts"><button class="btn primaire" onclick="ferme()">Jouer</button></div>');
       try{if(!abo){const a=CATALOGUE.find(function(x){return x.id===r.sku;});if(a&&!/^(systeme|sysachat|syslibre)$/.test(a.type))utiliserArticle(a.type,a.val);}}catch(e){}});}
     if(r&&r.attente&&n<5)return new Promise(function(ok){setTimeout(ok,2000);}).then(function(){return essai(n+1);});
@@ -4843,7 +4922,7 @@ function acheter(sku){
           if(c.etat==='refus'){dire("Google n'a pas validé cet achat. Rien n'a été débloqué.");return 'refus';}
           accorder(sku,c.etat==='ok',c.expire);
           const attente=c.etat==='ok'?'':'<p class="note">La confirmation de l\'achat sera finalisée au prochain lancement avec du réseau.</p>';
-          if(sku===SKU_COACH)ouvre('<h2>Coach activé ✦</h2><p>Merci ! Le Coach et l\'IA Expert sont actifs.</p><p class="note">Abonnement de 3 mois, renouvelé automatiquement. Vous pouvez le résilier à tout moment dans Google Play, rubrique Abonnements.</p>'+attente+'<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button></div>');
+          if(estAboSku(sku))ouvre('<h2>Coach activé ✦</h2><p>Merci ! Le Coach et l\'IA Expert sont actifs.</p><p class="note">Abonnement '+(sku===SKU_COACH_AN?'d\'un an':'de 3 mois')+', renouvelé automatiquement. Vous pouvez le résilier à tout moment dans Google Play, rubrique Abonnements.</p>'+attente+'<div class="menu-opts"><button class="btn primaire" onclick="ferme()">Fermer</button></div>');
           else{const a=CATALOGUE.find(function(x){return x.id===sku;});if(a&&a.type==='sysachat'){ouvre('<h2>Système acheté ✦</h2><p>Merci ! Le système « '+esc(SYSTEMES[a.val]?SYSTEMES[a.val].nom:a.val)+' » est à vous, pour toujours : choisissez-le dans « Nouvelle partie » ou dans le quiz.</p><div class="menu-opts"><button class="btn primaire" onclick="ferme();ouvreMenu()">Nouvelle partie</button></div>');}
           else if(a&&(a.type==='systeme'||a.type==='syslibre')){ouvre('<h2>Système supplémentaire ✦</h2><p>Merci ! Vous pouvez créer un système d\'annonces de plus.</p>'+attente+'<div class="menu-opts"><button class="btn primaire" onclick="nouveauSys()">Créer le système</button><button class="btn ghost" onclick="ferme()">Fermer</button></div>');}else if(a)utiliserArticle(a.type,a.val);}
           return c.etat==='ok'?'achete':'achete-a-confirmer';
@@ -4865,12 +4944,12 @@ function restaurerAchats(){
       // --- articles à l'unité : ceux que le compte possède, et seulement ceux-là ---
       const perdus=PRO.achats.filter(function(id){return ids.indexOf(id)<0;});
       if(perdus.length){PRO.achats=PRO.achats.filter(function(id){return ids.indexOf(id)>=0;});PRO.achatsOk=PRO.achatsOk.filter(function(id){return ids.indexOf(id)>=0;});sauverPro();try{appliquerTheme();}catch(e){}}
-      const suites=liste.filter(function(x){return x.itemId!==SKU_COACH&&CATALOGUE.some(function(a){return a.id===x.itemId;})&&PRO.achatsOk.indexOf(x.itemId)<0;})
+      const suites=liste.filter(function(x){return !estAboSku(x.itemId)&&CATALOGUE.some(function(a){return a.id===x.itemId;})&&PRO.achatsOk.indexOf(x.itemId)<0;})
         .map(function(x){return confirmerAchat(x.itemId,x.purchaseToken).then(function(c){
           if(c.etat==='refus'){PRO.achats=PRO.achats.filter(function(id){return id!==x.itemId;});sauverPro();try{appliquerTheme();}catch(e){}}
           else accorder(x.itemId,c.etat==='ok',0);});});
       // --- abonnement ---
-      const abo=liste.find(function(x){return x.itemId===SKU_COACH;});
+      const abo=liste.find(function(x){return x.itemId===SKU_COACH_AN;})||liste.find(function(x){return x.itemId===SKU_COACH;});
       let coach;
       if(!abo){
         // le store répond et ne connaît plus l'abonnement : échu, résilié ou remboursé
@@ -4879,9 +4958,9 @@ function restaurerAchats(){
       }else if(proActif()&&PRO.source==='play'&&PRO.confirme&&PRO.expire>Date.now()+86400000){
         coach=Promise.resolve('deja-actif');           // rien à rafraîchir avant la veille de l'échéance
       }else{
-        coach=confirmerAchat(SKU_COACH,abo.purchaseToken).then(function(c){
+        coach=confirmerAchat(abo.itemId,abo.purchaseToken).then(function(c){
           if(c.etat==='refus'){if(PRO.source==='play')revoquerAchat();return 'refus';}
-          accorder(SKU_COACH,c.etat==='ok',c.expire);
+          accorder(abo.itemId,c.etat==='ok',c.expire);
           return c.etat==='ok'?'restaure':'restaure-a-confirmer';
         });
       }
@@ -5338,7 +5417,7 @@ function ouvreBoutique(){
   const themes='<h3>Thèmes</h3><p class="note">Chaque thème réunit un tapis, un dos et des faces de cartes assortis : à la pièce, ou les trois en pack.</p>'+THEMES.map(blocTheme).join('');
   const coach=proActif()
     ?'<p><b>Coach ✦ actif</b>'+(PRO.source==='play'&&PRO.expire?' — période en cours jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR'):(PRO.source==='offert'?' — offert jusqu\'au '+new Date(PRO.expire).toLocaleDateString('fr-FR'):(PRO.source==='famille'?' — accès complet':(compteActif()?' — sur votre compte':''))))+'.</p>'+(PRO.source==='play'?'<div class="menu-opts"><a class="btn ghost" href="'+URL_ABONNEMENTS+'" target="_blank" rel="noopener">Gérer mon abonnement</a></div>':'')
-    :'<p>Coach, IA Expert et jeu en ligne illimit\u00e9 : <b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>. '+texteEssaiCourt()+'</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
+    :'<p>Coach, IA Expert et jeu en ligne illimit\u00e9 : <b>'+prixAbo()+'</b>. '+texteEssaiCourt()+'</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreDeblocage()">Voir l\'abonnement</button></div>';
   ouvre('<div id="boutique"><h2>Boutique</h2><h3>Abonnement</h3>'+coach+
     themes+'<h3 class="bq-sep">Couleurs unies</h3>'+section('tapis','#1f5c3e')+section('dos','#123f2a')+section('face','#f4efe2')+
     '<p class="note">Tapis, cartes et thèmes s\'achètent une fois pour toutes. Le jeu contre l\'ordinateur reste gratuit et illimité.</p><div id="pro-msg" class="note"></div></div>');
@@ -5457,7 +5536,8 @@ function demarrage(){
   const sv=chargerPartie();
   const cible=(prefs&&[1000,2000,3000].includes(prefs.target))?prefs.target:2000;
   let repris=false;
-  if(sv&&sv.etat&&sv.etat.phase&&sv.etat.phase!=='fin'&&sv.etat.phase!=='attente'&&!sv.hote){
+  if(sv&&sv.hote&&sv.table&&repriseTableAuto())repris=true;
+  else if(sv&&sv.etat&&sv.etat.phase&&sv.etat.phase!=='fin'&&sv.etat.phase!=='attente'&&!sv.hote){
     // Une sauvegarde abîmée ou écrite par une ancienne version ne doit jamais bloquer le démarrage.
     try{
       if(!sauvegardeValide(sv.etat))throw new Error('sauvegarde incompatible');
@@ -5570,7 +5650,7 @@ function ouvreFinEssai(){
     +'<p>'+(u.length?'Pendant vos '+PARTIES_ESSAI+' parties, vous avez essay\u00e9 : <b>'+u.join(', ')+'</b>.':'Vous avez jou\u00e9 vos '+PARTIES_ESSAI+' parties d\'essai.')+'</p>'
     +'<p>Ce qui reste <b>gratuit et illimit\u00e9</b> : le jeu contre l\'ordinateur avec le syst\u00e8me Classique au niveau D\u00e9butant, le quiz d\'annonces, la donne du jour, vos amis et votre progression. Le niveau Normal : 3 parties par 12 heures.</p>'
     +(reste.length?'<p>Encore possible sans abonnement, <b>une partie test</b> de : '+reste.join(', ')+'.</p>':'')
-    +'<p>L\'abonnement (<b>'+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois</b>) garde tout ouvert'+(sysUtilise?' ; ou gardez seulement un syst\u00e8me d\'annonces, '+prixAffiche('sysachat_maison')+' pour toujours':'')+'.</p>'
+    +'<p>L\'abonnement (<b>'+prixAbo()+'</b>) garde tout ouvert'+(sysUtilise?' ; ou gardez seulement un syst\u00e8me d\'annonces, '+prixAffiche('sysachat_maison')+' pour toujours':'')+'.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-fin-essai-abo" onclick="acheterCoach()">S\'abonner</button>'+(sysUtilise?'<button class="btn ghost" onclick="ouvreAchatSysteme(\'maison\')">Acheter un syst\u00e8me</button>':'')+'<button class="btn ghost" onclick="ferme()">Continuer en Classique</button></div><div id="pro-msg" class="note"></div>');
 }
 function finEssaiAMontrer(){try{return !proActif()&&compteConnecte()&&PRO.partiesEssai<=0&&localStorage.getItem('bc.finEssaiVue')!=='1';}catch(e){return false;}}
@@ -5579,7 +5659,7 @@ function ouvreCompteEssai(fonction){
   chargerPrix();
   ouvre('<h2>Essai gratuit : 5 parties</h2>'+(fonction?'<p class="note">Fonction demand\u00e9e : <b>'+esc(fonction)+'</b></p>':'')
     +'<p>Cr\u00e9ez votre compte (gratuit) : pendant vos <b>5 premi\u00e8res parties</b>, tout est ouvert \u2014 Coach, IA Expert, tous les syst\u00e8mes d\'annonces, jeu en ligne. Le quiz d\'annonces et la donne du jour sont gratuits avec le compte.</p>'
-    +'<p>Ensuite, le jeu contre l\'ordinateur reste gratuit et illimit\u00e9 avec le syst\u00e8me Classique ; l\'abonnement ('+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois) garde tout ouvert.</p>'
+    +'<p>Ensuite, le jeu contre l\'ordinateur reste gratuit et illimit\u00e9 avec le syst\u00e8me Classique ; l\'abonnement ('+prixAbo()+') garde tout ouvert.</p>'
     +'<div class="menu-opts"><button class="btn primaire" id="btn-google" onclick="connecterCompte()">Avec Google</button><button class="btn ghost" id="btn-email" onclick="ouvreLienEmail()">Par un lien e-mail</button><button class="btn ghost" onclick="COMPTE.suite=null;ferme()">Plus tard</button></div><div id="pro-msg" class="note"></div>');
 }
 // fonctions réservées : invité → compte ; compte sans droit → abonnement
@@ -5701,7 +5781,7 @@ function ouvreLimiteNormal(info){
   chargerPrix();const p=prochaineNormale(),d=new Date(p);
   ouvre('<h2>Niveau Normal : '+NORMAL_MAX+' parties par 12 h</h2>'
     +'<p>'+(info?'Cette partie se joue au niveau <b>D\u00e9butant</b> : vos ':'Vos ')+NORMAL_MAX+' parties en Normal des 12 derni\u00e8res heures sont jou\u00e9es. Prochaine partie en Normal '+(p?'\u00e0 <b>'+String(d.getHours()).padStart(2,'0')+' h '+String(d.getMinutes()).padStart(2,'0')+'</b> (dans '+texteAttente(p-Date.now())+')':'bient\u00f4t')+'.</p>'
-    +'<p>Le niveau <b>D\u00e9butant</b> reste illimit\u00e9. L\u2019abonnement ('+(prixStore[SKU_COACH]||PRIX_COACH_INDICATIF)+' tous les 3 mois) ouvre le Normal sans limite et l\u2019<b>IA Expert</b>.</p>'
+    +'<p>Le niveau <b>D\u00e9butant</b> reste illimit\u00e9. L\u2019abonnement ('+prixAbo()+') ouvre le Normal sans limite et l\u2019<b>IA Expert</b>.</p>'
     +'<div class="menu-opts">'+(info?'<button class="btn primaire" onclick="ferme()">Continuer en D\u00e9butant</button>':'<button class="btn primaire" id="btn-jouer-debutant" onclick="lanceNiv=\'debutant\';ouvreLancement()">Jouer en D\u00e9butant</button>')
     +'<button class="btn ghost" id="btn-limite-abo" onclick="ouvreDeblocage(\'le niveau Normal sans limite et l\u2019IA Expert\')">Voir l\u2019abonnement</button></div>');
 }

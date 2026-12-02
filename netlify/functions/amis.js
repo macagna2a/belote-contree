@@ -15,6 +15,8 @@
      demander { pseudo }                 → demande d'ami (l'autre l'accepte ou la refuse)
      repondre { uid, accepter }          → accepte ou refuse une demande reçue
      visible  { visible }                → apparaître ou non dans la liste des joueurs
+     bloquer  { uid | pseudo }           → bloque un joueur : plus d'amitié, de demande ni d'invitation, chacun disparaît de la liste de l'autre
+     debloquer { uid }                   → lève le blocage
    Variables : FIREBASE_SA_EMAIL, FIREBASE_SA_KEY (le même compte de service que les comptes joueurs). */
 const G = require('../commun/google.js');
 
@@ -26,7 +28,7 @@ const cleEmail = (e) => { const v = String(e || '').trim().toLowerCase(); return
 // adresse à demi masquée pour reconnaître un ami sans l'exposer : « seb…@gmail.com »
 const masquer = (e) => { const m = /^([^@]{1,3})[^@]*(@.+)$/.exec(String(e || '')); return m ? m[1] + '\u2026' + m[2] : ''; };
 
-function vide() { return { code: '', prenom: '', pseudo: '', rappel: false, jours: {}, liste: [], jetons: [], invitations: [], envois: [], recherches: [], demandes: [], envoyees: [] }; }
+function vide() { return { code: '', prenom: '', pseudo: '', rappel: false, jours: {}, liste: [], jetons: [], invitations: [], envois: [], recherches: [], demandes: [], envoyees: [], bloques: [], bloquePar: [] }; }
 function normal(d) {
   const v = vide(); if (!d || typeof d !== 'object') return v;
   v.code = typeof d.code === 'string' ? d.code : '';
@@ -45,6 +47,9 @@ function normal(d) {
   // demandes d'ami reçues (à accepter ou refuser) et envoyées (en attente)
   v.demandes = Array.isArray(d.demandes) ? d.demandes.filter((x) => x && typeof x === 'object' && typeof x.de === 'string').map((x) => ({ de: x.de, nom: propre(x.nom, 14), le: +x.le || 0 })).slice(-MAX_DEMANDES) : [];
   v.envoyees = Array.isArray(d.envoyees) ? d.envoyees.filter((x) => typeof x === 'string').slice(-MAX_AMIS) : [];
+  // joueurs bloqués (avec leur nom, pour pouvoir les débloquer) et joueurs qui m'ont bloqué (jamais montrés)
+  v.bloques = Array.isArray(d.bloques) ? d.bloques.filter((x) => x && typeof x === 'object' && typeof x.uid === 'string').map((x) => ({ uid: x.uid, nom: propre(x.nom, 14) })).slice(-200) : [];
+  v.bloquePar = Array.isArray(d.bloquePar) ? d.bloquePar.filter((x) => typeof x === 'string').slice(-500) : [];
   return v;
 }
 async function nouveauCode(acces, uid) {
@@ -102,9 +107,12 @@ exports.handler = async (event) => {
       lui.demandes = lui.demandes.filter((x) => x.de !== moi); lui.envoyees = lui.envoyees.filter((x) => x !== moi);
       await ecrire(uid, lui); await ecrire(moi, m);
     };
+    const bloqueEntre = (lui, uid) => m.bloques.some((x) => x.uid === uid) || lui.bloques.some((x) => x.uid === moi);
     const demander = async (uid) => {
       const lui = await lire(uid);
       const nomLui = lui.pseudo || lui.prenom || 'Joueur';
+      if (m.bloques.some((x) => x.uid === uid)) return G.rep(200, { ok: false, message: 'Vous avez bloqué ce joueur : débloquez-le d\'abord dans « Mes amis ».' });
+      if (lui.bloques.some((x) => x.uid === moi)) return G.rep(200, { ok: true, envoyee: true, nom: nomLui });   // bloqué par lui : rien n'est transmis, sans le révéler
       if (m.liste.includes(uid) && lui.liste.includes(moi)) return G.rep(200, { ok: true, deja: true, nom: nomLui, amis: await fiche(m) });
       if (m.liste.length >= MAX_AMIS || lui.liste.length >= MAX_AMIS) return G.rep(200, { ok: false, message: 'Liste d\'amis pleine.' });
       if (m.demandes.some((x) => x.de === uid)) { await devenirAmis(uid, lui); return G.rep(200, { ok: true, accepte: true, nom: nomLui, amis: await fiche(m) }); }
@@ -126,7 +134,7 @@ exports.handler = async (event) => {
     if (corps.action === 'etat') {
       if (corps.prenom) await ecrire(moi, m);
       let visible = true; if (m.pseudo) { const pd = await G.lireDoc(acces, 'pseudos', G.clePseudo(m.pseudo)).catch(() => null); visible = !(pd && pd.cache === true); }
-      return G.rep(200, { ok: true, code: m.code, pseudo: m.pseudo, rappel: m.rappel, amis: await fiche(m), invitations: m.invitations, demandes: m.demandes, visible });
+      return G.rep(200, { ok: true, code: m.code, pseudo: m.pseudo, rappel: m.rappel, amis: await fiche(m), invitations: m.invitations, demandes: m.demandes, bloques: m.bloques, visible });
     }
     // résultat de la donne du jour (le premier essai seulement), pour le classement entre amis
     if (corps.action === 'jour') {
@@ -190,6 +198,7 @@ exports.handler = async (event) => {
       if (lien.uid === moi) return G.rep(200, { ok: false, message: corps.email ? 'C\'est votre propre adresse.' : corps.pseudo ? 'C\'est vous !' : 'C\'est votre propre code.' });
       if (!lien.parCode) return demander(lien.uid);
       const lui = await lire(lien.uid);
+      if (bloqueEntre(lui, lien.uid)) return G.rep(200, { ok: false, message: 'Ajout impossible avec ce joueur.' });
       if (m.liste.length >= MAX_AMIS || lui.liste.length >= MAX_AMIS) return G.rep(200, { ok: false, message: 'Liste d\'amis pleine.' });
       if (!m.liste.includes(lien.uid)) m.liste.push(lien.uid);
       if (!lui.liste.includes(moi)) { lui.liste.push(moi); await ecrire(lien.uid, lui); }
@@ -212,7 +221,8 @@ exports.handler = async (event) => {
     if (corps.action === 'annuaire') {
       let tous = []; try { tous = await G.listerDocs(acces, 'pseudos'); } catch (e) { return G.rep(200, { ok: false, message: 'Liste indisponible.' }); }
       const terme = G.clePseudo(String(corps.cherche || '').slice(0, 20));
-      const lignes = tous.filter((d) => d && d.uid && d.uid !== moi && typeof d.pseudo === 'string' && d.cache !== true && (!terme || String(d.id || '').includes(terme)))
+      const caches = new Set(m.bloques.map((x) => x.uid).concat(m.bloquePar));
+      const lignes = tous.filter((d) => d && d.uid && d.uid !== moi && !caches.has(d.uid) && typeof d.pseudo === 'string' && d.cache !== true && (!terme || String(d.id || '').includes(terme)))
         .map((d) => ({ pseudo: propre(d.pseudo, 14), etat: m.liste.includes(d.uid) ? 'ami' : m.demandes.some((x) => x.de === d.uid) ? 'recue' : m.envoyees.includes(d.uid) ? 'envoyee' : '' }))
         .sort((a, b) => a.pseudo.localeCompare(b.pseudo, 'fr', { sensitivity: 'base' }));
       return G.rep(200, { ok: true, total: lignes.length, joueurs: lignes.slice(0, MAX_ANNUAIRE) });
@@ -245,6 +255,28 @@ exports.handler = async (event) => {
       if (!pd || pd.uid !== moi) return G.rep(200, { ok: false });
       await G.ecrireDoc(acces, 'pseudos', cle, { uid: moi, pseudo: m.pseudo, cache: corps.visible !== true });
       return G.rep(200, { ok: true, visible: corps.visible === true });
+    }
+    if (corps.action === 'bloquer') {
+      let uid = String(corps.uid || '');
+      if (!uid && corps.pseudo) { const cle = G.clePseudo(String(corps.pseudo).slice(0, 40)); const p = cle.length >= 3 ? await G.lireDoc(acces, 'pseudos', cle) : null; uid = p && p.uid ? p.uid : ''; }
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || uid === moi) return G.rep(200, { ok: false, message: 'Joueur introuvable.' });
+      const lui = await lire(uid);
+      const nom = lui.pseudo || lui.prenom || (m.demandes.find((x) => x.de === uid) || {}).nom || 'Joueur';
+      m.bloques = m.bloques.filter((x) => x.uid !== uid).concat([{ uid, nom: propre(nom, 14) }]).slice(-200);
+      m.liste = m.liste.filter((x) => x !== uid); m.envoyees = m.envoyees.filter((x) => x !== uid);
+      m.demandes = m.demandes.filter((x) => x.de !== uid); m.invitations = m.invitations.filter((x) => x.de !== uid);
+      lui.liste = lui.liste.filter((x) => x !== moi); lui.envoyees = lui.envoyees.filter((x) => x !== moi);
+      lui.demandes = lui.demandes.filter((x) => x.de !== moi); lui.invitations = lui.invitations.filter((x) => x.de !== moi);
+      if (!lui.bloquePar.includes(moi)) lui.bloquePar.push(moi);
+      await ecrire(uid, lui); await ecrire(moi, m);
+      return G.rep(200, { ok: true, nom: propre(nom, 14), amis: await fiche(m), demandes: m.demandes, bloques: m.bloques });
+    }
+    if (corps.action === 'debloquer') {
+      const uid = String(corps.uid || '');
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return G.rep(400, { ok: false });
+      m.bloques = m.bloques.filter((x) => x.uid !== uid); await ecrire(moi, m);
+      const lui = await lire(uid); if (lui.bloquePar.includes(moi)) { lui.bloquePar = lui.bloquePar.filter((x) => x !== moi); await ecrire(uid, lui); }
+      return G.rep(200, { ok: true, bloques: m.bloques });
     }
     if (corps.action === 'vu') { m.invitations = []; await ecrire(moi, m); return G.rep(200, { ok: true }); }
     if (corps.action === 'inviter') {

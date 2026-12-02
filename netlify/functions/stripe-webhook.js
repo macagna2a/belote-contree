@@ -77,7 +77,7 @@ exports.handler = async (event) => {
         if (ch.refunded === true && ch.payment_intent) {
           const pi = await P.stripe('GET', 'payment_intents/' + (typeof ch.payment_intent === 'string' ? ch.payment_intent : ch.payment_intent.id));
           const uid = pi.metadata && pi.metadata.uid, sku = pi.metadata && pi.metadata.sku;
-          if (uid && sku && sku !== P.SKU_ABONNEMENT) {
+          if (uid && sku && !P.estAbo(sku)) {
             const d = G.normaliserDroits(await G.lireDoc(acces, 'droits', uid));
             if (d.articles.includes(sku)) { d.articles = d.articles.filter((x) => x !== sku); await G.ecrireDoc(acces, 'droits', uid, d); }
           }
