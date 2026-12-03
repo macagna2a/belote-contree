@@ -10,7 +10,7 @@
      portail    {}                → { url } de l'espace client Stripe (carte, factures, résiliation)
    Variable : STRIPE_SECRET_KEY (clé secrète, de test « sk_test_… » puis de production « sk_live_… »). */
 const G = require('../commun/google.js');
-const { ARTICLES, prixCentimes, estAbo } = require('./confirmer-achat.js');
+const { ARTICLES, prixCentimes, estAbo, estConso } = require('./confirmer-achat.js');
 
 const SITE = 'https://belote-verveine.netlify.app/';
 const SKU_ABONNEMENT = 'coach';
@@ -18,7 +18,7 @@ const MARGE = 2 * 86400000;            // deux jours de marge après l'échéanc
 const prix = (sku) => prixCentimes(sku);
 // micro-entreprise en franchise en base : mention obligatoire sur les reçus et factures
 const MENTION_TVA = 'TVA non applicable, art. 293 B du CGI';
-const NOMS = { coach: 'Abonnement Belote Contrée — 3 mois (jeu en ligne, Coach, niveau Expert)', coach_an: 'Abonnement Belote Contrée — 1 an (jeu en ligne, Coach, niveau Expert)' };
+const NOMS = { coach: 'Abonnement Belote Contrée — 3 mois (jeu en ligne, Coach, niveau Expert)', coach_an: 'Abonnement Belote Contrée — 1 an (jeu en ligne, Coach, niveau Expert)', tapis_image: 'Tapis personnalisé — une image (abonnés)' };
 const NOMS_SYS = { maison: 'Convention maison', das: '80, 2 As', petitjeu: 'Petit jeu', grdg: 'Groupées / Dégroupées' };
 const nomArticle = (sku) => NOMS[sku] || (sku.indexOf('sysachat_') === 0 ? 'Système d\'annonces « ' + (NOMS_SYS[sku.slice(9)] || sku.slice(9)) + ' »' : sku.indexOf('syslibre_') === 0 ? 'Système d\'annonces personnel' : sku.indexOf('systeme_') === 0 ? 'Système d\'annonces supplémentaire' : sku.indexOf('pack_') === 0 ? 'Pack de thème ' + sku.slice(5) : 'Thème ' + sku.replace('_', ' '));
 
@@ -72,6 +72,7 @@ async function appliquerSession(acces, s) {
   if (typeof s.customer === 'string') d.stripeClient = s.customer;
   else if (s.customer && s.customer.id) d.stripeClient = s.customer.id;
   if (estAbo(sku) && s.subscription && typeof s.subscription === 'object') { d.stripeAbo = s.subscription.id; d.stripeExpire = expireAbo(s.subscription); }
+  else if (estConso(sku)) { if (!deja && !rembourse) d.creditsImage += 1; }   // une vente = une image, jamais comptée deux fois
   else if (ARTICLES.includes(sku) && !d.articles.includes(sku) && !rembourse) d.articles.push(sku);
   await G.ecrireDoc(acces, 'droits', uid, d);
   await noterVente(acces, cle, { uid, sku, montant: s.amount_total, le: (Number(s.created) || 0) * 1000 || Date.now(), type: estAbo(sku) ? 'abonnement' : 'article' });
@@ -93,11 +94,12 @@ exports.handler = async (event) => {
 
     if (corps.action === 'session') {
       const sku = String(corps.sku || '');
-      if (!estAbo(sku) && !ARTICLES.includes(sku)) return G.rep(400, { ok: false });
+      if (!estAbo(sku) && !ARTICLES.includes(sku) && !estConso(sku)) return G.rep(400, { ok: false });
       if (corps.renonce !== true) return G.rep(200, { ok: false, message: 'Cochez la case pour demander l\'accès immédiat.' });
       const d = await lireDroits();
       if (estAbo(sku) && (d.famille || d.stripeExpire > t || d.coachExpire > t)) return G.rep(200, { ok: false, message: 'Vous avez déjà un abonnement en cours.' });
-      if (!estAbo(sku) && (d.famille || d.articles.includes(sku))) return G.rep(200, { ok: false, message: 'Vous possédez déjà cet article.' });
+      if (estConso(sku) && !(d.famille || d.offertExpire > t || d.coachExpire > t || d.stripeExpire > t)) return G.rep(200, { ok: false, message: 'Le tapis personnalisé est réservé aux abonnés.' });
+      if (!estAbo(sku) && !estConso(sku) && (d.famille || d.articles.includes(sku))) return G.rep(200, { ok: false, message: 'Vous possédez déjà cet article.' });
       const meta = { uid, sku, renonciation: new Date(t).toISOString() };
       const ligne = { price_data: { currency: 'eur', unit_amount: prix(sku), product_data: { name: nomArticle(sku), description: MENTION_TVA } }, quantity: 1 };
       if (estAbo(sku)) ligne.price_data.recurring = sku === 'coach_an' ? { interval: 'year', interval_count: 1 } : { interval: 'month', interval_count: 3 };

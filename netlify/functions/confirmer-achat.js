@@ -19,6 +19,9 @@ const rep = G.rep;
 const SKU_ABONNEMENT = 'coach';
 const SKUS_ABONNEMENT = ['coach', 'coach_an'];        // 3 mois, 1 an (v146)
 const estAbo = (sku) => SKUS_ABONNEMENT.includes(sku);
+// achat consommable (v149) : une image de tapis personnalisé, 3 €, rachetable à chaque nouvelle image (abonnés)
+const CONSOMMABLES = ['tapis_image'];
+const estConso = (sku) => CONSOMMABLES.includes(sku);
 const COULEURS = ['tapis_bordeaux', 'tapis_nuit', 'tapis_ardoise', 'tapis_anis', 'tapis_pastis', 'tapis_indigo', 'tapis_photo',
   'dos_bordeaux', 'dos_nuit', 'dos_noir', 'dos_azur', 'face_blanc', 'face_parchemin'];
 const THEMES = ['grimoire', 'neon', 'casino', 'japon', 'pirate', 'medieval', 'maquis', 'bistrot', 'noel', 'halloween'];
@@ -29,7 +32,7 @@ const SYSTEMES_JEU = ['maison', 'das', 'petitjeu', 'grdg'];
 const ARTICLES = COULEURS.concat(...THEMES.map((t) => ['pack_' + t, 'tapis_' + t, 'dos_' + t, 'face_' + t]), [1, 2, 3, 4, 5].map((i) => 'systeme_' + i),
   SYSTEMES_JEU.map((s) => 'sysachat_' + s), [1, 2, 3, 4, 5].map((i) => 'syslibre_' + i));
 // prix TTC en centimes d'euro, le même sur le site (Stripe) et dans Google Play
-const prixCentimes = (sku) => (sku === 'coach_an' ? 1999 : sku === 'coach' ? 599 : /^(pack_|sysachat_|syslibre_)/.test(sku) ? 499 : 199);
+const prixCentimes = (sku) => (sku === 'tapis_image' ? 300 : sku === 'coach_an' ? 1999 : sku === 'coach' ? 599 : /^(pack_|sysachat_|syslibre_)/.test(sku) ? 499 : 199);
 // compte de service pour Google Play : celui indiqué par GOOGLE_SA_*, sinon celui de Firebase (le même compte peut servir aux deux)
 const jetonGoogle = () => G.jetonService(process.env.GOOGLE_SA_EMAIL || process.env.FIREBASE_SA_EMAIL, process.env.GOOGLE_SA_KEY || process.env.FIREBASE_SA_KEY, 'https://www.googleapis.com/auth/androidpublisher');
 const paquetAndroid = () => process.env.ANDROID_PACKAGE || 'app.netlify.belote_verveine.twa';
@@ -46,12 +49,15 @@ async function inscrire(compte, sku, expire, jeton) {
     const cle = require('crypto').createHash('sha256').update(String(jeton)).digest('hex');
     const lien = await G.lireDoc(acces, 'achats', cle);
     if (lien && lien.uid && lien.uid !== joueur.uid) return;
+    if (estConso(sku) && lien) return true;                       // déjà compté : un jeton ne crédite qu'une fois
     if (!lien) await G.ecrireDoc(acces, 'achats', cle, { uid: joueur.uid, sku: sku, le: Date.now() });
     const d = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
-    if (estAbo(sku)) d.coachExpire = Math.max(d.coachExpire, expire || 0);
+    if (estConso(sku)) d.creditsImage += 1;
+    else if (estAbo(sku)) d.coachExpire = Math.max(d.coachExpire, expire || 0);
     else if (d.articles.indexOf(sku) < 0) d.articles.push(sku);
     await G.ecrireDoc(acces, 'droits', joueur.uid, d);
-  } catch (e) { /* le compte sera mis à jour au prochain lancement */ }
+    return true;
+  } catch (e) { /* le compte sera mis à jour au prochain lancement */ return false; }
 }
 
 const INCONNU = (s) => s === 400 || s === 404 || s === 410;   // jeton que Google ne connaît pas (ou plus)
@@ -95,7 +101,7 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return rep(405, { ok: false });
   let sku, jeton, compte;
   try { ({ sku, jeton, compte } = JSON.parse(event.body || '{}')); } catch (e) { return rep(400, { ok: false, definitif: true }); }
-  if ((!estAbo(sku) && !ARTICLES.includes(sku)) || typeof jeton !== 'string' || jeton.length < 20 || jeton.length > 2000 || /[^A-Za-z0-9._\-]/.test(jeton)) {
+  if ((!estAbo(sku) && !ARTICLES.includes(sku) && !estConso(sku)) || typeof jeton !== 'string' || jeton.length < 20 || jeton.length > 2000 || /[^A-Za-z0-9._\-]/.test(jeton)) {
     return rep(400, { ok: false, definitif: true });
   }
   const paquet = paquetAndroid();
@@ -103,7 +109,14 @@ exports.handler = async (event) => {
     const entetes = { Authorization: 'Bearer ' + await jetonGoogle() };
     const racine = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + encodeURIComponent(paquet);
     const r = await (estAbo(sku) ? abonnement : article)(racine, sku, jeton, entetes);
-    if (r.statusCode === 200) { const c = JSON.parse(r.body); if (c.ok) await inscrire(compte, sku, c.expire, jeton); }
+    if (r.statusCode === 200) { const c = JSON.parse(r.body); if (c.ok) {
+      const inscrit = await inscrire(compte, sku, c.expire, jeton);
+      // consommable : une fois crédité sur le compte, Google le « consomme » pour qu'il puisse être racheté
+      if (estConso(sku)) {
+        if (!inscrit) return rep(200, { ok: false, message: 'Connectez-vous à votre compte pour recevoir cet achat.' });
+        await fetch(racine + '/purchases/products/' + encodeURIComponent(sku) + '/tokens/' + encodeURIComponent(jeton) + ':consume', { method: 'POST', headers: { ...entetes, 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+      }
+    } }
     return r;
   } catch (e) {
     return rep(502, { ok: false });
@@ -111,6 +124,7 @@ exports.handler = async (event) => {
 };
 exports.ARTICLES = ARTICLES;
 exports.estAbo = estAbo;
+exports.estConso = estConso;
 exports.prixCentimes = prixCentimes;
 exports.jetonGoogle = jetonGoogle;
 exports.paquetAndroid = paquetAndroid;

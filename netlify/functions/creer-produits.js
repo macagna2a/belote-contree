@@ -10,6 +10,9 @@
 const G = require('../commun/google.js');
 const { ARTICLES, jetonGoogle, paquetAndroid, prixCentimes } = require('./confirmer-achat.js');
 const rep = G.rep;
+// produits créés dans Google Play : le catalogue du jeu + l'image de tapis personnalisé (3 €, consommable, v149)
+const PRODUITS = ARTICLES.concat(['tapis_image']);
+const NOMS_FIXES = { tapis_image: 'Tapis personnalisé — une image' };
 
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/';
 const OPTION = 'achat';
@@ -60,17 +63,17 @@ exports.handler = async (event) => {
     const paquet = paquetAndroid(), racine = API + encodeURIComponent(paquet);
     const noms = (corps.noms && typeof corps.noms === 'object') ? corps.noms : {};
     const debut = Math.max(0, parseInt(corps.debut, 10) || 0), nombre = Math.max(1, Math.min(10, parseInt(corps.nombre, 10) || 10));
-    const lot = ARTICLES.slice(debut, debut + nombre);
+    const lot = PRODUITS.slice(debut, debut + nombre);
     etape = 'clé du compte de service';
     const entetes = { Authorization: 'Bearer ' + await jetonGoogle() };
     etape = 'conversion des prix';
     const prix = {};
-    for (const ttc of [1.99, 4.99]) if (corps.essai || lot.some((id) => prixTTC(id) === ttc)) prix[ttc] = await prixParPays(racine, entetes, ttc);
+    for (const ttc of [1.99, 4.99, 3]) if (corps.essai || lot.some((id) => prixTTC(id) === ttc)) prix[ttc] = await prixParPays(racine, entetes, ttc);
 
     if (corps.essai) {
       const id = ARTICLES[0], ex = produit(paquet, id, noms[id], prix[prixTTC(id)]);
       const fr = (p) => { const x = (p.pays.find((q) => q.regionCode === 'FR') || {}).price || {}; return x.units + ',' + String((x.nanos || 0) / 10000000).padStart(2, '0') + ' ' + x.currencyCode; };
-      return rep(200, { ok: true, essai: true, paquet, total: ARTICLES.length, pays: prix[1.99].pays.length, version: prix[1.99].version,
+      return rep(200, { ok: true, essai: true, paquet, total: PRODUITS.length, pays: prix[1.99].pays.length, version: prix[1.99].version,
         france: { piece: fr(prix[1.99]), pack: fr(prix[4.99]) }, exemple: { productId: ex.productId, titre: ex.listings[0].title, option: OPTION } });
     }
 
@@ -80,7 +83,7 @@ exports.handler = async (event) => {
       const p = prix[prixTTC(id)];
       try {
         await google(racine + '/onetimeproducts/' + encodeURIComponent(id) + '?allowMissing=true&updateMask=listings,purchaseOptions&regionsVersion.version=' + encodeURIComponent(p.version) +
-          '&latencyTolerance=PRODUCT_UPDATE_LATENCY_TOLERANCE_LATENCY_TOLERANT', 'PATCH', entetes, produit(paquet, id, noms[id], p));
+          '&latencyTolerance=PRODUCT_UPDATE_LATENCY_TOLERANCE_LATENCY_TOLERANT', 'PATCH', entetes, produit(paquet, id, NOMS_FIXES[id] || noms[id], p));
         faits.push(id);
       } catch (e) { erreurs.push({ id, etape: 'création', statut: e.statut || 0, message: String(e.message).slice(0, 300) }); }
     }));
@@ -93,7 +96,7 @@ exports.handler = async (event) => {
         actifs = faits.length;
       } catch (e) { erreurs.push({ id: '(lot)', etape: 'activation', statut: e.statut || 0, message: String(e.message).slice(0, 300) }); }
     }
-    return rep(200, { ok: erreurs.length === 0, debut, traites: lot.length, crees: faits.length, actifs, total: ARTICLES.length, suite: debut + lot.length < ARTICLES.length ? debut + lot.length : null, erreurs });
+    return rep(200, { ok: erreurs.length === 0, debut, traites: lot.length, crees: faits.length, actifs, total: PRODUITS.length, suite: debut + lot.length < PRODUITS.length ? debut + lot.length : null, erreurs });
   } catch (e) {
     return rep(200, { ok: false, etape, statut: e.statut || 0, message: String(e && e.message || 'erreur').slice(0, 300) });
   }

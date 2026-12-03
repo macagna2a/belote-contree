@@ -617,7 +617,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v147"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v147</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v148"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v148</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn cache" id="btn-notifs" onclick="ouvreNotifs()" aria-label="Notifications" title="Notifications">🔔<span id="notif-nb" class="notif-nb cache">0</span></button>
@@ -2963,7 +2963,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v147';
+const VER='v148';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3376,11 +3376,35 @@ function appliquerTheme(){
     }
   }catch(e){}
 }
+function imagePayee(){try{return possede('tapis_photo')||localStorage.getItem('bc.tapisPayee')==='1';}catch(e){return possede('tapis_photo');}}
+function creditsImage(){return (PRO.compte&&+PRO.compte.creditsImage)||0;}
+// bloc « tapis personnalisé » des réglages : abonnés seulement ; 3 € par nouvelle image ; cadrage et réglages gratuits
+function htmlBlocTapis(){
+  const ab=proActif(),cr=creditsImage(),img=!!tapisImg&&imagePayee();
+  let h='<h3>Tapis personnalis\u00e9 \u2726</h3>';
+  if(!ab)h+='<p class="note">Votre propre image en fond de table'+(img?' : la v\u00f4tre reste en place. Changer d\u2019image demande l\u2019abonnement.':' \u2014 abonn\u00e9s uniquement, 3 \u20ac par image.')+' <a onclick="ouvreDeblocage(\'Tapis personnalis\u00e9\')">L\u2019abonnement</a></p>';
+  else h+='<p class="note">3 \u20ac par nouvelle image ; le cadrage, le zoom et la luminosit\u00e9 se r\u00e8glent ensuite librement.'+(cr?' <b>'+cr+' image'+(cr>1?'s':'')+' pay\u00e9e'+(cr>1?'s':'')+'</b> \u00e0 utiliser.':'')+'</p>'
+    +(cr?'<label class="lbl-inp">Choisir l\u2019image<input type="file" accept="image/*" class="inp-nom" id="inp-tapis" onchange="chargerImageTapis(this)"></label>'
+        :'<div class="menu-opts"><button class="btn primaire" id="btn-acheter-image" onclick="acheter(SKU_IMAGE)">Nouvelle image \u00b7 '+(prixStore[SKU_IMAGE]||'3,00 \u20ac')+'</button></div>');
+  return h;
+}
+function majBlocTapis(){const b=document.getElementById('bloc-tapis-achat');if(b)b.innerHTML=htmlBlocTapis();const t=document.querySelector('.tapis-perso');if(t)t.style.display=(tapisImg&&imagePayee())?'':'none';}
 function chargerImageTapis(input){
-  if(!possede('tapis_photo'))return;
   const f=input&&input.files&&input.files[0];
   if(!f)return;
   const msg=document.getElementById('tapis-msg');
+  if(!proActif()){if(msg)msg.textContent='Le tapis personnalis\u00e9 est r\u00e9serv\u00e9 aux abonn\u00e9s.';return;}
+  if(creditsImage()<1){if(msg)msg.textContent='Achetez d\u2019abord une image (3 \u20ac).';return;}
+  if(msg)msg.textContent='V\u00e9rification\u2026';
+  // l'image payée est décomptée sur le serveur avant d'être posée
+  appelCompte('image-tapis').then(function(j){
+    if(!j||!j.ok){if(msg)msg.textContent=(j&&j.message)||'Impossible pour le moment : v\u00e9rifiez le r\u00e9seau.';return;}
+    if(PRO.compte)PRO.compte.creditsImage=+j.credits||0;sauverCompteLocal();
+    try{localStorage.setItem('bc.tapisPayee','1');}catch(e){}
+    poserImageTapis(f,msg);majBlocTapis();
+  }).catch(function(){if(msg)msg.textContent='Impossible pour le moment : v\u00e9rifiez le r\u00e9seau.';});
+}
+function poserImageTapis(f,msg){
   if(msg)msg.textContent='Traitement de l\'image\u2026';
   const fr=new FileReader();
   fr.onload=function(){
@@ -3398,7 +3422,7 @@ function chargerImageTapis(input){
         if(aStockage){try{localStorage.setItem('bc.tapis',data);}catch(e){
           if(msg)msg.textContent='Image trop lourde pour le stockage local — essayez une image plus petite.';return;}}
         sauverPrefs();appliquerTheme();
-        if(msg)msg.textContent='Tapis appliqué \u2713 (image conservée sur cet appareil uniquement)';
+        if(msg)msg.textContent='Tapis appliqué \u2713 (image conservée sur cet appareil uniquement)';majBlocTapis();
       }catch(e){if(msg)msg.textContent='Image illisible.';}
     };
     im.onerror=function(){if(msg)msg.textContent='Image illisible.';};
@@ -3630,7 +3654,7 @@ function htmlMaTable(){
   if(net.statut)h+='<p class="note statut-net">'+net.statut+'</p>';
   h+='<div id="inv-msg" class="note"></div><details class="cat-sys" id="mt-options"'+(net.mtOptions?' open':'')+' ontoggle="net.mtOptions=this.open"><summary>\u2699 Options</summary>'
     +'<p class="coach-table">Coach \u2726 \u00e0 cette table : <b>'+(net.coachTable?'autoris\u00e9':'interdit')+'</b> <button class="btn mini" id="btn-coach-table" onclick="basculerCoachTable()">'+(net.coachTable?'Interdire':'Autoriser')+'</button><br><span class="note">'+(net.coachTable?'Chacun peut allumer les conseils du Coach pour lui-m\u00eame (abonn\u00e9s et joueurs en essai).':'Personne n\u2019a le Coach, vous compris : partie \u00e0 armes \u00e9gales.')+'</span></p>'
-    +'<div class="menu-opts"><button class="btn ghost" onclick="inviter()">Partager le lien de la table</button><button class="btn ghost" id="btn-regles-table" onclick="ouvreReglesTable(\'modifier\')">R\u00e8gles de la table\u2026</button><button class="btn ghost" onclick="ferme();ouvreMenu()">Tous les r\u00e9glages\u2026</button></div>'
+    +'<div class="menu-opts"><button class="btn ghost" onclick="inviter()">Partager le lien de la table</button><button class="btn ghost" id="btn-regles-table" onclick="ouvreReglesTable(\'modifier\')">R\u00e9glages de la table\u2026</button></div>'
     +(nbSpec?'<p class="note">\ud83d\udc41 '+nbSpec+' spectateur'+(nbSpec>1?'s':'')+' : quand aucune place n\u2019est ouverte, les arrivants regardent la table.</p>':'')
     +(net.ouverte?'<p class="note">Table ouverte : entre inconnus, le chat se limite aux messages tout faits.</p>':'')
     +'<div class="menu-opts"><button class="btn ghost" onclick="quitterTable()">Fermer la table</button></div></details>';
@@ -3657,35 +3681,18 @@ function htmlFeuillePlace(s){
 function reglesRapideFaites(){try{return localStorage.getItem('bc.reglesRapide')==='1';}catch(e){return true;}}
 function texteRegles(){
   const sys=function(k){return (SYSTEMES[k||SYS_DEFAUT]||{}).nom||'Classique';};
-  return 'partie en '+((state&&state.target)||2000)+' points \u00b7 annonces : '+sys(state&&state.sysNous)+(state&&state.sysEux&&state.sysEux!==state.sysNous?' / '+sys(state.sysEux):'')
+  const nivT={debutant:'D\u00e9butant',normal:'Normal',expert:'Expert'}[niveauEffectif(1)]||'Normal';
+  return 'partie en '+((state&&state.target)||2000)+' points \u00b7 ordinateur '+nivT+' \u00b7 annonces : '+sys(state&&state.sysNous)+(state&&state.sysEux&&state.sysEux!==state.sysNous?' / '+sys(state.sysEux):'')
     +' \u00b7 atouts '+(regles.atouts==='stricte'?'stricts':'souples')+' \u00b7 contrat r\u00e9ussi : '+(regles.reussi==='total'?'contrat + points':'contrat seul')
     +' \u00b7 d\u00e9fense '+(regles.defMarque?'marque ses points':'ne marque rien')+' \u00b7 contre '+(regles.contreBloque!==false?'bloquant':'non bloquant')
     +' \u00b7 belote en d\u00e9fense '+(regles.beloteDef!==false?'compt\u00e9e':'non compt\u00e9e')+' \u00b7 chute '+(regles.chute==='160+contrat'?'160 + contrat':'160');
 }
 function optSel(id,val,liste){return '<select id="'+id+'" class="inp-nom">'+liste.map(function(x){return '<option value="'+x[0]+'"'+(String(val)===String(x[0])?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>';}
 function ouvreReglesTable(type,revoir){
-  const modif=type==='modifier',salon=!modif||(state&&state.phase==='attente');
+  const modif=type==='modifier';
   if(modif&&net.mode!=='hote')return;
   if(!modif&&!revoir&&!net.mode&&refusLigne(function(){ouvreReglesTable(type,revoir);}))return;
-  const sysOpts=Object.values(SYSTEMES).map(function(x){return [x.id,x.nom+(sysPermis(x.id)?'':' \u2726')];});
-  const titre={privee:'Partie priv\u00e9e',ouverte:'Partie ouverte',rapide:'Partie rapide',modifier:'R\u00e8gles de la table'}[type];
-  let h='<h2>'+titre+(modif?'':' \u2014 les r\u00e8gles')+'</h2><div id="regles-table">';
-  h+=type==='rapide'?'<p class="note">'+(revoir?'Ces r\u00e8gles servent quand la partie rapide cr\u00e9e une table.':'R\u00e9glez-les une fois : elles serviront \u00e0 chaque partie rapide o\u00f9 vous cr\u00e9ez la table. Si vous rejoignez la table d\u2019un autre joueur, ce sont ses r\u00e8gles.')+' Modifiables ensuite dans \u00ab Plus d\u2019options \u00bb.</p>'
-    :'<p class="note">'+(modif?(salon?'Les changements valent pour la prochaine partie lanc\u00e9e.':'Partie en cours : les r\u00e8gles se changent au salon, avant de lancer.'):'Vos invit\u00e9s joueront avec ces r\u00e8gles ; elles leur sont affich\u00e9es en arrivant.')+'</p>';
-  h+='<fieldset'+(salon?'':' disabled')+' class="regles-fs"><h3>Objectif</h3><div class="noms-grid"><label>Partie en'+optSel('sel-cible',(state&&state.target)||2000,[[1000,'1000 points'],[2000,'2000 points'],[3000,'3000 points']])+'</label></div>'
-    +'<h3>Annonces</h3><div class="noms-grid"><label>Votre camp'+optSel('sys-nous',(state&&state.sysNous)||SYS_DEFAUT,sysOpts)+'</label><label>Adversaires'+optSel('sys-eux',(state&&state.sysEux)||SYS_DEFAUT,sysOpts)+'</label>'
-    +'<label>Qualit\u00e9 des atouts'+optSel('sel-qualite',regles.atouts==='stricte'?'stricte':'souple',[['souple','Souple (recommand\u00e9)'],['stricte','Stricte']])+'</label>'
-    +'<label>Appels'+optSel('sel-appel',modeAppelNous,[['indirect','Indirect (couleur s\u0153ur)'],['direct','Direct']])+'</label></div>'
-    +'<h3>Comptage</h3><div class="noms-grid"><label>Contrat r\u00e9ussi'+optSel('sel-reussi',regles.reussi,[['contrat','Contrat seul (maison)'],['total','Contrat + points de plis']])+'</label>'
-    +'<label>D\u00e9fense sur r\u00e9ussi'+optSel('sel-defm',regles.defMarque?'oui':'non',[['non','Ne marque rien (maison)'],['oui','Marque ses points']])+'</label>'
-    +'<label>Contre'+optSel('sel-ctrbloq',regles.contreBloque!==false?'oui':'non',[['oui','Bloque les ench\u00e8res (maison)'],['non','Ne bloque pas']])+'</label>'
-    +'<label>Belote en d\u00e9fense'+optSel('sel-beldef',regles.beloteDef!==false?'oui':'non',[['oui','Compt\u00e9e'],['non','Non compt\u00e9e']])+'</label>'
-    +'<label>Chute'+optSel('sel-chute',regles.chute,[['160','D\u00e9fense 160 (maison)'],['160+contrat','D\u00e9fense 160 + contrat']])+'</label></div>';
-  if(type!=='rapide')h+='<h3>Coach \u2726</h3><label class="case-renonce"><input type="checkbox" id="chk-coach-table"'+((modif?net.coachTable:net.coachVoulu)?' checked':'')+(proActif()?'':' disabled')+'> <span>Autoriser le Coach \u00e0 cette table'+(proActif()?' (chacun l\u2019allume pour lui-m\u00eame)':' \u2014 r\u00e9serv\u00e9 aux tables d\u2019abonn\u00e9s')+'</span></label>';
-  h+='</fieldset>';
-  const lib={privee:'Valider et cr\u00e9er la table',ouverte:'Valider et pr\u00e9parer la table',rapide:revoir?'Enregistrer':'Valider et chercher une partie',modifier:'Enregistrer'}[type];
-  h+='<div class="menu-actions">'+(salon?'<button class="btn primaire" id="btn-valider-regles" onclick="validerReglesTable(\''+type+'\','+(revoir?'true':'false')+')">'+lib+'</button>':'')+'<button class="btn ghost" onclick="'+(modif?'ouvreEnLigne()':'ouvreEnLigne()')+'">\u2190 Retour</button></div></div>';
-  ouvre(h);
+  ouvreMenu(type,revoir);
 }
 function validerReglesTable(type,revoir){
   const chk=document.getElementById('chk-coach-table'),coach=!!(chk&&chk.checked&&proActif());
@@ -3791,7 +3798,7 @@ function majLobby(){
       <summary>Plus d'options \u2014 code de table choisi</summary>
       <h3>Partie priv\u00e9e avec un code choisi</h3>
       <label class="lbl-inp">Code (3 \u00e0 12 lettres ou chiffres, ex. JEUDI)<input id="inp-code-hote" class="inp-nom" maxlength="12" placeholder="al\u00e9atoire si vide" value="${net.codePerso||''}"></label>
-      <div class="menu-opts"><button class="btn ghost" onclick="net.dernierNom=${nom};net.codeVoulu=document.getElementById('inp-code-hote').value;ouvreReglesTable('privee')">Cr\u00e9er la table</button><button class="btn ghost" id="btn-regles-rapide" onclick="net.dernierNom=${nom};ouvreReglesTable('rapide',true)">R\u00e8gles de la partie rapide\u2026</button>${rouvrir}</div>
+      <div class="menu-opts"><button class="btn ghost" onclick="net.dernierNom=${nom};net.codeVoulu=document.getElementById('inp-code-hote').value;ouvreReglesTable('privee')">Cr\u00e9er la table</button><button class="btn ghost" id="btn-regles-rapide" onclick="net.dernierNom=${nom};ouvreReglesTable('rapide',true)">R\u00e9glages de la partie rapide\u2026</button>${rouvrir}</div>
       <p class="note">Version ${VER} \u00b7 Connexion directe entre navigateurs (WebRTC). Certains réseaux d'entreprise la bloquent ; testez d'abord en 4G/Wi-Fi domestique.</p>`;
   }
 }
@@ -4431,9 +4438,15 @@ function traiterAmiEnAttente(){
 // les réglages de joueur averti sont repliés par défaut ; on retient si le joueur les a ouverts
 function avanceOuvert(){try{return localStorage.getItem('bc.avance')==='1';}catch(e){return false;}}
 function noterAvance(o){try{localStorage.setItem('bc.avance',o?'1':'0');}catch(e){}}
-function ouvreMenu(){
-  if(net.mode==='invite'){ouvre(`<h2>Partie</h2><p>Vous êtes assis à une table en ligne : l'objectif, les noms et les systèmes sont réglés par l'hôte, et c'est lui qui lance les parties.</p>`);return;}
-  ouvre(`<h2>Partie</h2>
+function ouvreMenu(mode,revoir){
+  if(net.mode==='invite'){ouvre(`<h2>Partie</h2><p>Vous êtes assis à une table en ligne : l'objectif, les noms et les systèmes sont réglés par l'hôte, et c'est lui qui lance les parties.</p>${state&&state.reglesTxt?`<p class="note"><b>R\u00e8gles de la table :</b> ${esc(state.reglesTxt)}</p>`:''}`);return;}
+  const table=['privee','ouverte','rapide','modifier'].includes(mode)?mode:null;
+  const titreT={privee:'Partie priv\u00e9e \u2014 les r\u00e9glages',ouverte:'Partie ouverte \u2014 les r\u00e9glages',rapide:'Partie rapide \u2014 les r\u00e9glages',modifier:'R\u00e9glages de la table'}[table];
+  const introT=!table?'':table==='rapide'?(revoir?'Ces r\u00e9glages servent quand la partie rapide cr\u00e9e une table.':'R\u00e9glez-les une fois : ils serviront \u00e0 chaque partie rapide o\u00f9 vous cr\u00e9ez la table (si vous rejoignez la table d\u2019un autre joueur, ce sont ses r\u00e8gles). Modifiables ensuite dans \u00ab Plus d\u2019options \u00bb.')
+    :table==='modifier'?'Les changements valent pour vos invit\u00e9s d\u00e8s l\u2019enregistrement.':'Vos invit\u00e9s joueront avec ces r\u00e9glages ; ils leur sont affich\u00e9s en arrivant.';
+  const libV={privee:'Valider et cr\u00e9er la table',ouverte:'Valider et pr\u00e9parer la table',rapide:revoir?'Enregistrer':'Valider et chercher une partie',modifier:'Enregistrer'}[table];
+  const ABO=' \u2014 abonn\u00e9s uniquement';
+  ouvre(`<h2>${table?titreT:'Partie'}</h2>${table?`<p class="note">${introT}</p>`:''}<div id="regles-table">
 <h3>Objectif</h3>
 <label class="lbl-inp">Partie en<select id="sel-cible" class="inp-nom">${[1000,2000,3000].map(v=>`<option value="${v}" ${state.target===v?'selected':''}>${v} points</option>`).join('')}</select></label>
 <h3>Joueurs</h3>
@@ -4445,7 +4458,7 @@ function ouvreMenu(){
 </div>
 <h3>Niveau des IA</h3>
 <div class="noms-grid">
-${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id="sel-ia${q}" class="inp-nom">${['debutant','normal','expert'].map(n=>`<option value="${n}" ${niveauEffectif(q)===n?'selected':''}>${n==='debutant'?'Débutant':(n==='normal'?libelleNormal():libelleExpert())}</option>`).join('')}</select></label>`).join('')}
+${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id="sel-ia${q}" class="inp-nom">${['debutant','normal','expert'].map(n=>{const ok=n==='debutant'||!compteConnecte()||(n==='normal'?(normalAutorise()||niveauEffectif(q)==='normal'):(expertDisponible()||niveauEffectif(q)==='expert'));return `<option value="${n}" ${niveauEffectif(q)===n?'selected':''}${ok?'':' disabled'}>${n==='debutant'?'Débutant':(n==='normal'?libelleNormal():(ok?libelleExpert():'Expert \u2726'+ABO))}</option>`;}).join('')}</select></label>`).join('')}
 </div>
 <p class="note">✦ Le niveau Expert (simulation et calcul exact des fins de donne) fait partie de l'abonnement${proActif()?'.':(essaiEnCours()?' — ouvert pendant votre essai gratuit.':(bonusDispo('expert')?' — encore 1 partie test.':(compteConnecte()?' — sans abonnement, ces sièges jouent au niveau Normal.':' — essai gratuit de 5 parties avec un compte.')))}</p>
 <h3>Ambiance</h3>
@@ -4455,11 +4468,11 @@ ${[1,2,3].map(q=>`<label>${['','Est','Nord (partenaire)','Ouest'][q]}<select id=
 <label>Vitesse du jeu<select id="sel-vit" class="inp-nom">${[['lente','Lente'],['normale','Normale'],['rapide','Rapide']].map(x=>`<option value="${x[0]}" ${vitesseJeu===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
 <label>Taille du texte<select id="sel-txt" class="inp-nom">${[['normale','Normale'],['grande','Grande'],['tresgrande','Très grande']].map(x=>`<option value="${x[0]}" ${tailleTexte===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
 <label>Sons<select id="sel-son" class="inp-nom"><option value="on" ${sonOn?'selected':''}>Activés</option><option value="off" ${!sonOn?'selected':''}>Coupés</option></select></label>
-${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==='tapis'?'theme':ty}" class="inp-nom">${[[GRATUITS[ty],NOM_GRATUIT[ty]]].concat(CATALOGUE.filter(a=>a.type===ty&&possede(a.id)).map(a=>[a.val,a.nom])).map(x=>`<option value="${x[0]}" ${themeEffectif(ty)===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>`).join('')}
+${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==='tapis'?'theme':ty}" class="inp-nom">${[[GRATUITS[ty],NOM_GRATUIT[ty]]].concat(CATALOGUE.filter(a=>a.type===ty&&possede(a.id)).map(a=>[a.val,a.nom])).concat(ty==='tapis'&&!possede('tapis_photo')&&imagePayee()&&tapisImg?[['perso','Votre image']]:[]).map(x=>`<option value="${x[0]}" ${themeEffectif(ty)===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>`).join('')}
 </div>
 <div class="menu-opts"><button class="btn ghost" onclick="ouvreBoutique()">Boutique : tapis et cartes…</button></div>
-<div class="tapis-perso" style="${possede('tapis_photo')?'':'display:none'}">
-  <label class="lbl-inp">Tapis personnalisé — votre image<input type="file" accept="image/*" class="inp-nom" onchange="chargerImageTapis(this)"></label>
+<div id="bloc-tapis-achat">${htmlBlocTapis()}</div>
+<div class="tapis-perso" style="${tapisImg&&imagePayee()?'':'display:none'}">
   <label class="lbl-inp">Cadrage<select class="inp-nom" onchange="majTapis('mode',this.value)">${[['remplir','Remplir la table (recadre)'],['entier','Image entière (liseré visible)'],['largeur','Ajuster en largeur'],['hauteur','Ajuster en hauteur']].map(x=>`<option value="${x[0]}" ${tapisMode===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
   <div id="bloc-zoom" style="display:${(tapisMode==='largeur'||tapisMode==='hauteur')?'block':'none'}">
     <label class="lbl-inp">Zoom : <input type="range" min="40" max="300" value="${tapisZoom}" oninput="majTapis('zoom',this.value)" style="width:100%"></label>
@@ -4474,11 +4487,11 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 <details id="menu-avance" ${avanceOuvert()?'open':''} ontoggle="noterAvance(this.open)"><summary>Réglages avancés — annonces, appels, comptage</summary>
 <h3>Annonces</h3>
 <div class="noms-grid">
-<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysNous||SYS_DEFAUT)===x.id)?'selected':''} >${x.nom}${sysPermis(x.id)?'':' \u2726'}</option>`).join('')}</select></label>
-<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>`<option value="${x.id}" ${((state.sysEux||SYS_DEFAUT)===x.id)?'selected':''} >${x.nom}${sysPermis(x.id)?'':' \u2726'}</option>`).join('')}</select></label>
+<label>Votre camp (vous + Nord)<select id="sys-nous" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>{const ok=sysPermis(x.id)||(state.sysNous||SYS_DEFAUT)===x.id;return `<option value="${x.id}" ${((state.sysNous||SYS_DEFAUT)===x.id)?'selected':''}${ok?'':' disabled'}>${x.nom}${ok?'':' \u2726'+ABO}</option>`;}).join('')}</select></label>
+<label>Adversaires (Ouest + Est)<select id="sys-eux" class="inp-nom" onchange="majDescSys()">${Object.values(SYSTEMES).map(x=>{const ok=sysPermis(x.id)||(state.sysEux||SYS_DEFAUT)===x.id;return `<option value="${x.id}" ${((state.sysEux||SYS_DEFAUT)===x.id)?'selected':''}${ok?'':' disabled'}>${x.nom}${ok?'':' \u2726'+ABO}</option>`;}).join('')}</select></label>
 <label>Appels — nous<select id="sel-appel" class="inp-nom"><option value="indirect" ${modeAppelNous==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelNous==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
 <label>Appels — adversaires<select id="sel-appel-eux" class="inp-nom"><option value="indirect" ${modeAppelEux==='indirect'?'selected':''}>Indirect (couleur sœur)</option><option value="direct" ${modeAppelEux==='direct'?'selected':''}>Direct (la couleur voulue)</option></select></label>
-<label>Qualité des atouts exigée<select id="sel-qualite" class="inp-nom"${compteConnecte()?'':' disabled'}><option value="souple" ${regles.atouts!=='stricte'||!compteConnecte()?'selected':''}>Souple (recommandé)</option><option value="stricte" ${regles.atouts==='stricte'&&compteConnecte()?'selected':''}>Stricte</option></select></label>${compteConnecte()?'':'<p class="note" id="qualite-compte">\u2726 Choisir la qualit\u00e9 des atouts demande un <a onclick="ouvreCompte()">compte gratuit</a> ; sans compte, elle reste \u00ab souple \u00bb.</p>'}
+<label>Qualité des atouts exigée${compteConnecte()?'':' (avec un compte)'}<select id="sel-qualite" class="inp-nom"${compteConnecte()?'':' disabled'}><option value="souple" ${regles.atouts!=='stricte'||!compteConnecte()?'selected':''}>Souple (recommandé)</option><option value="stricte" ${regles.atouts==='stricte'&&compteConnecte()?'selected':''}>Stricte</option></select></label>${compteConnecte()?'':'<p class="note" id="qualite-compte">\u2726 Choisir la qualit\u00e9 des atouts demande un <a onclick="ouvreCompte()">compte gratuit</a> ; sans compte, elle reste \u00ab souple \u00bb.</p>'}
 <div class="note" style="grid-column:1/-1">${explicQualite()}</div>
 <label>Groupées/Dégroupées — réponses<select id="sel-grdg" class="inp-nom" onchange="majDescGrdg()"><option value="groupees" ${styleGrDg==='groupees'?'selected':''}>Groupées (force)</option><option value="degroupees" ${styleGrDg==='degroupees'?'selected':''}>Dégroupées (longueur)</option></select></label>
 <p id="desc-grdg" class="note" style="grid-column:1/-1">${descGrdg(styleGrDg)}</p>
@@ -4486,7 +4499,7 @@ ${['tapis','dos','face'].map(ty=>`<label>${TITRE_TYPE[ty]}<select id="sel-${ty==
 ${proActif()?'':'<p class="note">Le système <b>Classique</b> est celui de tous. Les autres systèmes et la création d\'un système personnel sont réservés aux abonnés. <a onclick="ouvreDeblocage(\'Systèmes d\\\'annonces\')">En savoir plus</a></p>'}<p id="desc-sys" class="note"><b>Votre camp — ${esc((SYSTEMES[state.sysNous||SYS_DEFAUT]||{}).nom)} :</b> ${resumeSysteme(state.sysNous||SYS_DEFAUT)}${(state.sysEux||SYS_DEFAUT)!==(state.sysNous||SYS_DEFAUT)?'<br><b>Adversaires — '+esc((SYSTEMES[state.sysEux]||{}).nom)+' :</b> '+resumeSysteme(state.sysEux):''}</p><p class="note"><a href="#" style="color:#e7d3a0" onclick="event.preventDefault();majDescSys();document.getElementById('desc-cat').hidden=!document.getElementById('desc-cat').hidden">Voir tous les systèmes</a></p><div id="desc-cat" hidden>${Object.values(SYSTEMES).map(x=>'<details class="cat-sys"><summary><b>'+esc(x.nom)+'</b><br><span class="note">'+resumeSysteme(x.id)+'</span></summary>'+memoSysteme(x.id)+'</details>').join('')}</div>
 <h3>Calcul</h3>
 <div class="noms-grid">
-<label>Calcul de l'IA<select id="sel-prof" class="inp-nom"><option value="5" ${MCX.profond5?'selected':''}>Approfondi (5 derniers plis)</option><option value="4" ${!MCX.profond5?'selected':''}>Rapide (4 derniers plis)</option></select></label>
+<label>Calcul de l'IA Expert${expertDisponible()?'':ABO}<select id="sel-prof" class="inp-nom"${expertDisponible()?'':' disabled'}><option value="5" ${MCX.profond5?'selected':''}>Approfondi (5 derniers plis)</option><option value="4" ${!MCX.profond5?'selected':''}>Rapide (4 derniers plis)</option></select></label>
 </div>
 <h3>Comptage (hors contre)</h3>
 <div class="noms-grid">
@@ -4499,11 +4512,14 @@ ${proActif()?'':'<p class="note">Le système <b>Classique</b> est celui de tous.
 <p class="note">Ces options s'appliquent aux donnes non contrées ; contré/surcontré reste au barème ×2/×4. La belote suit toujours la règle « consommée si elle remplit le contrat ». L'ordinateur tient compte du barème choisi.</p>
 </details>
 <div class="menu-actions">
+${table&&table!=='rapide'?`<h3>Coach \u2726</h3><label class="case-renonce"><input type="checkbox" id="chk-coach-table"${((table==='modifier'?net.coachTable:net.coachVoulu)&&proActif())?' checked':''}${proActif()?'':' disabled'}> <span>Autoriser le Coach \u00e0 cette table${proActif()?' (chacun l\u2019allume pour lui-m\u00eame)':ABO}</span></label>`:''}
+</div>
+${table?`<div class="menu-actions"><button class="btn primaire" id="btn-valider-regles" onclick="validerReglesTable('${table}',${revoir?'true':'false'})">${libV}</button><button class="btn ghost" onclick="ouvreEnLigne()">\u2190 Retour</button></div>`:`<div class="menu-actions">
 <button class="btn ghost" onclick="appliquerNoms();ferme()">Enregistrer</button>
 <button class="btn primaire" onclick="lancerNouvelle()">Nouvelle partie</button>
 <button class="btn ghost" onclick="lanceDemo()">Donne commentée</button>
 </div>
-<p class="note">« Enregistrer » applique tous les réglages à la partie en cours · « Nouvelle partie » les applique et redistribue. En ligne (hôte), les invités reçoivent le tout automatiquement.</p>`);
+<p class="note">« Enregistrer » applique tous les réglages à la partie en cours · « Nouvelle partie » les applique et redistribue. En ligne (hôte), les invités reçoivent le tout automatiquement.</p>`}`);
 }
 function lanceDemo(){
   if(!accesCoach('Donne comment\u00e9e',lanceDemo))return;
@@ -4703,7 +4719,8 @@ function ouvreDeblocage(fonction){
    réinstallation, nouveau téléphone. */
 const SKU_COACH='coach';
 const PRIX_COACH_INDICATIF='5,99 €';
-const SKU_COACH_AN='coach_an',PRIX_AN_INDICATIF='19,99 €';     // formule annuelle (v146)
+const SKU_COACH_AN='coach_an',PRIX_AN_INDICATIF='19,99 €';
+const SKU_IMAGE='tapis_image';     // tapis personnalisé : 3 € par nouvelle image, réservé aux abonnés (v149)     // formule annuelle (v146)
 function estAboSku(sku){return sku===SKU_COACH||sku===SKU_COACH_AN;}
 // prix affichés de l'abonnement ; l'annuel n'est proposé dans l'appli Android que si Google Play le connaît
 function annuelDispo(){return !appliAndroid||!!prixStore[SKU_COACH_AN];}
@@ -4801,6 +4818,7 @@ function possede(id){
 }
 function autorise(type,val){
   if(val===GRATUITS[type])return true;
+  if(type==='tapis'&&val==='perso'&&imagePayee())return true;   // image de tapis payée (v149) : elle reste, même sans abonnement
   const a=articlePour(type,val);return !!a&&possede(a.id);
 }
 function themeChoisi(type){return type==='tapis'?themeTapis:(type==='dos'?themeDos:themeFace);}
@@ -4819,7 +4837,7 @@ function chargerPrix(){
   if(prixDemandes)return;prixDemandes=true;
   serviceAchats().then(function(svc){
     if(!svc||typeof svc.getDetails!=='function')return;
-    return svc.getDetails([SKU_COACH,SKU_COACH_AN].concat(CATALOGUE.map(function(a){return a.id;}))).then(function(liste){
+    return svc.getDetails([SKU_COACH,SKU_COACH_AN,SKU_IMAGE].concat(CATALOGUE.map(function(a){return a.id;}))).then(function(liste){
       (liste||[]).forEach(function(d){try{prixStore[d.itemId]=new Intl.NumberFormat('fr-FR',{style:'currency',currency:d.price.currency}).format(+d.price.value);}catch(e){}});
       if(document.getElementById('boutique'))ouvreBoutique();
     });
@@ -4837,6 +4855,7 @@ function confirmerAchat(sku,jeton){
     .catch(function(){return {etat:'injoignable',expire:0};});
 }
 function accorder(sku,confirme,expire){
+  if(sku===SKU_IMAGE){lireDroitsCompte().then(function(){majBlocTapis();}).catch(function(){});return;}
   if(estAboSku(sku)){
     if(PRO.actif&&PRO.source==='famille')return;       // accès famille : rien à changer
     PRO.actif=true;PRO.source='play';PRO.confirme=!!confirme;
@@ -4851,13 +4870,13 @@ function accorder(sku,confirme,expire){
 /* ===== PAIEMENT SUR LE SITE (Stripe Checkout) — jamais proposé dans l'appli Android ===== */
 const URL_STRIPE='/.netlify/functions/stripe';
 function stripeAppel(action,extra){return jetonCompte().then(function(t){if(!t)throw new Error('connexion');return fetch(URL_STRIPE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action,idToken:t},extra||{}))});}).then(function(r){return r.json().catch(function(){return {ok:false};});});}
-function nomAchat(sku){if(sku===SKU_COACH)return 'Abonnement de 3 mois \u2014 jeu en ligne, Coach et niveau Expert';if(sku===SKU_COACH_AN)return 'Abonnement d\u2019un an \u2014 jeu en ligne, Coach et niveau Expert';const a=CATALOGUE.find(function(x){return x.id===sku;});return a?a.nom:sku;}
-function prixWeb(sku){return sku===SKU_COACH_AN?PRIX_AN_INDICATIF:sku===SKU_COACH?PRIX_COACH_INDICATIF:/^(pack_|sysachat_|syslibre_)/.test(sku)?'4,99 \u20ac':'1,99 \u20ac';}
+function nomAchat(sku){if(sku===SKU_IMAGE)return 'Tapis personnalis\u00e9 \u2014 une image (abonn\u00e9s)';if(sku===SKU_COACH)return 'Abonnement de 3 mois \u2014 jeu en ligne, Coach et niveau Expert';if(sku===SKU_COACH_AN)return 'Abonnement d\u2019un an \u2014 jeu en ligne, Coach et niveau Expert';const a=CATALOGUE.find(function(x){return x.id===sku;});return a?a.nom:sku;}
+function prixWeb(sku){return sku===SKU_IMAGE?'3,00 \u20ac':sku===SKU_COACH_AN?PRIX_AN_INDICATIF:sku===SKU_COACH?PRIX_COACH_INDICATIF:/^(pack_|sysachat_|syslibre_)/.test(sku)?'4,99 \u20ac':'1,99 \u20ac';}
 function moisAn(){const v=parseFloat(String(prixStore[SKU_COACH_AN]||PRIX_AN_INDICATIF).replace(/[^0-9,.]/g,'').replace(',','.'))||19.99;return (Math.floor(v/12*100)/100).toFixed(2).replace('.',',')+' \u20ac';}
 function ouvreAchatWeb(sku){
   if(appliAndroid)return;
   if(!compteConnecte()){ouvre('<h2>Achat sur le site</h2><p>Connectez-vous d\'abord : votre achat sera rattaché à votre compte et vous suivra sur tous vos appareils, y compris l\'appli Android.</p><div class="menu-opts"><button class="btn primaire" onclick="ouvreCompte()">Se connecter</button><button class="btn ghost" onclick="ferme()">Annuler</button></div>');return;}
-  ouvre('<h2>Achat sur le site</h2><p><b>'+esc(nomAchat(sku))+'</b> \u2014 <b>'+prixWeb(sku)+'</b>'+(sku===SKU_COACH?' tous les 3 mois, renouvelé automatiquement, résiliable à tout moment':sku===SKU_COACH_AN?' par an, renouvelé automatiquement chaque année, résiliable à tout moment':', une fois pour toutes')+'.</p><p class="note">Prix net : TVA non applicable, art. 293 B du CGI.</p>'
+  ouvre('<h2>Achat sur le site</h2><p><b>'+esc(nomAchat(sku))+'</b> \u2014 <b>'+prixWeb(sku)+'</b>'+(sku===SKU_IMAGE?' pour une nouvelle image de tapis':sku===SKU_COACH?' tous les 3 mois, renouvelé automatiquement, résiliable à tout moment':sku===SKU_COACH_AN?' par an, renouvelé automatiquement chaque année, résiliable à tout moment':', une fois pour toutes')+'.</p><p class="note">Prix net : TVA non applicable, art. 293 B du CGI.</p>'
     +'<p class="note">Paiement par carte sur la page sécurisée de notre prestataire <b>Stripe</b> : le jeu ne voit jamais vos coordonnées bancaires.</p>'
     +'<label class="case-renonce"><input type="checkbox" id="chk-renonce"> Je demande l\'accès immédiat au contenu et je renonce à mon droit de rétractation de 14 jours.</label>'
     +'<p class="note">Voir les <a href="conditions.html" target="_blank" rel="noopener">conditions d\'utilisation et de vente</a>.</p>'
@@ -5092,6 +5111,7 @@ function droitsPropres(d){
   if(!d||typeof d!=='object')return null;
   return {famille:d.famille===true,offertExpire:+d.offertExpire>0?+d.offertExpire:0,coachExpire:+d.coachExpire>0?+d.coachExpire:0,stripeExpire:+d.stripeExpire>0?+d.stripeExpire:0,stripeAbo:typeof d.stripeAbo==='string'&&!!d.stripeAbo,stripeClient:typeof d.stripeClient==='string'&&!!d.stripeClient,ligne:Math.max(0,parseInt(d.ligne,10)||0),
     articles:Array.isArray(d.articles)?d.articles.filter(function(x){return typeof x==='string'&&CATALOGUE.some(function(a){return a.id===x;});}):[],
+    creditsImage:Math.max(0,parseInt(d.creditsImage,10)||0),
     normales:Array.isArray(d.normales)?d.normales.map(Number).filter(function(x){return x>0;}).slice(-10):[],normalesCles:Array.isArray(d.normalesCles)?d.normalesCles.map(String).slice(-10):[]};
 }
 function compteActif(){const c=PRO.compte;if(!c)return false;const t=Date.now();return c.famille===true||c.offertExpire>t||(c.coachExpire>0&&t<c.coachExpire+GRACE_HORS_LIGNE)||(c.stripeExpire>0&&t<c.stripeExpire+GRACE_HORS_LIGNE);}
@@ -5411,7 +5431,8 @@ function ouvreBoutique(){
   };
   const section=function(type,couleurGratuit){
     return '<h3>'+TITRE_TYPE[type]+'</h3><ul class="bq-liste">'+ligne(type,GRATUITS[type],NOM_GRATUIT[type]+' <span class="note">(inclus)</span>',couleurGratuit,'')+
-      CATALOGUE.filter(function(a){return a.type===type&&!a.theme;}).map(function(a){return ligne(type,a.val,a.nom,a.c,a.id);}).join('')+'</ul>';
+      CATALOGUE.filter(function(a){return a.type===type&&!a.theme&&(a.id!=='tapis_photo'||possede('tapis_photo'));}).map(function(a){return ligne(type,a.val,a.nom,a.c,a.id);}).join('')
+      +(type==='tapis'?'<li><span class="bq-pastille" style="background:linear-gradient(135deg,#7a5c2e,#2e5c7a)"></span><span class="bq-nom">Votre image en tapis <span class="note">(abonn\u00e9s \u00b7 3 \u20ac l\u2019image)</span></span><span class="bq-act"><button class="btn mini'+(proActif()?' bq-achat':'')+'" id="bq-tapis-image" onclick="'+(proActif()?'ferme();ouvreMenu();setTimeout(function(){const b=document.getElementById(\'bloc-tapis-achat\');if(b)b.scrollIntoView();},50)':'ouvreDeblocage(\'Tapis personnalis\u00e9\')')+'">'+(proActif()?'Personnaliser':'Abonn\u00e9s uniquement')+'</button></span></li>':'')+'</ul>';
   };
   const blocTheme=function(t){
     const tout=PIECES.every(function(p){return autorise(p,t.cle);});

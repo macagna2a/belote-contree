@@ -254,6 +254,15 @@ exports.handler = async (event) => {
       await G.ecrireDoc(acces, 'systemes', joueur.uid, { liste: propre, supprimes, maj: Date.now() });
       return G.rep(200, { ok: true });
     }
+    // tapis personnalisé (v149) : poser une nouvelle image consomme une image payée ; réservé aux abonnés
+    if (corps.action === 'image-tapis') {
+      const d = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid)), t = Date.now();
+      if (!aboActif(d, t)) return G.rep(200, { ok: false, abonnement: true, message: 'Le tapis personnalisé est réservé aux abonnés.' });
+      if (d.creditsImage < 1) return G.rep(200, { ok: false, credits: 0, message: 'Achetez une image (3 €) pour personnaliser le tapis.' });
+      d.creditsImage -= 1;
+      await G.ecrireDoc(acces, 'droits', joueur.uid, d);
+      return G.rep(200, { ok: true, credits: d.creditsImage });
+    }
     if (corps.action === 'normale') {
       const droits = G.normaliserDroits(await G.lireDoc(acces, 'droits', joueur.uid));
       const t = Date.now();

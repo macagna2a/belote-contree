@@ -193,6 +193,7 @@ function normaliserDroits(d) {
   v.ligneCle = typeof d.ligneCle === 'string' ? d.ligneCle.slice(0, 48) : '';
   // niveau Normal sans abonnement : parties des dernières heures (heure, clé de la partie), 10 au plus
   if (Array.isArray(d.normales)) { const cl = Array.isArray(d.normalesCles) ? d.normalesCles : []; d.normales.forEach((t, i) => { if (Number(t) > 0) { v.normales.push(Number(t)); v.normalesCles.push(String(cl[i] || '').slice(0, 48)); } }); v.normales = v.normales.slice(-10); v.normalesCles = v.normalesCles.slice(-10); }
+  v.creditsImage = Math.max(0, Math.min(100, parseInt(d.creditsImage, 10) || 0));   // tapis personnalisé : images payées pas encore posées (v149)
   v.articles = Array.isArray(d.articles) ? d.articles.filter((x) => typeof x === 'string').slice(0, 200) : [];
   if (d.codes && typeof d.codes === 'object') for (const k of Object.keys(d.codes)) v.codes[k] = Number(d.codes[k]) || 0;
   return v;
