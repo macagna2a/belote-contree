@@ -617,7 +617,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v148"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v148</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v149"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v149</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn cache" id="btn-notifs" onclick="ouvreNotifs()" aria-label="Notifications" title="Notifications">🔔<span id="notif-nb" class="notif-nb cache">0</span></button>
@@ -2963,7 +2963,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v148';
+const VER='v149';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -3916,7 +3916,7 @@ function ouvreAccueil(garderFenetre){
      '</div>'+carte('fermeAccueil();lancerPartieCoachee()','\ud83c\udf93','Partie coach\u00e9e','Le Coach vous conseille \u00e0 chaque annonce et chaque carte, et analyse vos coups')+'<div class="acc-duo">'+
      carte('fermeAccueil();ouvreQuiz()','?','Quiz d\'annonces','Des mains \u00e0 annoncer, corrig\u00e9es')+
      carte('fermeAccueil();lanceDemo()','\u2726','Donne comment\u00e9e','Une donne expliqu\u00e9e pas \u00e0 pas')+'</div>';
-  h+='<div class="acc-groupe">Et aussi</div><div class="acc-duo">'+
+  h+='<div class="acc-groupe">Et aussi</div>'+carte('fermeAccueil();ouvreAnnonces()','\u2660\ufe0e\u2665\ufe0e','Syst\u00e8mes d\'annonces','Choisir, comparer ou cr\u00e9er votre syst\u00e8me d\u2019ench\u00e8res')+'<div class="acc-duo">'+
      carte('fermeAccueil();ouvreBoutique()','\u2666','Boutique','Th\u00e8mes, tapis, cartes, abonnement')+
      carte('fermeAccueil();ouvreRegles()','\u2663','R\u00e8gles','Le jeu et le d\u00e9compte')+'</div><div class="acc-duo">'+
      carte('fermeAccueil();ouvreAmis()','\u263a','Mes amis',(AMIS.demandes&&AMIS.demandes.length)?('<b>'+pluriel(AMIS.demandes.length,'demande')+' d\u2019ami \u00e0 accepter</b>'):'Les ajouter, les inviter \u00e0 jouer')+
@@ -3924,7 +3924,7 @@ function ouvreAccueil(garderFenetre){
   let prog='';
   try{const st=JSON.parse(localStorage.getItem('bc.stats')||'{}');
     if(st.donnes){prog='<div class="acc-prog">'+(st.parties?('<span><b>'+(st.gagnees||0)+'</b> partie'+((st.gagnees||0)>1?'s':'')+' gagn\u00e9e'+((st.gagnees||0)>1?'s':'')+' sur '+st.parties+'</span>'):'')+'<span><b>'+st.donnes+'</b> donne'+(st.donnes>1?'s':'')+' jou\u00e9e'+(st.donnes>1?'s':'')+'</span>'+(st.capots?'<span><b>'+st.capots+'</b> capot'+(st.capots>1?'s':'')+'</span>':'')+'</div>';}}catch(e){}
-  h+=prog+'<div class="acc-pied"><a id="acc-guide" href="guide.html" target="_blank" rel="noopener">Mode d\'emploi et FAQ</a> \u00b7 <a id="acc-avis" onclick="donnerAvis()">Donner mon avis</a> \u00b7 <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a> \u00b7 <a href="conditions.html" target="_blank" rel="noopener">Conditions</a> \u00b7 <a href="mentions-legales.html" target="_blank" rel="noopener">Mentions l\u00e9gales</a></div><div class="acc-pied"><a onclick="fermeAccueil();ouvreAnnonces()">Syst\u00e8mes d\'annonces</a> \u00b7 <a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
+  h+=prog+'<div class="acc-pied"><a id="acc-avis" onclick="donnerAvis()">Donner mon avis</a> \u00b7 <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialit\u00e9</a> \u00b7 <a href="conditions.html" target="_blank" rel="noopener">Conditions</a> \u00b7 <a href="mentions-legales.html" target="_blank" rel="noopener">Mentions l\u00e9gales</a></div><div class="acc-pied"><a onclick="ouvreBienvenue(1)">Revoir la pr\u00e9sentation</a>'+(appliAndroid?'':' \u00b7 <a id="acc-code" onclick="fermeAccueil();ouvreCode()">J\'ai un code</a>')+' \u00b7 <span>'+VER+'</span></div></div>';
   a.innerHTML=h;a.classList.remove('cache');
   if(!garderFenetre&&!enTable&&finEssaiAMontrer()&&!(state&&state.pid&&partieComptee(state.pid)&&state.phase!=='fin')){ouvreFinEssai();return;}
   // l'invitation au compte vient après la première donne jouée, pas avant

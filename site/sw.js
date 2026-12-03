@@ -1,4 +1,4 @@
-const CACHE='bc-v148';
+const CACHE='bc-v149';
 const FICHIERS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./confidentialite.html','./supprimer-compte.html','./conditions.html','./guide.html','./mentions-legales.html','./guide/01-bienvenue.jpg','./guide/02-accueil.jpg','./guide/03-menu-partie.jpg','./guide/04-reglages-avances.jpg','./guide/05-encheres-couleur.jpg','./guide/06-encheres-valeur.jpg','./guide/07-jouer-coach.jpg','./guide/08-resultat.jpg','./guide/09-historique.jpg','./guide/10-quiz.jpg','./guide/11-donne-commentee.jpg','./guide/12-boutique.jpg','./guide/13-abonnement.jpg','./guide/14-donne-du-jour.jpg','./guide/15-compte.jpg','./guide/16-connexion.jpg','./guide/17-lien-email.jpg','./guide/18-en-ligne.jpg','./guide/19-table-amis.jpg','./guide/20-partie-en-ligne.jpg','./guide/21-joueurs-table.jpg'];
 // cache:'reload' : une nouvelle version prend des fichiers frais, jamais une copie gardée par le navigateur
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FICHIERS.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()));});
