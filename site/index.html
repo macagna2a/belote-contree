@@ -56,6 +56,8 @@ button{font-family:inherit}.cache{display:none !important}
 .siege.actif.preneur .nom::after{color:#5a3f18}
 .jeton{display:none;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#3a2a10;background:radial-gradient(circle at 35% 30%,#f2e3b6,var(--laiton) 60%,var(--laiton-fonce));box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.28);flex:0 0 auto;cursor:default}
 .siege.donneur .jeton{display:flex}
+/* v147 : Sud dans le coin bas gauche du tapis, au-dessus de la main — son nom et le jeton du donneur restaient cachés sous les cartes */
+#table{position:relative}#table>#s0.siege.sud{position:absolute;left:12px;right:auto;top:auto;bottom:10px;margin:0;align-self:auto;justify-self:auto;grid-area:auto;transform:none;z-index:6}
 .bulle{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,6px) scale(.9);background:var(--creme);color:#20180f;font-weight:700;font-size:13px;padding:6px 11px;border-radius:10px;white-space:nowrap;opacity:0;pointer-events:none;transition:.18s;box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:5}
 .bulle::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--creme)}
 .bulle.show{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -568,7 +570,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
   .marque .ver{display:none}
   .entete-actions{flex-wrap:nowrap;overflow:visible}
   .entete-actions .enteteBtn{display:none}
-  .entete-actions #btn-accueil,.entete-actions #btn-plus,.entete-actions #btn-notifs{display:inline-block;white-space:nowrap}
+  .entete-actions #btn-accueil,.entete-actions #btn-plus,.entete-actions #btn-notifs,.entete-actions #btn-son{display:inline-block;white-space:nowrap}
   .entete-actions #btn-notifs.cache{display:none}
   .entete-actions{flex:0 0 auto}
 }
@@ -596,6 +598,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 .lbl-case{display:flex;gap:10px;align-items:center;margin:6px 0 10px;font-size:14px;cursor:pointer}.lbl-case input{width:18px;height:18px;flex:0 0 auto}
 .lobby-choix{display:grid;gap:10px;margin:10px 0}.lobby-choix .acc-carte{width:100%}.lobby-code{cursor:default}.lobby-code-l{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.lobby-code-l .inp-nom{flex:1 1 120px;min-width:0;width:auto;margin:0}.lobby-code-l .btn{flex:0 0 auto}
 .lobby-titre{margin:14px 0 2px;font-size:15px;letter-spacing:.04em;text-transform:uppercase;opacity:.85}.lobby-invit{border:2px solid #e8b04a;background:rgba(232,176,74,.12)}.lien-mini{text-decoration:underline;cursor:pointer}#lobby-ouvertes .ouv-liste{margin:6px 0;padding:0}
+#btn-son{padding-left:10px;padding-right:10px}#btn-son.son-coupe{opacity:.75}
 #btn-notifs{position:relative;padding-left:10px;padding-right:10px}#btn-notifs.sonne{border-color:#e8b04a;background:rgba(232,176,74,.18);animation:cloche 1.6s ease-in-out 3}
 .notif-nb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d9443a;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
 @keyframes cloche{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(10deg)}30%{transform:rotate(-6deg)}40%{transform:rotate(0)}}
@@ -614,10 +617,11 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v146"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v146</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v147"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v147</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn cache" id="btn-notifs" onclick="ouvreNotifs()" aria-label="Notifications" title="Notifications">🔔<span id="notif-nb" class="notif-nb cache">0</span></button>
+    <button class="enteteBtn" id="btn-son" onclick="basculerSon()" aria-label="Couper le son" title="Couper le son">🔊</button>
     <button class="enteteBtn" id="btn-accueil" onclick="ouvreAccueil()">⌂ Accueil</button>
     <button class="enteteBtn" id="btn-ligne">En ligne</button>
     <button class="enteteBtn" id="btn-appr">Apprentissage : off</button>
@@ -1380,6 +1384,10 @@ function iaEntame(p){
     if(preneur&&trumps.length>=3)return{card:trumps[trumps.length-1],raison:'faites tomber les gros atouts'};
     if(!preneur)return{card:trumps[trumps.length-1],raison:'atout vers votre preneur'};
   }
+  // v147 : notre camp tient l'atout (enchères) et l'adversaire en a peut-être encore un : on refait un tour d'atout avec
+  // un petit — le partenaire prend avec son maître et le dernier atout adverse tombe (ou la main revient au partenaire)
+  if(attaquant&&trumps.length&&oppT&&!state.voids[(p+2)%4][a]&&(maitreAtoutSur(p)||state.auction.some(b=>b.player===(p+2)%4&&b.suit===a))&&(typeof BANC_JEU==='undefined'||BANC_JEU(p)))
+    return{card:trumps[trumps.length-1],raison:'refaites un tour d\'atout — votre partenaire a de l\'atout : le dernier atout adverse tombe, ou la main lui revient'};
   if(trumps.length&&oppT&&estMaitre(trumps[0],a,hand)&&(hors.length===0||hand.length<=3))
     return{card:trumps[0],raison:'tirez votre atout maître — vous promouvez les suivants'};
   const maitres=hors.filter(c=>maitreEquipe(c,p)).sort((x,y)=>cardValue(y,a)-cardValue(x,a));
@@ -2205,7 +2213,7 @@ function appliquerNoms(){for(let p=0;p<4;p++){const el=document.getElementById('
   const sbd=document.getElementById('sel-beldef');if(sbd)regles.beloteDef=(sbd.value!=='non');
   const sc2=document.getElementById('sel-chute');if(sc2&&['160','160+contrat'].includes(sc2.value))regles.chute=sc2.value;
   const sp=document.getElementById('sel-prof');if(sp)MCX.profond5=(sp.value==='5');
-  const ss=document.getElementById('sel-son');if(ss)sonOn=(ss.value==='on');
+  const ss=document.getElementById('sel-son');if(ss)sonOn=(ss.value==='on');majBoutonSon();
   const s4=document.getElementById('sel-c4');if(s4)quatreCouleurs=(s4.value==='on');
   const sg2=document.getElementById('sel-gc');if(sg2)grandesCartes=(sg2.value==='on');
   const sv=document.getElementById('sel-vit');if(sv&&['lente','normale','rapide'].includes(sv.value))vitesseJeu=sv.value;
@@ -2955,7 +2963,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v146';
+const VER='v147';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
@@ -2979,6 +2987,7 @@ function chargerPrefs(){
     if(typeof p.montrerInterp==='boolean')montrerInterp=p.montrerInterp;
     if(p.regles){if(['contrat','total'].includes(p.regles.reussi))regles.reussi=p.regles.reussi;if(['souple','stricte'].includes(p.regles.atouts))regles.atouts=p.regles.atouts;if(typeof p.regles.defMarque==='boolean')regles.defMarque=p.regles.defMarque;if(typeof p.regles.contreBloque==='boolean')regles.contreBloque=p.regles.contreBloque;if(typeof p.regles.beloteDef==='boolean')regles.beloteDef=p.regles.beloteDef;if(['160','160+contrat'].includes(p.regles.chute))regles.chute=p.regles.chute;}
     if(typeof p.sonOn==='boolean')sonOn=p.sonOn;
+    setTimeout(majBoutonSon,0);
     quatreCouleurs=(p.quatreCouleurs===true);grandesCartes=(p.grandesCartes===true);appliquerConfort();
     if(['lente','normale','rapide'].includes(p.vitesseJeu))vitesseJeu=p.vitesseJeu;if(['normale','grande','tresgrande'].includes(p.tailleTexte))tailleTexte=p.tailleTexte;appliquerVitesse();appliquerTexte();
     if(typeof p.profond5==='boolean')MCX.profond5=p.profond5;
@@ -3334,6 +3343,9 @@ function son(type){
     else if(type==='chat'){o.type='sine';o.frequency.setValueAtTime(880,t);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.start(t);o.stop(t+.1);}
   }catch(e){}
 }
+// bouton du son dans la barre du haut (v147) : un toucher coupe ou remet les sons, le choix est gardé
+function majBoutonSon(){try{const b=document.getElementById('btn-son');if(!b)return;b.textContent=sonOn?'\ud83d\udd0a':'\ud83d\udd07';b.title=sonOn?'Couper le son':'Remettre le son';b.setAttribute('aria-label',b.title);b.classList.toggle('son-coupe',!sonOn);}catch(e){}}
+function basculerSon(){sonOn=!sonOn;try{sauverPrefs();}catch(e){}majBoutonSon();if(sonOn)son('carte');try{const ss=document.getElementById('sel-son');if(ss)ss.value=sonOn?'on':'off';}catch(e){}}
 function vibre(ms){try{if(typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 function appliquerTheme(){
   try{
