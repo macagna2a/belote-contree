@@ -617,7 +617,7 @@ body.th-indigo{--laiton:#b9bed0;--laiton-clair:#dee1eb}
 </head>
 <body>
 <header id="enseigne">
-  <div class="marque" title="Version v149"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v149</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
+  <div class="marque" title="Version v150"><span class="s n">♠</span> Belote <em>Contrée</em> <span class="s r">♥</span> <span class="ver">v150</span> <span class="ver" id="etat-hl" title="État du mode hors ligne">…</span>
     <button id="badge-pro" class="badge-pro" onclick="ouvreBoutique()" title="Boutique">Coach</button></div>
   <div class="entete-actions">
     <button class="enteteBtn cache" id="btn-notifs" onclick="ouvreNotifs()" aria-label="Notifications" title="Notifications">🔔<span id="notif-nb" class="notif-nb cache">0</span></button>
@@ -953,6 +953,8 @@ function clOpening(hand){
 }
 function clResponse(hand,open){
   const S=open.suit,as=outsideAces(hand,S).length;
+  // v150 : le Valet (ou le 9) d'atout avec au moins un autre atout se montre aussi au partenaire : +20 / +10, plus les As
+  if(trumpsOf(hand,S).length>=2&&(has(hand,S,'V')||has(hand,S,'9'))&&(typeof BANC_JEU==='undefined'||BANC_JEU(CTXO&&CTXO.p!=null?CTXO.p:0))){const r=reponseLibre(hand,open);if(r)return r;}
   if(as>=1&&trumpsOf(hand,S).length>=2)return{value:Math.min(160,bidRank(open.value)+10*as),suit:S,detail:`${as} As`};
   return null;
 }
@@ -1206,7 +1208,7 @@ function majDescGrdg(){const e=document.getElementById('desc-grdg'),v=(document.
 function majDescSys(){const el=document.getElementById('desc-sys');if(!el)return;const a=(document.getElementById('sys-nous')||{}).value||SYS_DEFAUT,b=(document.getElementById('sys-eux')||{}).value||SYS_DEFAUT;
   el.innerHTML='<b>Votre camp — '+esc((SYSTEMES[a]||{}).nom||'')+' :</b> '+resumeSysteme(a)+(b!==a?'<br><b>Adversaires — '+esc((SYSTEMES[b]||{}).nom||'')+' :</b> '+resumeSysteme(b):'');}
 const MEMO_SYS={get groupees(){return this.grdg;},get degroupees(){return this.grdg;},
-  classique:'<p class="note"><b>Classique :</b> 80 \u2248 4 lev\u00e9es \u00b7 90 = 3 atouts dont le couple V/9 \u00b7 100 = ma\u00eetre (4 atouts) \u00b7 110 = ma\u00eetre + une coupe \u00b7 120 = 2 fausses cartes \u00b7 130 = 1 fausse carte. Surench\u00e8re sur l\'adversaire : +10 \u2248 couple, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. R\u00e9ponse du partenaire : +10 par As.</p>',
+  classique:'<p class="note"><b>Classique :</b> 80 \u2248 4 lev\u00e9es \u00b7 90 = 3 atouts dont le couple V/9 \u00b7 100 = ma\u00eetre (4 atouts) \u00b7 110 = ma\u00eetre + une coupe \u00b7 120 = 2 fausses cartes \u00b7 130 = 1 fausse carte. Surench\u00e8re sur l\'adversaire : +10 \u2248 couple, +20 = 4 atouts dont couple, +30 = ma\u00eetre, +40 = ma\u00eetre + coupe. R\u00e9ponse du partenaire : +20 le Valet d\u2019atout, +10 le 9 (avec au moins un autre atout), +10 par As.</p>',
   das:'<p class="note"><b>80, 2 As :</b> 80 = au moins 2 As, pas ma\u00eetre \u2014 on cherche l\'atout (r\u00e9ponses : +10 le 9, +20 le Valet, +30 les deux, ou changement avec Valet 3\u1d49 / 4 atouts dont le 9) \u00b7 100 = ma\u00eetre 5 plis \u00b7 110 = +As +coupe \u00b7 120 = bicolore fort (r\u00e9ponse si 3 As ou soutien atout) \u00b7 130 = on cherche un pli (r\u00e9ponse = nombre d\'As) \u00b7 90 = tout le reste. R\u00e9ponses aux 100+ : +10 par As, puis 2\u1d49 tour +10 par 10 couvert.</p>',
   petitjeu:'<p class="note"><b>Petit jeu :</b> 80 = V ou 9 (l\'autre manque) + 2 atouts \u2014 r\u00e9ponse +10 <i>uniquement</i> avec la carte manquante (+10 par As en plus) \u00b7 90 = V+9+atout+pli ma\u00eetre \u00b7 100 = V+9+2 atouts+As \u00b7 110 = le \u00ab 34 \u00bb + 2 atouts + 2 As \u00b7 120 = bicolore (r\u00e9ponse +10 si TOUS les As ext\u00e9rieurs) \u00b7 130 = proche capot.</p>',
   grdg:'<p class="note"><b>Group\u00e9es / D\u00e9group\u00e9es</b> (style de r\u00e9ponses r\u00e9glable dans \u00ab Partie \u00bb) \u2014 <b>group\u00e9es</b> : +10 si V ou 9 \u00b7 +20 si V/9 + un As \u00b7 +30 si V/9 + deux As ou As + coupe. <b>D\u00e9group\u00e9es</b> : +10 = V sec, 9 second ou As 3\u1d49 (seulement avec le d\u00e9part) \u00b7 +20 = V second ou 9 3\u1d49 \u00b7 +30 = V 3\u1d49 ou 9 4\u1d49, puis 2\u1d49 tour +10 par As et 3\u1d49 tour +10 par 10 couvert, jusqu\'au capot.</p>'
@@ -2963,7 +2965,7 @@ function ouvreHistorique(){
   ouvre(`<h2>Historique de la partie</h2><table class="histo-t"><thead><tr><th>#</th><th>Contrat</th><th>Par</th><th>R\u00e9sultat</th><th>Nous</th><th>Eux</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>${blocStats()}`);
 }
 /* ===== JEU EN LIGNE — hôte autoritaire via PeerJS (WebRTC) ===== */
-const VER='v149';
+const VER='v150';
 let regles={defMarque:false,chute:'160',reussi:'contrat',contreBloque:true,beloteDef:true,atouts:'souple'};
 // le contre ferme-t-il les enchères ? En ligne, c'est le réglage de l'hôte qui vaut pour toute la table.
 function contreGele(){if(net&&net.mode==='invite'&&state&&state.cb!=null)return state.cb!==false;return regles.contreBloque!==false;}
